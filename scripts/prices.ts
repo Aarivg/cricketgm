@@ -49,5 +49,5 @@ for (let i = 0; i < games; i++) {
 const q = (a: number[], f: number) => (a.length ? +([...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.floor(f * a.length))]! / 100).toFixed(2) : 0);
 console.log(`${games} auctions, ${out ? 'your team sits out' : 'AI bids for all ten teams'}. Prices in crore.`);
 console.table(Object.fromEntries(BANDS.map(([n]) => { const b = band[n]!; return [n, { 'per auction': b.came / games, 'sold %': +(100 * b.prices.length / b.came).toFixed(0), 'home sold %': b.home ? +(100 * b.homeSold / b.home).toFixed(0) : '-', 'overseas sold %': b.came > b.home ? +(100 * (b.prices.length - b.homeSold) / (b.came - b.home)).toFixed(0) : '-', low: q(b.prices, 0.1), median: q(b.prices, 0.5), high: q(b.prices, 0.9), max: q(b.prices, 1), 'bidding teams': +(b.suitors / b.came).toFixed(1) }]; })));
-console.table(Object.fromEntries([...byStar].map(([n, x]) => [n, { lowest: q(x, 0), median: q(x, 0.5), highest: q(x, 1) }])));
+console.table(Object.fromEntries([...byStar].map(([n, x]) => [n, { lowest: q(x, 0), '1 in 10 below': q(x, 0.1), median: q(x, 0.5), '1 in 10 above': q(x, 0.9), highest: q(x, 1) }])));
 console.table(perGame);

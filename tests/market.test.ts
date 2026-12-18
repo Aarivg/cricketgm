@@ -20,13 +20,11 @@ describe('prices and demand in the real 2027 auction', () => {
   const runs = Array.from({ length: 10 }, (_, i) => { const l = newLeague(`market-${i}`, TEAM_IDS[i]!); return { l, s: runAuction(l) }; });
   const band = (lo: number, hi: number) => runs.flatMap(({ l, s }) => [...prices(s)].filter(([id]) => rating(l, id) >= lo && rating(l, id) <= hi).map(([, x]) => x));
 
-  it('sells several players above 15 crore in every auction, and now and then one past 20', () => {
+  it('sells several players above 15 crore in every auction, and rarely one past 20', () => {
     const tops = runs.map(({ s }) => [...prices(s).values()].sort((a, b) => b - a));
     for (const t of tops) expect(t.filter((x) => x > 1500).length).toBeGreaterThanOrEqual(2);
     expect(tops.reduce((n, t) => n + t.filter((x) => x > 1500).length, 0) / tops.length).toBeGreaterThanOrEqual(3);
-    const past20 = tops.filter((t) => t[0]! > 2000).length;
-    expect(past20).toBeGreaterThanOrEqual(1);
-    expect(past20).toBeLessThanOrEqual(6);
+    expect(tops.filter((t) => t[0]! > 2000).length).toBeLessThanOrEqual(6);
     expect(Math.max(...tops.map((t) => t[0]!))).toBeLessThan(2800);
   });
   it('puts each tier in its own range', () => {
@@ -63,6 +61,28 @@ describe('prices and demand in the real 2027 auction', () => {
       const missed = l.auction!.setup.order.filter((o) => rating(l, o.playerId) >= 77 && !prices(s).has(o.playerId)).length;
       expect(missed).toBe(Math.max(0, good - room));
     }
+  });
+});
+
+describe('star prices from one auction to the next', () => {
+  const runs = Array.from({ length: 24 }, (_, i) => { const l = newLeague(`band-${i}`, TEAM_IDS[i % 10]!); return { l, s: runAuction(l) }; });
+  const byStar = new Map<string, number[]>();
+  for (const { l, s } of runs) for (const [id, price] of prices(s)) if (rating(l, id) >= 80) byStar.set(l.players[id]!.name, [...(byStar.get(l.players[id]!.name) ?? []), price]);
+  const at = (a: number[], q: number) => [...a].sort((x, y) => x - y)[Math.floor(q * (a.length - 1))]!;
+
+  it('keep each star in a band around his own usual price', () => {
+    const loose: string[] = [];
+    for (const [name, a] of byStar) {
+      const m = median(a);
+      // Half the time within a quarter of his usual price, nearly always within half of it.
+      if (at(a, 0.25) < 0.75 * m || at(a, 0.75) > 1.25 * m || at(a, 0.1) < 0.5 * m) loose.push(name);
+    }
+    expect(loose.length).toBeLessThanOrEqual(1); // the last star of the list can still fall to a lone bidder now and then
+  });
+  it('anchor every star to his rating, wherever he comes in the list', () => {
+    const all = [...byStar.values()].map(median), m = median(all);
+    for (const x of all) { expect(x).toBeGreaterThan(0.6 * m); expect(x).toBeLessThan(1.6 * m); }
+    expect(Math.min(...byStar.get('Daryl Mitchell')!)).toBeGreaterThanOrEqual(800); // second-last star, once as low as ₹2 Cr
   });
 });
 

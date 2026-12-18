@@ -54,6 +54,10 @@ export const pricingSchema = z.object({
   lastOfKind: z.number().min(1),
   /** How many owners keep money and an overseas place back for each star still to come, and what share of his price. */
   waitingTeams: z.number().int().min(0), waitingShare: frac,
+  /** Share of that saving an owner keeps back while bidding on another star, and the share of its purse it may spend on a star it saved for. */
+  starOnStar: frac, savedShare: frac,
+  /** Share of a star's going rate any owner with a place, the money and a use for him will bid, so no star goes cheap to a lone bidder. */
+  supportShare: frac,
   /** Unsold players rated at least this come back once, best first, up to recallMax, and go for less. */
   recallFrom: z.number(), recallMax: z.number().int().min(0),
   /** In the accelerated round, any team with a need, a place and the money bids for players rated this or more, up to recallLift over base price. */

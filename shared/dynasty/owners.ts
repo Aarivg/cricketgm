@@ -102,6 +102,10 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   /** Stars still to come that each owner is saving for. */
   let waiting = new Map<TeamId, DPlayer[]>();
   const courting = new Map<string, TeamId[]>();
+  /** Stars each owner has been saving for. When one comes up, that owner may spend most of what it kept back. */
+  const planned = new Map<string, Set<TeamId>>();
+  /** How each owner's money per open place compared with the room's when the auction opened. Fixed, so a star costs the same early or late. */
+  const richAtOpen = new Map<TeamId, number>();
   let views = new Map<TeamId, View>();
   let perPlace = 1;
   const base = new Map(Object.keys(l.teams).map((id) => [id, squadOf(l, id)]));
@@ -157,7 +161,11 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     perPlace = Math.max(1, money / Math.max(1, places));
     mid ??= openingMid(s);
     // Afterwards prices drift with the room: up if money is chasing too few players, down once it has been spent.
-    heat = clamp(Math.pow(money / Math.max(1, costOf(left, views, mid)), 0.8), 0.75, 1.15);
+    // The room's mood is set when the auction opens and held: a star should cost the same whether he comes first or last.
+    if (!richAtOpen.size) {
+      heat = clamp(Math.pow(money / Math.max(1, costOf(left, views, mid)), 0.8), 0.75, 1.15);
+      for (const [id, v] of views) richAtOpen.set(id, clamp(Math.pow(Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants) / perPlace, 0.35), 0.75, 1.3));
+    }
     // Overseas places are the scarcest thing in the room, so owners count them against the good players still to come.
     const os = left.filter((p) => p.overseas).sort((a, b) => rated.get(b.id)! - rated.get(a.id)! || (a.id < b.id ? -1 : 1));
     overseasLeft = os.map((p) => p.id);
@@ -176,8 +184,12 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
         const v = views.get(id)!, has = waiting.get(id) ?? [];
         if (names <= 0) break;
         if (human(id)) continue;
-        if (v.places <= has.length || (p.overseas && v.osLeft <= has.length) || v.purse < hold(p) * 0.6) continue;
+        const kept = has.reduce((n, q) => n + hold(q), 0), osKept = has.filter((q) => q.overseas).length;
+        if (v.places <= has.length || (p.overseas && v.osLeft <= osKept) || v.purse - kept < hold(p) * 0.6) continue;
         waiting.set(id, [...has, p]); names--;
+        let who = planned.get(p.id);
+        if (!who) planned.set(p.id, (who = new Set()));
+        who.add(id);
       }
     }
     if (setAt.length !== s.order.length) {
@@ -286,7 +298,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const hit = cache.get(teamId);
     if (hit) return hit;
     let v = value(s, teamId);
-    if (!v.limit && rated.get(s.lot.playerId)! >= r.pricing.qualityRating) v = secondLook(s, teamId) ?? v;
+    if (!v.limit && rated.get(s.lot.playerId)! >= r.pricing.qualityRating) v = support(s, teamId) ?? secondLook(s, teamId) ?? v;
     cache.set(teamId, v);
     return v;
   };
@@ -321,6 +333,18 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     if (room < lot.basePrice) return { limit: 0, why: ['not enough money left'] };
     const lift = g.recallLift * clamp((ovr - g.recallBuyFrom + 1) / 6, 0.3, 1) * (0.6 + 0.4 * roll(`${s.seed}|${teamId}|${p.id}|again`));
     return { limit: Math.floor(Math.min(room, lot.basePrice * (1 + lift))), why: ['a bargain in the accelerated round'] };
+  }
+  /**
+   * A star is never a giveaway. Any owner with a place, the money and a use for him bids up to part of his going rate,
+   * even if he was not its first choice, so the last star of an auction is not sold for base price to a lone bidder.
+   */
+  function support(s: AuctionState, teamId: TeamId): Valuation | null {
+    const lot = s.lot!, p = l.players[lot.playerId]!, v = views.get(teamId)!, g = r.pricing;
+    if (shineOf(p) < 0.5 || human(teamId) || v.places <= 0 || (p.overseas && v.osLeft <= 0)) return null;
+    if (!squadNeeds(v.squad, p, (q) => rated.get(q.id)!)) return null;
+    const offer = (marketPrice(rated.get(p.id)!, mid!, r) - 30) * g.supportShare * heat * (0.85 + 0.3 * roll(`${s.seed}|${teamId}|${p.id}|support`));
+    const limit = Math.floor(Math.min(offer, v.purse - Math.max(fillReserve(s, v), openReserve(v, p))));
+    return limit >= lot.basePrice ? { limit, why: ['would not let a star go cheap'] } : null;
   }
   /** Money that must stay back to reach a legal squad after this buy. */
   function fillReserve(s: AuctionState, v: View): number {
@@ -390,8 +414,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     if (free <= 0 && rare) why.unshift('too good a fit to wait');
 
     // Owners with more to spend per open place than the room will stretch; tight ones hold back.
-    const own = Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants);
-    const rich = clamp(Math.pow(own / perPlace, 0.35), 0.75, 1.3);
+    const rich = richAtOpen.get(teamId) ?? 1;
     k *= rich;
     if (rich >= 1.2) why.push('more to spend than most rivals');
 
@@ -404,8 +427,18 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     // The purse held for later sets is soft: stars, rare fits and last options may use some of it.
     const later = pl.holdPurse * (star ? 0.8 : rare || pl.lastOption ? 0.5 : 1);
     // One star still to come is worth saving for: most of his price stays back, less of it when this one is a star too.
-    const next = (waiting.get(teamId) ?? []).reduce((n, q) => Math.max(n, hold(q)), 0) * (star ? 0.35 : 1);
-    const share = Math.max(style.maxShare + g.starShare * shine, 1.4 / Math.max(1, v.places));
+    // Every star still to come that this owner is saving for: what it keeps back for them, less when this one is a star too.
+    // Only stars it could still fit after buying this one count: with one place left, it is him or them.
+    let placesAfter = v.places - 1, osAfter = v.osLeft - (p.overseas ? 1 : 0), next = 0;
+    for (const q of [...(waiting.get(teamId) ?? [])].sort((a, b) => hold(b) - hold(a))) {
+      if (placesAfter <= 0) break;
+      if (q.overseas && osAfter <= 0) continue;
+      next += hold(q); placesAfter--; if (q.overseas) osAfter--;
+    }
+    next *= star ? g.starOnStar : 1;
+    // A star it has been saving for may take most of the purse; otherwise one player takes at most a share of it.
+    const saved = planned.get(p.id)?.has(teamId) ?? false;
+    const share = Math.max(style.maxShare + g.starShare * shine, 1.4 / Math.max(1, v.places), saved ? g.savedShare : 0);
     const cap = Math.min(v.purse * Math.min(1, share), v.purse - Math.max(fillReserve(s, v), toFill, later, Math.min(next, v.purse * 0.85), openReserve(v, p)));
     const full = 30 + (marketPrice(eyes, mid!, r) - 30) * k;
     let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, cap));
