@@ -1,0 +1,494 @@
+/** How AI owners value players, decide who to keep, and explain themselves. Same rules and money as the user. */
+import { RECALL_SET, leadingBid } from '../engine.ts';
+import { roll } from '../rng.ts';
+import type { AuctionState, LotResult, Role, TeamId } from '../types.ts';
+import { ROLES, ROLE_LABEL, ROLE_PLURAL } from '../types.ts';
+import { overall } from './lineup.ts';
+import { isBowler } from './rules.ts';
+import type { DynastyRules } from './rules.ts';
+import type { DPlayer, League, StyleId } from './types.ts';
+
+/** Squad shape owners aim for, out of 22 or so. */
+export const IDEAL: Record<Role, number> = { BAT: 6, WK: 3, AR: 5, PACE: 6, SPIN: 3 };
+const STARTERS: Record<Role, number> = { BAT: 4, WK: 2, AR: 2, PACE: 3, SPIN: 1 };
+
+/** Plain market value of a rating, in lakhs, before supply, demand or taste. */
+export function ratingValue(ovr: number): number {
+  return 30 + 900 * Math.pow(Math.max(0, ovr - 60) / 25, 2.3);
+}
+
+/**
+ * The room's price for a rating, in lakhs. Cheap below the middle, climbing fast through it, and levelling off at the top,
+ * so a star costs many times a squad player. `mid` is the rating worth half of `topLakh`.
+ */
+export const marketPrice = (ovr: number, mid: number, r: DynastyRules): number =>
+  30 + r.pricing.topLakh / (1 + Math.exp((mid - ovr) / r.pricing.steepness));
+
+/** How much one owner likes a player relative to the market, with the reasons. */
+export function taste(p: DPlayer, style: DynastyRules['styles'][StyleId], r: DynastyRules): { worth: number; why: string[] } {
+  const why: string[] = [];
+  let ovr = overall(p) + p.form * r.match.formWeight * style.form;
+  const upside = Math.max(0, p.potential - Math.max(p.bat, p.bowl));
+  if (style.youth > 0.02 && p.age <= 24) ovr += Math.min(5, upside * 0.3);
+  let k = Math.exp(style.youth * (style.peakAge - p.age) * (p.age > style.peakAge ? 1 : 0.5));
+  if (p.age >= 35) k *= 0.86; else if (p.age >= 33) k *= 0.93;
+  if (p.age <= 24 && upside >= 4 && style.youth > 0.02) why.push(`${p.age} with room to grow`);
+  if (p.form >= 3 && style.form >= 1) why.push('in form');
+  if (p.form <= -3) why.push('poor recent form');
+  return { worth: ratingValue(ovr) * k * style.spend, why };
+}
+
+interface View { wants: number; squad: DPlayer[]; purse: number; places: number; osLeft: number }
+function viewOf(l: League, s: AuctionState, teamId: TeamId, beforeLot: number, base: readonly DPlayer[]): View {
+  const t = s.teams[teamId]!;
+  const won = s.history.filter((h) => h.teamId === teamId && h.lotIndex < beforeLot);
+  const squad = [...base, ...won.map((h) => l.players[h.playerId]!)];
+  const later = t.bought.length - won.length;
+  const refund = s.history.filter((h) => h.teamId === teamId && h.lotIndex >= beforeLot).reduce((n, h) => n + h.price!, 0);
+  const places = s.limits.maxSquad - t.squadCount + later;
+  return {
+    squad, purse: t.purse + refund, places, wants: Math.max(0, Math.min(places, 23 - squad.length)),
+    osLeft: s.limits.maxOverseas - squad.filter((p) => p.overseas).length,
+  };
+}
+export const squadOf = (l: League, teamId: TeamId): DPlayer[] => Object.values(l.players).filter((p) => p.contract?.teamId === teamId);
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+/** One owner's timing for this auction: house default, bent by style and a seeded nudge so no two teams move together. */
+export interface Pace { spots: number; purse: number; from: number; to: number; reach: number }
+export function paceOf(r: DynastyRules, style: StyleId, openSpots: number, key: string): Pace {
+  const g = r.pacing, lean = g.byStyle[style];
+  const nudge = (what: string) => (roll(`${key}|pace|${what}`) - 0.5) * 2 * g.spread;
+  // A full hold needs enough open places. Smaller gaps hold one back; with one or two places only the shortlist restrains them.
+  const base = openSpots >= g.holdFromOpenSpots ? Math.max(g.holdSpots, g.holdSpots + lean.spots + (openSpots >= 12 ? 2 : 0)) : openSpots >= 3 ? Math.min(1, g.holdSpots) : 0;
+  const from = clamp(g.releaseFrom + lean.release + nudge('from'), 0.2, 0.85);
+  return {
+    spots: Math.min(base, openSpots - 1), purse: clamp(g.holdPurse + lean.purse + nudge('purse') * 0.8, 0, 0.6),
+    from, to: clamp(g.releaseTo + nudge('to') * 0.5, from + 0.1, 1), reach: Math.max(1, g.shortlistPerSpot + lean.reach + nudge('reach') * 3),
+  };
+}
+
+export interface Valuation { limit: number; why: string[] }
+/** Where a team stands on the lot in front of it. Exposed for tests and the pacing report. */
+export interface Plan { progress: number; holdSpots: number; holdPurse: number; shortlist: string[]; rank: number; lastOption: boolean; bestForGap: boolean }
+
+/**
+ * Builds the owners' valuation for one auction. `humans` are teams whose plans nobody can count on.
+ * Needs, supply, money and shortlists are read fresh on every lot.
+ * First the plan decides whether a player is worth a place now; only then does the price limit apply.
+ */
+/**
+ * Does this squad have a use for him? A role below its ideal size, or someone in that role he would replace, or a squad not yet at 23.
+ * The accelerated round sells to any team for which this is true and that has a place and the money.
+ */
+export function squadNeeds(squad: readonly DPlayer[], p: DPlayer, ratingOf: (q: DPlayer) => number = overall): boolean {
+  const same = squad.filter((q) => q.role === p.role).map(ratingOf);
+  return same.length < IDEAL[p.role] || same.some((x) => x < ratingOf(p) - 1) || squad.length < 23;
+}
+
+export function ownerValuation(l: League, humans: () => readonly TeamId[] = () => [l.userTeam]): ((s: AuctionState, teamId: TeamId) => Valuation) & { plan(s: AuctionState, teamId: TeamId): Plan } {
+  const r = l.rules;
+  const human = (id: TeamId) => humans().includes(id);
+  let cacheLot = '';
+  let heat = 1;
+  /** The rating worth half the top price in this auction. Fixed from the opening pool and purses. */
+  let mid: number | null = null;
+  let left: DPlayer[] = [];
+  /** Overseas players still to come, best first, and how many overseas places rival owners have for them. */
+  let overseasLeft: string[] = [];
+  let slots = 0;
+  let tight = 0;
+  /** Stars still to come that each owner is saving for. */
+  let waiting = new Map<TeamId, DPlayer[]>();
+  const courting = new Map<string, TeamId[]>();
+  /** Stars each owner has been saving for. When one comes up, that owner may spend most of what it kept back. */
+  const planned = new Map<string, Set<TeamId>>();
+  /** How each owner's money per open place compared with the room's when the auction opened. Fixed, so a star costs the same early or late. */
+  const richAtOpen = new Map<TeamId, number>();
+  let views = new Map<TeamId, View>();
+  let perPlace = 1;
+  const base = new Map(Object.keys(l.teams).map((id) => [id, squadOf(l, id)]));
+  const rated = new Map(Object.values(l.players).map((p) => [p.id, overall(p)]));
+  const active = Object.values(l.players).filter((p) => p.retired === null).map((p) => rated.get(p.id)!).sort((a, b) => b - a);
+  /** Anyone below this is filler: there will always be someone as good for the minimum price. */
+  const replacement = active[Math.min(active.length, r.pacing.replacementRank) - 1] ?? 60;
+  const cache = new Map<TeamId, Valuation>();
+  const plans = new Map<TeamId, Plan>();
+  // Fixed for the whole auction: how each owner sees each player, its timing, and how its options are spread over the sets.
+  const eye = new Map<TeamId, Map<string, number>>();
+  const paces = new Map<TeamId, Pace>();
+  let setAt: number[] = [];
+  const supply = new Map<TeamId, number[]>();
+
+  /** A player's rating through one owner's eyes: taste for age, potential and form on top of plain ability. */
+  function seen(teamId: TeamId, p: DPlayer): number {
+    let m = eye.get(teamId);
+    if (!m) eye.set(teamId, (m = new Map()));
+    let x = m.get(p.id);
+    if (x === undefined) {
+      const style = r.styles[l.teams[teamId]!.style];
+      const { worth } = taste(p, style, r);
+      x = 60 + 25 * Math.pow(Math.max(0, worth / style.spend - 30) / 900, 1 / 2.3); // back from value to the rating scale
+      m.set(p.id, x);
+    }
+    return x;
+  }
+  /** How much a player helps this squad, in rating points. Zero or less means redundant. */
+  function fit(teamId: TeamId, p: DPlayer, squad: readonly DPlayer[], osLeft: number): number {
+    if (p.overseas && osLeft <= 0) return -99;
+    const same = squad.filter((q) => q.role === p.role).map((q) => rated.get(q.id)!).sort((a, b) => b - a);
+    const x = seen(teamId, p), gap = IDEAL[p.role] - same.length;
+    const bar = same[STARTERS[p.role] - 1] ?? 0;
+    const thin = same.length < STARTERS[p.role] + 1;
+    const better = bar ? clamp(x - bar, -6, 10) : 8;
+    let f = (x - replacement) + (gap >= 2 ? 5 : gap === 1 ? 3 : gap === 0 ? -2 : -5) + better * 0.6 + (thin ? 3 : 0);
+    if (gap <= 0 && x <= bar + 1) f = Math.min(f, -1); // covered already, and he would not start
+    if (p.overseas && osLeft <= 2 && x < bar + 2) f -= 4;
+    return f;
+  }
+
+  function refresh(s: AuctionState): void {
+    const lot = s.lot!, tag = `${lot.id}|${s.history.length}`;
+    if (tag === cacheLot) return;
+    cacheLot = tag;
+    cache.clear(); plans.clear();
+    left = s.order.slice(lot.index).map((o) => l.players[o.playerId]!);
+    // Prices follow the room: spendable money against the value of the players it can still buy.
+    let money = 0, places = 0;
+    views = new Map(Object.keys(s.teams).map((id) => [id, viewOf(l, s, id, lot.index, base.get(id)!)]));
+    for (const v of views.values()) { money += Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh); places += v.wants; }
+    perPlace = Math.max(1, money / Math.max(1, places));
+    mid ??= openingMid(s);
+    // Afterwards prices drift with the room: up if money is chasing too few players, down once it has been spent.
+    // The room's mood is set when the auction opens and held: a star should cost the same whether he comes first or last.
+    if (!richAtOpen.size) {
+      heat = clamp(Math.pow(money / Math.max(1, costOf(left, views, mid)), 0.8), 0.75, 1.15);
+      for (const [id, v] of views) richAtOpen.set(id, clamp(Math.pow(Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants) / perPlace, 0.35), 0.75, 1.3));
+    }
+    // Overseas places are the scarcest thing in the room, so owners count them against the good players still to come.
+    const os = left.filter((p) => p.overseas).sort((a, b) => rated.get(b.id)! - rated.get(a.id)! || (a.id < b.id ? -1 : 1));
+    overseasLeft = os.map((p) => p.id);
+    slots = 0;
+    const wanted = os.filter((p) => rated.get(p.id)! >= r.pricing.qualityRating), good = wanted.length;
+    // A place only counts with the money to open the bidding behind it.
+    const dearest = Math.max(r.squad.minFillCostLakh, 1, ...wanted.map((p) => p.basePrice));
+    for (const [id, v] of views) if (!human(id)) slots += Math.max(0, Math.min(v.osLeft, v.places, Math.floor(v.purse / dearest)));
+    // With barely enough places to go round, every one of them counts.
+    tight = !slots ? 0 : good >= slots - 2 ? 1 : good / slots;
+    waiting = new Map();
+    const stars = lot.setId === RECALL_SET ? [] : left.slice(1).filter((p) => rated.get(p.id)! >= r.pricing.qualityRating && shineOf(p) >= 0.5);
+    for (const p of stars.slice(0, 12)) {
+      let names = r.pricing.waitingTeams;
+      for (const id of suitors(s, p)) {
+        const v = views.get(id)!, has = waiting.get(id) ?? [];
+        if (names <= 0) break;
+        if (human(id)) continue;
+        const kept = has.reduce((n, q) => n + hold(q), 0), osKept = has.filter((q) => q.overseas).length;
+        if (v.places <= has.length || (p.overseas && v.osLeft <= osKept) || v.purse - kept < hold(p) * 0.6) continue;
+        waiting.set(id, [...has, p]); names--;
+        let who = planned.get(p.id);
+        if (!who) planned.set(p.id, (who = new Set()));
+        who.add(id);
+      }
+    }
+    if (setAt.length !== s.order.length) {
+      let n = -1, last = '';
+      const raw = s.order.map((o) => { if (o.setId !== last) { last = o.setId; n++; } return n; });
+      setAt = raw.map((x) => x / Math.max(1, n));
+    }
+  }
+
+  /** Who sets out to buy a star, in order: decided once per auction from opening purses, seeded, so plans hold steady. */
+  function suitors(s: AuctionState, p: DPlayer): TeamId[] {
+    let x = courting.get(p.id);
+    if (!x) courting.set(p.id, (x = [...base.keys()]
+      .map((id) => ({ id, pull: l.teams[id]!.purse * (0.7 + 0.6 * roll(`${s.seed}|${id}|${p.id}|wait`)) })).sort((a, b) => b.pull - a.pull || (a.id < b.id ? -1 : 1)).map((y) => y.id)));
+    return x;
+  }
+  const shineOf = (p: DPlayer) => 1 / (1 + Math.exp((mid! - rated.get(p.id)!) / r.pricing.steepness));
+  const hold = (p: DPlayer) => marketPrice(rated.get(p.id)!, mid!, r) * r.pricing.waitingShare;
+  /** What the players likely to be bought would cost at these prices: the best who fit the places and overseas places open. */
+  function costOf(pool: readonly DPlayer[], room: Map<TeamId, View>, at: number): number {
+    let places = 0, os = 0, sum = 0;
+    for (const v of room.values()) { places += v.wants; os += Math.max(0, Math.min(v.osLeft, v.places)); }
+    for (const p of [...pool].sort((a, b) => rated.get(b.id)! - rated.get(a.id)!)) {
+      if (places <= 0) break;
+      if (p.overseas && os <= 0) continue;
+      places--; if (p.overseas) os--;
+      sum += marketPrice(rated.get(p.id)!, at, r) - 30;
+    }
+    return sum;
+  }
+  /** Sets the price curve once per auction so that buying the best available players would use up the room's money. */
+  function openingMid(s: AuctionState): number {
+    const pool = s.order.filter((o) => o.setId !== RECALL_SET).map((o) => l.players[o.playerId]!); // the same curve if opened mid-way
+    const room = new Map([...base].filter(([id]) => s.teams[id]).map(([id, squad]) => {
+      const places = s.limits.maxSquad - squad.length;
+      return [id, { squad, purse: l.teams[id]!.purse, places, wants: Math.max(0, Math.min(places, 23 - squad.length)), osLeft: s.limits.maxOverseas - squad.filter((p) => p.overseas).length }];
+    }));
+    let money = 0;
+    for (const v of room.values()) money += Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh);
+    let lo = r.pricing.midFrom, hi = r.pricing.midTo;
+    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (costOf(pool, room, m) > money * r.pricing.spendTarget) lo = m; else hi = m; }
+    return (lo + hi) / 2;
+  }
+
+  /** How far through its auction a team is: half by sets called, half by how much of its useful supply has gone. */
+  function progressOf(s: AuctionState, teamId: TeamId): number {
+    if (s.lot!.setId === RECALL_SET) return 1; // the accelerated round: nothing left to wait for
+    let rest = supply.get(teamId);
+    if (!rest) {
+      const squad = base.get(teamId)!, os = s.limits.maxOverseas - squad.filter((p) => p.overseas).length;
+      const help = s.order.map((o) => Math.max(0, fit(teamId, l.players[o.playerId]!, squad, os)));
+      rest = new Array<number>(help.length + 1).fill(0);
+      for (let i = help.length - 1; i >= 0; i--) rest[i] = rest[i + 1]! + help[i]!;
+      supply.set(teamId, rest);
+    }
+    const at = s.lot!.index;
+    return 0.5 * setAt[at]! + 0.5 * (rest[0] ? 1 - rest[at]! / rest[0] : 1);
+  }
+
+  function plan(s: AuctionState, teamId: TeamId): Plan {
+    refresh(s);
+    const hit = plans.get(teamId);
+    if (hit) return hit;
+    const v = views.get(teamId)!, squad0 = base.get(teamId)!;
+    const p = l.players[s.lot!.playerId]!;
+    let pace = paces.get(teamId);
+    if (!pace) paces.set(teamId, (pace = paceOf(r, l.teams[teamId]!.style, s.limits.maxSquad - squad0.length, `${s.seed}|${teamId}`)));
+    const progress = progressOf(s, teamId);
+    const held = clamp((pace.to - progress) / (pace.to - pace.from), 0, 1); // 1 early, falling to 0 late
+    const holdSpots = Math.max(0, Math.min(Math.ceil(pace.spots * held), v.places)) + 0;
+    const holdPurse = Math.round(l.teams[teamId]!.purse * pace.purse * held);
+
+    // Shortlist: the best fits still to come, with room for a few misses. Places held back do not earn names.
+    const ranked = left.map((q) => ({ q, f: fit(teamId, q, v.squad, v.osLeft) })).filter((x) => x.f > 0)
+      .sort((a, b) => b.f - a.f || (a.q.id < b.q.id ? -1 : 1));
+    // It widens as the auction goes on and there is less left to wait for.
+    const size = Math.ceil(Math.max(1, v.places - holdSpots * 0.5) * pace.reach * (1 + r.pacing.widenLate * progress));
+    // Overseas places and role gaps are rationed too, so nobody lists eight overseas bowlers for one opening.
+    const wide = size / Math.max(1, v.places);
+    let overseas = Math.ceil(v.osLeft * Math.max(1, wide));
+    const perRole = Object.fromEntries(ROLES.map((role) => {
+      const have = v.squad.filter((q) => q.role === role).length;
+      return [role, Math.ceil(Math.max(1, IDEAL[role] - have) * Math.max(1.5, wide * 1.3))];
+    })) as Record<Role, number>;
+    const shortlist: string[] = [];
+    for (const { q } of ranked) {
+      if (shortlist.length >= size) break;
+      if (perRole[q.role] <= 0 || (q.overseas && overseas <= 0)) continue;
+      perRole[q.role]--; if (q.overseas) overseas--;
+      shortlist.push(q.id);
+    }
+    const rank = ranked.findIndex((x) => x.q === p) + 1; // 0 means not useful at all
+    // Last option: this role is below strength and nobody usable is left in it after him.
+    const count = v.squad.filter((q) => q.role === p.role).length;
+    const lastOption = count < STARTERS[p.role] + 1 && rank > 0 && !ranked.some((x) => x.q !== p && x.q.role === p.role);
+    // Best for a gap: a starting place in this role is empty and he is the pick of everyone left for it.
+    const bestForGap = count < STARTERS[p.role] && rank > 0 && ranked.find((x) => x.q.role === p.role)!.q === p;
+    const out = { progress, holdSpots, holdPurse, shortlist, rank, lastOption, bestForGap };
+    plans.set(teamId, out);
+    return out;
+  }
+
+  const read = (s: AuctionState, teamId: TeamId): Valuation => {
+    if (!s.lot) return { limit: 0, why: [] };
+    refresh(s);
+    const hit = cache.get(teamId);
+    if (hit) return hit;
+    let v = value(s, teamId);
+    if (!v.limit && rated.get(s.lot.playerId)! >= r.pricing.qualityRating) v = support(s, teamId) ?? secondLook(s, teamId) ?? v;
+    cache.set(teamId, v);
+    return v;
+  };
+  return Object.assign(read, { plan });
+
+  /**
+   * A good player nobody wants is a mistake, not a verdict. If no rival owner would open the bidding, the three he helps most
+   * look again, ignoring timing and shortlists, and offer a bargain price. Rules and money still apply.
+   */
+  function secondLook(s: AuctionState, teamId: TeamId): Valuation | null {
+    const lot = s.lot!, p = l.players[lot.playerId]!;
+    const rivals = Object.keys(s.teams).filter((id) => !human(id) || id === teamId);
+    if (rivals.some((id) => id !== teamId && !human(id) && value(s, id).limit > 0)) return null;
+    const spare = (id: TeamId) => { const v = views.get(id)!; return p.overseas ? (v.osLeft > (waiting.get(id)?.length ?? 0) ? 1 : 0) : v.places > v.osLeft ? 1 : 0; };
+    const able = rivals.filter((id) => {
+      const v = views.get(id)!;
+      return v.places > 0 && !(p.overseas && v.osLeft <= 0) && v.purse - Math.max(fillReserve(s, v), openReserve(v, p)) >= lot.basePrice;
+    }).map((id) => ({ id, f: fit(id, p, views.get(id)!.squad, views.get(id)!.osLeft) })).sort((a, b) => spare(b.id) - spare(a.id) || b.f - a.f || (a.id < b.id ? -1 : 1));
+    if (!able.slice(0, 3).some((x) => x.id === teamId)) return null;
+    const v = views.get(teamId)!;
+    const offer = marketPrice(rated.get(p.id)!, mid!, r) * 0.5 * (0.8 + 0.4 * roll(`${s.seed}|${teamId}|${p.id}|again`));
+    return { limit: Math.floor(Math.min(Math.max(lot.basePrice, offer), v.purse - Math.max(fillReserve(s, v), openReserve(v, p)))), why: ['too good to let go unsold'] };
+  }
+  /**
+   * The accelerated round: nothing is left to wait for, so any owner with a need, a place and the money bids, a little over base price.
+   * Several owners bidding for one player push him up a step or two, never far.
+   */
+  function recallOffer(s: AuctionState, teamId: TeamId, p: DPlayer, v: View): Valuation {
+    const lot = s.lot!, g = r.pricing, ovr = rated.get(p.id)!;
+    if (ovr < g.recallBuyFrom || !squadNeeds(v.squad, p, (q) => rated.get(q.id)!)) return { limit: 0, why: ['no need for him'] };
+    const room = v.purse - fillReserve(s, v);
+    if (room < lot.basePrice) return { limit: 0, why: ['not enough money left'] };
+    const lift = g.recallLift * clamp((ovr - g.recallBuyFrom + 1) / 6, 0.3, 1) * (0.6 + 0.4 * roll(`${s.seed}|${teamId}|${p.id}|again`));
+    return { limit: Math.floor(Math.min(room, lot.basePrice * (1 + lift))), why: ['a bargain in the accelerated round'] };
+  }
+  /**
+   * A star is never a giveaway. Any owner with a place, the money and a use for him bids up to part of his going rate,
+   * even if he was not its first choice, so the last star of an auction is not sold for base price to a lone bidder.
+   */
+  function support(s: AuctionState, teamId: TeamId): Valuation | null {
+    const lot = s.lot!, p = l.players[lot.playerId]!, v = views.get(teamId)!, g = r.pricing;
+    if (shineOf(p) < 0.5 || human(teamId) || v.places <= 0 || (p.overseas && v.osLeft <= 0)) return null;
+    if (!squadNeeds(v.squad, p, (q) => rated.get(q.id)!)) return null;
+    const offer = (marketPrice(rated.get(p.id)!, mid!, r) - 30) * g.supportShare * heat * (0.85 + 0.3 * roll(`${s.seed}|${teamId}|${p.id}|support`));
+    const limit = Math.floor(Math.min(offer, v.purse - Math.max(fillReserve(s, v), openReserve(v, p))));
+    return limit >= lot.basePrice ? { limit, why: ['would not let a star go cheap'] } : null;
+  }
+  /** Money that must stay back to reach a legal squad after this buy. */
+  function fillReserve(s: AuctionState, v: View): number {
+    return Math.max(0, s.limits.minSquad - v.squad.length - 1) * r.squad.minFillCostLakh;
+  }
+
+  /** While overseas places are scarce, each one a team still holds needs enough money behind it to open the bidding. */
+  function openReserve(v: View, p: DPlayer): number {
+    if (tight < 1) return 0;
+    const dearest = overseasLeft.reduce((n, id) => (id !== p.id && rated.get(id)! >= r.pricing.qualityRating ? Math.max(n, l.players[id]!.basePrice) : n), 0);
+    return Math.max(0, Math.min(v.osLeft, v.places) - (p.overseas ? 1 : 0)) * dearest;
+  }
+
+  function value(s: AuctionState, teamId: TeamId): Valuation {
+    const lot = s.lot!, g = r.pricing;
+    const p = l.players[lot.playerId]!;
+    const style = r.styles[l.teams[teamId]!.style];
+    const v = views.get(teamId)!;
+    if (v.places <= 0 || (p.overseas && v.osLeft <= 0)) return { limit: 0, why: [] };
+    const { why } = taste(p, style, r);
+    const ovr = rated.get(p.id)!, back = lot.setId === RECALL_SET;
+    if (back) return recallOffer(s, teamId, p, v);
+    const same = v.squad.filter((q) => q.role === p.role).map((q) => rated.get(q.id)!).sort((a, b) => b - a);
+    const gap = IDEAL[p.role] - same.length;
+    const bar = same[STARTERS[p.role] - 1] ?? 0; // the weakest current starter in this role
+    /** 0 for a squad player, 1 for the very best this room has seen. Half or more is a star. */
+    const shine = shineOf(p);
+    const star = shine >= 0.5 && ovr >= g.qualityRating && ovr > bar - 3 && gap >= -1;
+
+    // Is he worth a place now, or is it better to wait?
+    const pl = plan(s, teamId);
+    const need = Math.max(0, s.limits.minSquad - v.squad.length);
+    const usable = left.length / Math.max(1, Object.keys(s.teams).length * 3);
+    const must = need > 0 && need >= usable; // running out of lots to reach a legal squad
+    const listed = pl.shortlist.includes(p.id);
+    const rare = star || (listed && ovr >= bar + 3 && (pl.bestForGap || pl.rank <= Math.max(1, Math.round(v.places * 0.35))));
+    // Places for good overseas players still to come are spoken for while there are barely enough to go round.
+    const osHeld = p.overseas ? 0 : Math.min(v.osLeft, Math.round(v.osLeft * tight));
+    const free = v.places - Math.max(ovr >= g.qualityRating ? 0 : osHeld, pl.holdSpots);
+    if (!must) {
+      if (p.overseas && overseasLeft.indexOf(p.id) >= slots) return { limit: 0, why: ['overseas places are for better players still to come'] };
+      if (p.overseas && !star && !pl.lastOption && v.osLeft <= (waiting.get(teamId)?.length ?? 0)) return { limit: 0, why: [`keeping an overseas place for ${waiting.get(teamId)![0]!.name}`] };
+      if (!p.overseas && !pl.lastOption && tight === 1 && v.osLeft > 0 && v.places <= v.osLeft) return { limit: 0, why: ['last places are for overseas players still to come'] };
+      if (back ? !pl.rank : !listed && !star && !pl.lastOption) return { limit: 0, why: [pl.rank ? 'better fits still to come' : 'already covered'] };
+      if (free <= 0 && !rare && !pl.lastOption) return { limit: 0, why: ['saving places for later sets'] };
+    }
+
+    // Start from the room's price for his rating. An owner's own eye can move that rating a little, never a lot.
+    const eyes = ovr + clamp(seen(teamId, p) - ovr, -1.5, 1.5);
+    let k = heat * style.spend / Math.sqrt(style.thrift);
+    if (gap >= 2) { k *= gap >= 3 ? 1.2 : 1.12; why.unshift(`short of ${ROLE_PLURAL[p.role].toLowerCase()}`); }
+    else if (gap === 1) k *= 1.05;
+    else if (gap === 0) k *= 0.94;
+    else k *= 0.8;
+    if (ovr > bar + 2) { k *= 1.1; why.push(bar ? `better than a current starter (${bar})` : 'would start'); } else if (ovr < bar - 1) k *= 0.85;
+
+    // Scarcity: how many as good as him, in his role, could this team still get?
+    const rivals = left.filter((q) => q !== p && q.role === p.role && rated.get(q.id)! >= ovr - 1 && (!q.overseas || v.osLeft > 0)).length;
+    if (rivals === 0) { k *= g.lastOfKind; why.unshift(`last good ${ROLE_LABEL[p.role].toLowerCase()} left`); }
+    else if (rivals <= 2) { k *= 1 + (g.lastOfKind - 1) * (rivals === 1 ? 0.6 : 0.3); why.push(`few similar ${ROLE_PLURAL[p.role].toLowerCase()} left`); }
+    else if (rivals > 6) k *= 0.92;
+    // With one overseas place left, wait for the best of them, and pay up when he comes.
+    if (p.overseas && v.osLeft === 1) {
+      const better = left.filter((q) => q !== p && q.overseas && rated.get(q.id)! > ovr + 1).length;
+      k *= better >= 3 ? 0.88 : better === 0 ? 1.08 : 1;
+    }
+    if (free <= 0 && rare) why.unshift('too good a fit to wait');
+
+    // Owners with more to spend per open place than the room will stretch; tight ones hold back.
+    const rich = richAtOpen.get(teamId) ?? 1;
+    k *= rich;
+    if (rich >= 1.2) why.push('more to spend than most rivals');
+
+    // Seeded temperament: how bold this team is today, how it sees this player, and now and then a star everyone must have.
+    k *= 1 + g.teamSwing * (2 * roll(`${s.seed}|${teamId}|bold`) - 1);
+    k *= 1 + g.playerSwing * (2 * roll(`${s.seed}|${teamId}|${p.id}`) - 1);
+    if (star && roll(`${s.seed}|war|${p.id}`) < g.warChance) { k *= g.warLift; why.unshift('caught up in a bidding war'); }
+
+    const toFill = Math.max(0, v.wants - 1) * r.squad.minFillCostLakh * 1.5;
+    // The purse held for later sets is soft: stars, rare fits and last options may use some of it.
+    const later = pl.holdPurse * (star ? 0.8 : rare || pl.lastOption ? 0.5 : 1);
+    // One star still to come is worth saving for: most of his price stays back, less of it when this one is a star too.
+    // Every star still to come that this owner is saving for: what it keeps back for them, less when this one is a star too.
+    // Only stars it could still fit after buying this one count: with one place left, it is him or them.
+    let placesAfter = v.places - 1, osAfter = v.osLeft - (p.overseas ? 1 : 0), next = 0;
+    for (const q of [...(waiting.get(teamId) ?? [])].sort((a, b) => hold(b) - hold(a))) {
+      if (placesAfter <= 0) break;
+      if (q.overseas && osAfter <= 0) continue;
+      next += hold(q); placesAfter--; if (q.overseas) osAfter--;
+    }
+    next *= star ? g.starOnStar : 1;
+    // A star it has been saving for may take most of the purse; otherwise one player takes at most a share of it.
+    const saved = planned.get(p.id)?.has(teamId) ?? false;
+    const share = Math.max(style.maxShare + g.starShare * shine, 1.4 / Math.max(1, v.places), saved ? g.savedShare : 0);
+    const cap = Math.min(v.purse * Math.min(1, share), v.purse - Math.max(fillReserve(s, v), toFill, later, Math.min(next, v.purse * 0.85), openReserve(v, p)));
+    const full = 30 + (marketPrice(eyes, mid!, r) - 30) * k;
+    let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, cap));
+    // Owners still open the bidding for a useful player whose base price is a shade high, and take bargains in the accelerated round.
+    const useful = must || pl.lastOption || (listed && limit >= lot.basePrice * 0.6);
+    if (useful && limit < lot.basePrice && lot.basePrice <= v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p))) { limit = lot.basePrice; if (must) why.push('needed for a legal squad'); }
+    if (limit < lot.basePrice) return { limit: 0, why: ['costs more than he is worth here'] };
+    if (!why.length && pl.progress > 0.6) why.push('held money back for the later sets');
+    return { limit, why };
+  }
+}
+
+/** Explains any earlier sale by putting the room back to how it stood when that player came up. */
+export function explainSale(l: League, s: AuctionState, h: LotResult): string | null {
+  if (!h.teamId) return null;
+  const bids = [{ teamId: h.teamId, amount: h.price!, at: 0 }];
+  return explainWin(l, { ...s, lot: { ...s.order[h.lotIndex]!, id: `L${h.lotIndex + 1}`, index: h.lotIndex, status: 'sold', openedAt: 0, deadline: 0, bids, passes: [], extensions: 0, fast: false } });
+}
+
+/** One sentence on why a rival won the lot just settled. */
+export function explainWin(l: League, s: AuctionState): string | null {
+  const lot = s.lot, win = lot && leadingBid(lot);
+  if (!lot || !win) return null;
+  const style = l.rules.styles[l.teams[win.teamId]!.style];
+  const v = ownerValuation(l)({ ...s }, win.teamId);
+  const why = v.why.slice(0, 2).join(', ') || (win.amount < v.limit * 0.75 ? 'went for less than its estimate' : 'fits the plan');
+  return `${win.teamId} (${style.label.toLowerCase()}): ${why}.`;
+}
+
+/** Auction prices run at about twice plain rating value, so keeping someone is judged against that. */
+const KEEP_MARKET = 2.1;
+
+/** Ranks an owner's squad by how much they would want to keep each player. */
+export function keepScore(p: DPlayer, cost: number, l: League, teamId: TeamId, depth: number): { score: number; why: string } {
+  const style = l.rules.styles[l.teams[teamId]!.style];
+  const { worth, why } = taste(p, style, l.rules);
+  const last = p.seasons.find((x) => x.season === l.season - 1);
+  const used = last ? Math.min(1, last.m / 10) : 0;
+  const scarce = depth <= STARTERS[p.role] ? 1.12 : depth > IDEAL[p.role] ? 0.8 : 1;
+  const score = worth * KEEP_MARKET * scarce * (0.88 + 0.18 * used) - cost * style.thrift;
+  const bits = [`rated ${overall(p)}`, `age ${p.age}`, ...why];
+  if (used >= 0.8) bits.push('played nearly every match');
+  return { score, why: bits.slice(0, 3).join(', ') };
+}
+
+export const roleDepth = (p: DPlayer, squad: readonly DPlayer[]) =>
+  squad.filter((q) => q.role === p.role && (overall(q) > overall(p) || (overall(q) === overall(p) && q.id <= p.id))).length;
+
+export function needsSummary(squad: readonly DPlayer[]): string {
+  const short = ROLES.map((role) => [role, IDEAL[role] - squad.filter((p) => p.role === role).length] as const).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
+  return short.length ? `Needs ${short.slice(0, 3).map(([role, n]) => `${n} ${(n === 1 ? ROLE_LABEL[role] : ROLE_PLURAL[role]).toLowerCase()}`).join(', ')}` : 'No role gaps';
+}
+export const bowlingOptions = (squad: readonly DPlayer[]) => squad.filter((p) => isBowler(p.role)).length;

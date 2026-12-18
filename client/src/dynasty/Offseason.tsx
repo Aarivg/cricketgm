@@ -1,0 +1,104 @@
+import { useState } from 'react';
+import { formatCr } from '../../../shared/money.ts';
+import { overall } from '../../../shared/dynasty/lineup.ts';
+import { joiningIn, purseEffect, suggestDecisions } from '../../../shared/dynasty/league.ts';
+import { squadOf } from '../../../shared/dynasty/owners.ts';
+import { isMegaSeason } from '../../../shared/dynasty/rules.ts';
+import type { DPlayer, Fixture } from '../../../shared/dynasty/types.ts';
+import { ROLE_LABEL } from '../../../shared/types.ts';
+import { Dialog, Paddle } from '../ui.tsx';
+import type { DynastyGame, DynastyView } from './game.ts';
+import { joinNames } from './Draft.tsx';
+import { MatchLine, PName, Src, teamName } from './parts.tsx';
+
+export function Recap({ game, view, onPlayer, onMatch, onHistory }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onHistory: () => void }) {
+  const l = view.league, h = l.history[l.history.length - 1]!;
+  const mega = isMegaSeason(l.rules, l.season + 1);
+  const best = squadOf(l, l.userTeam).map((p) => ({ p, s: p.seasons.find((x) => x.season === l.season) })).filter((x) => x.s).sort((a, b) => (b.s!.runs + b.s!.wkts * 22) - (a.s!.runs + a.s!.wkts * 22)).slice(0, 3);
+  const joining = joiningIn(l.rules, l.teams, l.season + 1);
+  const finale = l.season === l.rules.finalSeason;
+  const mine = l.history.filter((x) => x.champion === l.userTeam).length;
+  const finals = l.history.filter((x) => x.runnerUp === l.userTeam).length;
+  return (
+    <div className="dyn-page">
+      {finale && (
+        <section className="finale">
+          <h1>Your dynasty, {l.history[0]!.season} to {l.season}</h1>
+          <p className="lede">{mine ? `${mine} title${mine > 1 ? 's' : ''}` : 'No titles'}{finals ? ` and ${finals} lost final${finals > 1 ? 's' : ''}` : ''} in {l.history.length} seasons. This was the last one. Start a new dynasty to try another way.</p>
+          <ol className="years">{l.history.map((x) => <li key={x.season} className={x.champion === l.userTeam ? 'won' : ''}><strong>{x.season}</strong><Paddle id={x.champion} size="s" /><small>{x.champion === l.userTeam ? 'You won' : `You: ${x.user.rank} of ${x.table.length}`}</small></li>)}</ol>
+        </section>
+      )}
+      <section className="champ"><Paddle id={h.champion} size="l" /><div><h1>{h.champion === l.userTeam ? 'You are champions' : `${teamName(h.champion)} are champions`}</h1><p>They beat {teamName(h.runnerUp)} in the {h.season} final. <Src kind="sim" /></p><p>You {h.user.note === 'Champions' ? 'won it all' : h.user.note.charAt(0).toLowerCase() + h.user.note.slice(1)}{h.user.note.startsWith('Finished') ? ' in the league' : `, after finishing ${h.user.rank} of ${h.table.length} in the league`}.</p></div></section>
+      <div className="pre">
+        <section><h2>Playoffs</h2><ul className="fxs">{l.fixtures.filter((f) => f.stage !== 'league').map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul></section>
+        <section><h2>Season leaders</h2>
+          <dl className="kv">
+            {h.topBat && <div><dt>Most runs</dt><dd><PName p={l.players[h.topBat.playerId]!} onOpen={onPlayer} /> ({h.topBat.teamId}) {h.topBat.value}</dd></div>}
+            {h.topBowl && <div><dt>Most wickets</dt><dd><PName p={l.players[h.topBowl.playerId]!} onOpen={onPlayer} /> ({h.topBowl.teamId}) {h.topBowl.value}</dd></div>}
+            {best.map(({ p, s }) => <div key={p.id}><dt>Your standout</dt><dd><PName p={p} onOpen={onPlayer} /> {s!.runs} runs, {s!.wkts} wickets</dd></div>)}
+          </dl>
+          {!finale && <button className="btn btn-main btn-wide" onClick={() => game.startOffseason()}>Go to the {l.season + 1} offseason</button>}
+          {!finale && <p className="muted">{mega ? `${l.season + 1} is a mega auction year. You can retain up to ${l.rules.retention.maxPlayers} players.${joining ? ` ${joinNames(joining)} join the league.` : ''}` : `${l.season + 1} is a mini-auction year. Your squad stays unless you release players.`}</p>}
+          <button className="btn btn-line" onClick={onHistory}>See history and records</button>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void }) {
+  const l = view.league, r = l.rules, d = l.decisions;
+  const e = purseEffect(l, l.userTeam, d);
+  const [confirm, setConfirm] = useState(false);
+  const squad = squadOf(l, l.userTeam).sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1));
+  const chosen = new Set(e.mega ? d.retain : d.release);
+  const cost = new Map(e.kept.map((x) => [x.playerId, x.cost]));
+  const toggle = (id: string) => {
+    const next = chosen.has(id) ? [...chosen].filter((x) => x !== id) : [...chosen, id];
+    game.decide(e.mega ? { retain: next, release: [] } : { retain: [], release: next });
+  };
+  const news = l.transactions.filter((t) => t.season === l.season && t.teamId === l.userTeam && (t.type === 'retired' || t.type === 'expired'));
+  const change = (p: DPlayer) => { const was = p.ratings[p.ratings.length - 1]?.[1]; const now = overall(p); return was === undefined || was === now ? '' : now > was ? `up ${now - was}` : `down ${was - now}`; };
+  const joining = joiningIn(r, l.teams, l.season);
+  const full = e.mega && chosen.size >= r.retention.maxPlayers;
+  return (
+    <div className="dyn-page with-dock">
+      <h1>{l.season} {e.mega ? 'retentions' : 'releases'}</h1>
+      <p className="lede">{e.mega ? `Keep up to ${r.retention.maxPlayers}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
+      {joining && <div className="banner"><span><strong>{joinNames(joining)} join this season.</strong> Before the mega auction they draft from the players nobody retained, up to {r.expansion.picks} each and at most {r.expansion.maxFromOneTeam} from your squad.</span></div>}
+      {news.length > 0 && <div className="banner"><span>{news.map((t) => `${l.players[t.playerId]!.name} ${t.type === 'retired' ? 'retired (simulated)' : 'reached the end of their deal'}`).join('. ')}.</span></div>}
+      <div className="row"><button className="btn btn-line" onClick={() => { const s = suggestDecisions(l, l.userTeam).decisions; game.decide(s); if (!(e.mega ? s.retain : s.release).length) game.say(e.mega ? 'Suggestion: keep nobody. Nobody here is worth the retention costs.' : 'Suggestion: keep everyone.'); }}>Suggest</button><button className="btn btn-line" disabled={!chosen.size} onClick={() => game.decide({ retain: [], release: [] })}>Clear</button></div>
+      <ul className="rows choose">
+        {squad.map((p) => {
+          const on = chosen.has(p.id);
+          const s = p.seasons.find((x) => x.season === l.season - 1);
+          return (
+            <li key={p.id} className={on ? (e.mega ? 'keep' : 'gone') : ''}>
+              <span className="r-rating">{overall(p)}</span>
+              <span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}{change(p) && `, ${change(p)}`}. {s ? `${p.role === 'PACE' || p.role === 'SPIN' ? `${s.wkts} wickets` : p.role === 'AR' ? `${s.runs} runs, ${s.wkts} wickets` : `${s.runs} runs`} in ${s.m}` : 'Did not play'}</small></span>
+              <span className="r-price">{e.mega ? (on ? formatCr(cost.get(p.id) ?? 0) : '') : `${formatCr(p.contract!.salary)}`}<small>{e.mega ? (on ? 'retention cost' : '') : `to ${p.contract!.until}`}</small></span>
+              <button className="btn btn-line" aria-pressed={on} aria-label={`${e.mega ? (on ? 'Let go' : 'Retain') : on ? 'Keep' : 'Release'} ${p.name}`} disabled={!on && full} onClick={() => toggle(p.id)}>{e.mega ? (on ? 'Retained' : 'Retain') : on ? 'Released' : 'Release'}</button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="dock"><div className="dock-in dock-one">
+        {e.problems.length > 0 && <p className="dock-hint" role="alert">{e.problems.join(' ')}</p>}
+        <p className="sum" aria-live="polite"><span>{formatCr(e.cap)} cap</span><span>less {formatCr(e.debit)} {e.mega ? 'retentions' : 'salaries'}</span><strong>{formatCr(e.after)} to spend</strong><span>{e.squadCount} kept, {e.openPlaces} places open</span></p>
+        <button className="btn btn-main" disabled={e.problems.length > 0} onClick={() => setConfirm(true)}>Lock decisions</button>
+      </div></div>
+      {confirm && (
+        <Dialog title="Lock these decisions?" onClose={() => setConfirm(false)}>
+          <dl className="kv">
+            <div><dt>Cap for {l.season}</dt><dd>{formatCr(e.cap)}</dd></div>
+            <div><dt>{e.mega ? `Retaining ${e.kept.length}` : `Salaries for ${e.kept.length} kept`}</dt><dd>{e.debit ? `-${formatCr(e.debit)}` : formatCr(0)}</dd></div>
+            <div><dt>Purse for the auction</dt><dd><strong>{formatCr(e.after)}</strong></dd></div>
+            <div><dt>Held for a minimum squad</dt><dd>{formatCr(e.reserve)}</dd></div>
+          </dl>
+          <p>{e.leaving.length ? `${e.leaving.length} of your players go into the ${joining ? 'expansion draft and then the auction' : 'auction'} pool.` : 'Nobody leaves.'} {e.mega ? 'Retention costs are charged once, now.' : ''} You can’t change this afterwards.</p>
+          <button className="btn btn-main btn-wide" autoFocus onClick={() => { setConfirm(false); game.lock(); }}>{joining ? 'Lock and go to the expansion draft' : 'Lock and open the auction pool'}</button>
+        </Dialog>
+      )}
+    </div>
+  );
+}

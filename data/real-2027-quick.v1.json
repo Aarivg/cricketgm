@@ -1,0 +1,4127 @@
+{
+ "id": "real-2027-quick.v1",
+ "season": "2027",
+ "official": false,
+ "label": "Real 2027 list, 99 players",
+ "source": "Built by scripts/build-quick-data.ts from data/ipl-2027-auction-data.json and the game's own rating estimates",
+ "sourceUrl": null,
+ "asOf": "2026-12-17",
+ "notice": "Real players, squads, salaries, purses and base prices from the 2027 auction list. Ratings are estimates made for this game, and bidding is simulated. Not affiliated with the IPL, the BCCI or any team.",
+ "teams": [
+  {
+   "id": "CSK",
+   "name": "Chennai Super Kings",
+   "color": "#F7C325",
+   "ink": "#10162F",
+   "purse": 3405,
+   "style": "Win now",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-akealhosein",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-anshulkamboj",
+     "salary": 340
+    },
+    {
+     "playerId": "ipl27-retained-ayushmhatre",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-dewaldbrevis",
+     "salary": 220
+    },
+    {
+     "playerId": "ipl27-retained-gurjapneetsingh",
+     "salary": 220
+    },
+    {
+     "playerId": "ipl27-retained-jackedwards",
+     "salary": 300
+    },
+    {
+     "playerId": "ipl27-retained-jamieoverton",
+     "salary": 150
+    },
+    {
+     "playerId": "ipl27-retained-kartiksharma",
+     "salary": 1420
+    },
+    {
+     "playerId": "ipl27-retained-mukeshchoudhary",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-noorahmad",
+     "salary": 1000
+    },
+    {
+     "playerId": "ipl27-retained-rahulchahar",
+     "salary": 520
+    },
+    {
+     "playerId": "ipl27-retained-ramakrishnaghosh",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-ruturajgaikwad",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-sanjusamson",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-sarfarazkhan",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-shivamdube",
+     "salary": 1200
+    },
+    {
+     "playerId": "ipl27-retained-shreyasgopal",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-urvilpatel",
+     "salary": 30
+    }
+   ]
+  },
+  {
+   "id": "DC",
+   "name": "Delhi Capitals",
+   "color": "#2F6BE0",
+   "ink": "#FFFFFF",
+   "purse": 3950,
+   "style": "Youth rebuild",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-ashutoshsharma",
+     "salary": 380
+    },
+    {
+     "playerId": "ipl27-retained-auqibdar",
+     "salary": 840
+    },
+    {
+     "playerId": "ipl27-retained-axarpatel",
+     "salary": 1650
+    },
+    {
+     "playerId": "ipl27-retained-davidmiller",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-klrahul",
+     "salary": 1400
+    },
+    {
+     "playerId": "ipl27-retained-kylejamieson",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-lungisaningidi",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-madhavtiwari",
+     "salary": 40
+    },
+    {
+     "playerId": "ipl27-retained-mukeshkumar",
+     "salary": 800
+    },
+    {
+     "playerId": "ipl27-retained-prithvishaw",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-rishabhpant",
+     "salary": 1500
+    },
+    {
+     "playerId": "ipl27-retained-sameerrizvi",
+     "salary": 95
+    },
+    {
+     "playerId": "ipl27-retained-tripuranavijay",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-tristanstubbs",
+     "salary": 1000
+    },
+    {
+     "playerId": "ipl27-retained-viprajnigam",
+     "salary": 50
+    },
+    {
+     "playerId": "ipl27-retained-zeeshanansari",
+     "salary": 40
+    }
+   ]
+  },
+  {
+   "id": "GT",
+   "name": "Gujarat Titans",
+   "color": "#8FB7D9",
+   "ink": "#10162F",
+   "purse": 905,
+   "style": "Value hunting",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-anujrawat",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-ashoksharma",
+     "salary": 90
+    },
+    {
+     "playerId": "ipl27-retained-glennphillips",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-harshalpatel",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-jasonholder",
+     "salary": 700
+    },
+    {
+     "playerId": "ipl27-retained-jayantyadav",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-josbuttler",
+     "salary": 1575
+    },
+    {
+     "playerId": "ipl27-retained-kagisorabada",
+     "salary": 1075
+    },
+    {
+     "playerId": "ipl27-retained-kumarkushagra",
+     "salary": 65
+    },
+    {
+     "playerId": "ipl27-retained-manavsuthar",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-mohammadsiraj",
+     "salary": 1225
+    },
+    {
+     "playerId": "ipl27-retained-mohdarshadkhan",
+     "salary": 130
+    },
+    {
+     "playerId": "ipl27-retained-nishantsindhu",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-prasidhkrishna",
+     "salary": 950
+    },
+    {
+     "playerId": "ipl27-retained-rsaikishore",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-rahultewatia",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-rashidkhan",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-saisudharsan",
+     "salary": 850
+    },
+    {
+     "playerId": "ipl27-retained-shubmangill",
+     "salary": 1650
+    },
+    {
+     "playerId": "ipl27-retained-suryanshshedge",
+     "salary": 100
+    },
+    {
+     "playerId": "ipl27-retained-tombanton",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-washingtonsundar",
+     "salary": 320
+    }
+   ]
+  },
+  {
+   "id": "KKR",
+   "name": "Kolkata Knight Riders",
+   "color": "#6D4BA8",
+   "ink": "#FFFFFF",
+   "purse": 4165,
+   "style": "Star chasing",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-angkrishraghuvanshi",
+     "salary": 300
+    },
+    {
+     "playerId": "ipl27-retained-anukulroy",
+     "salary": 40
+    },
+    {
+     "playerId": "ipl27-retained-camerongreen",
+     "salary": 2520
+    },
+    {
+     "playerId": "ipl27-retained-finnallen",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-harshitrana",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-kartiktyagi",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-manishpandey",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-prashantsolanki",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-ramandeepsingh",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-rinkusingh",
+     "salary": 1300
+    },
+    {
+     "playerId": "ipl27-retained-rovmanpowell",
+     "salary": 150
+    },
+    {
+     "playerId": "ipl27-retained-sarthakranjan",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-saurabhdubey",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-sunilnarine",
+     "salary": 1200
+    },
+    {
+     "playerId": "ipl27-retained-timseifert",
+     "salary": 150
+    },
+    {
+     "playerId": "ipl27-retained-vaibhavarora",
+     "salary": 180
+    },
+    {
+     "playerId": "ipl27-retained-varunchakaravarthy",
+     "salary": 1200
+    }
+   ]
+  },
+  {
+   "id": "LSG",
+   "name": "Lucknow Super Giants",
+   "color": "#2FB5C9",
+   "ink": "#10162F",
+   "purse": 5085,
+   "style": "Star chasing",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-abdulsamad",
+     "salary": 420
+    },
+    {
+     "playerId": "ipl27-retained-aidenmarkram",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-akashsingh",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-akshatraghuwanshi",
+     "salary": 220
+    },
+    {
+     "playerId": "ipl27-retained-arjuntendulkar",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-arshinkulkarni",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-ayushbadoni",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-digveshrathi",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-joshinglis",
+     "salary": 860
+    },
+    {
+     "playerId": "ipl27-retained-kuldeepyadav",
+     "salary": 1325
+    },
+    {
+     "playerId": "ipl27-retained-mayankyadav",
+     "salary": 1100
+    },
+    {
+     "playerId": "ipl27-retained-mohsinkhan",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-mukulchoudhary",
+     "salary": 260
+    },
+    {
+     "playerId": "ipl27-retained-nicholaspooran",
+     "salary": 2100
+    },
+    {
+     "playerId": "ipl27-retained-princeyadav",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-samcurran",
+     "salary": 240
+    },
+    {
+     "playerId": "ipl27-retained-shahbazahmed",
+     "salary": 240
+    }
+   ]
+  },
+  {
+   "id": "MI",
+   "name": "Mumbai Indians",
+   "color": "#1873C9",
+   "ink": "#FFFFFF",
+   "purse": 3025,
+   "style": "Win now",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-arshdeepsingh",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-ashwanikumar",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-corbinbosch",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-jaspritbumrah",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-mitchellsantner",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-namandhir",
+     "salary": 525
+    },
+    {
+     "playerId": "ipl27-retained-quintondekock",
+     "salary": 100
+    },
+    {
+     "playerId": "ipl27-retained-raghusharma",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-rajangadbawa",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-rohitsharma",
+     "salary": 1630
+    },
+    {
+     "playerId": "ipl27-retained-ryanrickelton",
+     "salary": 100
+    },
+    {
+     "playerId": "ipl27-retained-shardulthakur",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-sherfanerutherford",
+     "salary": 260
+    },
+    {
+     "playerId": "ipl27-retained-suryakumaryadav",
+     "salary": 1635
+    },
+    {
+     "playerId": "ipl27-retained-tilakvarma",
+     "salary": 800
+    },
+    {
+     "playerId": "ipl27-retained-willjacks",
+     "salary": 525
+    }
+   ]
+  },
+  {
+   "id": "PBKS",
+   "name": "Punjab Kings",
+   "color": "#D62B36",
+   "ink": "#FFFFFF",
+   "purse": 2460,
+   "style": "Value hunting",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-azmatullahomarzai",
+     "salary": 240
+    },
+    {
+     "playerId": "ipl27-retained-bendwarshuis",
+     "salary": 440
+    },
+    {
+     "playerId": "ipl27-retained-cooperconnolly",
+     "salary": 300
+    },
+    {
+     "playerId": "ipl27-retained-gurnoorsinghbrar",
+     "salary": 130
+    },
+    {
+     "playerId": "ipl27-retained-hardikpandya",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-harnoorpannu",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-harpreetbrar",
+     "salary": 150
+    },
+    {
+     "playerId": "ipl27-retained-marcusstoinis",
+     "salary": 1100
+    },
+    {
+     "playerId": "ipl27-retained-musheerkhan",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-prabhsimransingh",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-priyansharya",
+     "salary": 380
+    },
+    {
+     "playerId": "ipl27-retained-shashanksingh",
+     "salary": 550
+    },
+    {
+     "playerId": "ipl27-retained-shreyasiyer",
+     "salary": 2675
+    },
+    {
+     "playerId": "ipl27-retained-vishnuvinod",
+     "salary": 95
+    },
+    {
+     "playerId": "ipl27-retained-vyshakvijaykumar",
+     "salary": 180
+    },
+    {
+     "playerId": "ipl27-retained-xavierbartlett",
+     "salary": 80
+    },
+    {
+     "playerId": "ipl27-retained-yashthakur",
+     "salary": 160
+    },
+    {
+     "playerId": "ipl27-retained-yuzvendrachahal",
+     "salary": 1800
+    }
+   ]
+  },
+  {
+   "id": "RR",
+   "name": "Rajasthan Royals",
+   "color": "#EE5FA7",
+   "ink": "#10162F",
+   "purse": 2705,
+   "style": "Youth rebuild",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-amanraoperala",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-brijeshsharma",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-dasunshanaka",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-dhruvjurel",
+     "salary": 1400
+    },
+    {
+     "playerId": "ipl27-retained-donovanferreira",
+     "salary": 100
+    },
+    {
+     "playerId": "ipl27-retained-jofraarcher",
+     "salary": 1250
+    },
+    {
+     "playerId": "ipl27-retained-lhuandrepretorius",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-manimaransiddharth",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-mohammedshami",
+     "salary": 800
+    },
+    {
+     "playerId": "ipl27-retained-nandreburger",
+     "salary": 350
+    },
+    {
+     "playerId": "ipl27-retained-ravibishnoi",
+     "salary": 720
+    },
+    {
+     "playerId": "ipl27-retained-ravindrajadeja",
+     "salary": 1400
+    },
+    {
+     "playerId": "ipl27-retained-riyanparag",
+     "salary": 1400
+    },
+    {
+     "playerId": "ipl27-retained-sandeepsharma",
+     "salary": 400
+    },
+    {
+     "playerId": "ipl27-retained-shubhamdubey",
+     "salary": 80
+    },
+    {
+     "playerId": "ipl27-retained-sushantmishra",
+     "salary": 90
+    },
+    {
+     "playerId": "ipl27-retained-vaibhavsooryavanshi",
+     "salary": 110
+    },
+    {
+     "playerId": "ipl27-retained-yashrajpunja",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-yashasvijaiswal",
+     "salary": 1800
+    }
+   ]
+  },
+  {
+   "id": "RCB",
+   "name": "Royal Challengers Bengaluru",
+   "color": "#C92A36",
+   "ink": "#FFFFFF",
+   "purse": 1415,
+   "style": "Win now",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-abhinandansingh",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-bhuvneshwarkumar",
+     "salary": 1075
+    },
+    {
+     "playerId": "ipl27-retained-devduttpadikkal",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-jacobduffy",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-jiteshsharma",
+     "salary": 1100
+    },
+    {
+     "playerId": "ipl27-retained-jordancox",
+     "salary": 75
+    },
+    {
+     "playerId": "ipl27-retained-joshhazlewood",
+     "salary": 1250
+    },
+    {
+     "playerId": "ipl27-retained-kanishkchouhan",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-krunalpandya",
+     "salary": 575
+    },
+    {
+     "playerId": "ipl27-retained-nuwanthushara",
+     "salary": 160
+    },
+    {
+     "playerId": "ipl27-retained-philsalt",
+     "salary": 1150
+    },
+    {
+     "playerId": "ipl27-retained-rajatpatidar",
+     "salary": 1100
+    },
+    {
+     "playerId": "ipl27-retained-rasikhdar",
+     "salary": 600
+    },
+    {
+     "playerId": "ipl27-retained-romarioshepherd",
+     "salary": 150
+    },
+    {
+     "playerId": "ipl27-retained-suyashsharma",
+     "salary": 260
+    },
+    {
+     "playerId": "ipl27-retained-timdavid",
+     "salary": 300
+    },
+    {
+     "playerId": "ipl27-retained-venkateshiyer",
+     "salary": 700
+    },
+    {
+     "playerId": "ipl27-retained-vickyostwal",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-viratkohli",
+     "salary": 2100
+    },
+    {
+     "playerId": "ipl27-retained-yashdayal",
+     "salary": 500
+    }
+   ]
+  },
+  {
+   "id": "SRH",
+   "name": "Sunrisers Hyderabad",
+   "color": "#F26A22",
+   "ink": "#10162F",
+   "purse": 4015,
+   "style": "Value hunting",
+   "retained": [
+    {
+     "playerId": "ipl27-retained-abhisheksharma",
+     "salary": 1400
+    },
+    {
+     "playerId": "ipl27-retained-aniketverma",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-brydoncarse",
+     "salary": 100
+    },
+    {
+     "playerId": "ipl27-retained-eshanmalinga",
+     "salary": 120
+    },
+    {
+     "playerId": "ipl27-retained-harshdubey",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-heinrichklaasen",
+     "salary": 2300
+    },
+    {
+     "playerId": "ipl27-retained-ishankishan",
+     "salary": 1125
+    },
+    {
+     "playerId": "ipl27-retained-khaleelahmed",
+     "salary": 480
+    },
+    {
+     "playerId": "ipl27-retained-krainsfuletra",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-nathanellis",
+     "salary": 200
+    },
+    {
+     "playerId": "ipl27-retained-nitishkumarreddy",
+     "salary": 600
+    },
+    {
+     "playerId": "ipl27-retained-patcummins",
+     "salary": 1800
+    },
+    {
+     "playerId": "ipl27-retained-prafulhinge",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-sakibhussain",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-salilarora",
+     "salary": 150
+    },
+    {
+     "playerId": "ipl27-retained-shivangkumar",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-smaranravichandran",
+     "salary": 30
+    },
+    {
+     "playerId": "ipl27-retained-tnatarajan",
+     "salary": 500
+    }
+   ]
+  }
+ ],
+ "players": [
+  {
+   "id": "ipl27-retained-akealhosein",
+   "name": "Akeal Hosein",
+   "role": "SPIN",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-anshulkamboj",
+   "name": "Anshul Kamboj",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ayushmhatre",
+   "name": "Ayush Mhatre",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 75,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-dewaldbrevis",
+   "name": "Dewald Brevis",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-gurjapneetsingh",
+   "name": "Gurjapneet Singh",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jackedwards",
+   "name": "Jack Edwards",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 71,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jamieoverton",
+   "name": "Jamie Overton",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kartiksharma",
+   "name": "Kartik Sharma",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mukeshchoudhary",
+   "name": "Mukesh Choudhary",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-noorahmad",
+   "name": "Noor Ahmad",
+   "role": "SPIN",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 84,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rahulchahar",
+   "name": "Rahul Chahar",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ramakrishnaghosh",
+   "name": "Ramakrishna Ghosh",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 61,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ruturajgaikwad",
+   "name": "Ruturaj Gaikwad",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 83,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sanjusamson",
+   "name": "Sanju Samson",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 84,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sarfarazkhan",
+   "name": "Sarfaraz Khan",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 73,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shivamdube",
+   "name": "Shivam Dube",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shreyasgopal",
+   "name": "Shreyas Gopal",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-urvilpatel",
+   "name": "Urvil Patel",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ashutoshsharma",
+   "name": "Ashutosh Sharma",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-auqibdar",
+   "name": "Auqib Dar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 73,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-axarpatel",
+   "name": "Axar Patel",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 82,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-davidmiller",
+   "name": "David Miller",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-klrahul",
+   "name": "KL Rahul",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 86,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kylejamieson",
+   "name": "Kyle Jamieson",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-lungisaningidi",
+   "name": "Lungisani Ngidi",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-madhavtiwari",
+   "name": "Madhav Tiwari",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 60,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mukeshkumar",
+   "name": "Mukesh Kumar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-prithvishaw",
+   "name": "Prithvi Shaw",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rishabhpant",
+   "name": "Rishabh Pant",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 82,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sameerrizvi",
+   "name": "Sameer Rizvi",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-tripuranavijay",
+   "name": "Tripurana Vijay",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 61,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-tristanstubbs",
+   "name": "Tristan Stubbs",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-viprajnigam",
+   "name": "Vipraj Nigam",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-zeeshanansari",
+   "name": "Zeeshan Ansari",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-anujrawat",
+   "name": "Anuj Rawat",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ashoksharma",
+   "name": "Ashok Sharma",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 64,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-glennphillips",
+   "name": "Glenn Phillips",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 81,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-harshalpatel",
+   "name": "Harshal Patel",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jasonholder",
+   "name": "Jason Holder",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jayantyadav",
+   "name": "Jayant Yadav",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 61,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-josbuttler",
+   "name": "Jos Buttler",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 88,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kagisorabada",
+   "name": "Kagiso Rabada",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 84,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kumarkushagra",
+   "name": "Kumar Kushagra",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-manavsuthar",
+   "name": "Manav Suthar",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mohammadsiraj",
+   "name": "Mohammad Siraj",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 81,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mohdarshadkhan",
+   "name": "Mohd. Arshad Khan",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-nishantsindhu",
+   "name": "Nishant Sindhu",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 65,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-prasidhkrishna",
+   "name": "Prasidh Krishna",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 83,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rsaikishore",
+   "name": "R. Sai Kishore",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 77,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rahultewatia",
+   "name": "Rahul Tewatia",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 71,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rashidkhan",
+   "name": "Rashid Khan",
+   "role": "SPIN",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 87,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-saisudharsan",
+   "name": "Sai Sudharsan",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 87,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shubmangill",
+   "name": "Shubman Gill",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 88,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-suryanshshedge",
+   "name": "Suryansh Shedge",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-tombanton",
+   "name": "Tom Banton",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-washingtonsundar",
+   "name": "Washington Sundar",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 78,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-angkrishraghuvanshi",
+   "name": "Angkrish Raghuvanshi",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 78,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-anukulroy",
+   "name": "Anukul Roy",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 65,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-camerongreen",
+   "name": "Cameron Green",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-finnallen",
+   "name": "Finn Allen",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-harshitrana",
+   "name": "Harshit Rana",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kartiktyagi",
+   "name": "Kartik Tyagi",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 68,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-manishpandey",
+   "name": "Manish Pandey",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 68,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-prashantsolanki",
+   "name": "Prashant Solanki",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 62,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ramandeepsingh",
+   "name": "Ramandeep Singh",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rinkusingh",
+   "name": "Rinku Singh",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 80,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rovmanpowell",
+   "name": "Rovman Powell",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sarthakranjan",
+   "name": "Sarthak Ranjan",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 60,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-saurabhdubey",
+   "name": "Saurabh Dubey",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 61,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sunilnarine",
+   "name": "Sunil Narine",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 86,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-timseifert",
+   "name": "Tim Seifert",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-vaibhavarora",
+   "name": "Vaibhav Arora",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-varunchakaravarthy",
+   "name": "Varun Chakaravarthy",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 86,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-abdulsamad",
+   "name": "Abdul Samad",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 65,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-aidenmarkram",
+   "name": "Aiden Markram",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 83,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-akashsingh",
+   "name": "Akash Singh",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 65,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-akshatraghuwanshi",
+   "name": "Akshat Raghuwanshi",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-arjuntendulkar",
+   "name": "Arjun Tendulkar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 60,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-arshinkulkarni",
+   "name": "Arshin Kulkarni",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 64,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ayushbadoni",
+   "name": "Ayush Badoni",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-digveshrathi",
+   "name": "Digvesh Rathi",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-joshinglis",
+   "name": "Josh Inglis",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kuldeepyadav",
+   "name": "Kuldeep Yadav",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 85,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mayankyadav",
+   "name": "Mayank Yadav",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mohsinkhan",
+   "name": "Mohsin Khan",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mukulchoudhary",
+   "name": "Mukul Choudhary",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-nicholaspooran",
+   "name": "Nicholas Pooran",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 88,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-princeyadav",
+   "name": "Prince Yadav",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-samcurran",
+   "name": "Sam Curran",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shahbazahmed",
+   "name": "Shahbaz Ahmed",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-arshdeepsingh",
+   "name": "Arshdeep Singh",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 85,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ashwanikumar",
+   "name": "Ashwani Kumar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-corbinbosch",
+   "name": "Corbin Bosch",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 73,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jaspritbumrah",
+   "name": "Jasprit Bumrah",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 94,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mitchellsantner",
+   "name": "Mitchell Santner",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-namandhir",
+   "name": "Naman Dhir",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-quintondekock",
+   "name": "Quinton de Kock",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-raghusharma",
+   "name": "Raghu Sharma",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 63,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rajangadbawa",
+   "name": "Raj Angad Bawa",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 62,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rohitsharma",
+   "name": "Rohit Sharma",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 82,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ryanrickelton",
+   "name": "Ryan Rickelton",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shardulthakur",
+   "name": "Shardul Thakur",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sherfanerutherford",
+   "name": "Sherfane Rutherford",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-suryakumaryadav",
+   "name": "Suryakumar Yadav",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 87,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-tilakvarma",
+   "name": "Tilak Varma",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 86,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-willjacks",
+   "name": "Will Jacks",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-azmatullahomarzai",
+   "name": "Azmatullah Omarzai",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-bendwarshuis",
+   "name": "Ben Dwarshuis",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-cooperconnolly",
+   "name": "Cooper Connolly",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-gurnoorsinghbrar",
+   "name": "Gurnoor Singh Brar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-hardikpandya",
+   "name": "Hardik Pandya",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 86,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-harnoorpannu",
+   "name": "Harnoor Pannu",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 64,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-harpreetbrar",
+   "name": "Harpreet Brar",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-marcusstoinis",
+   "name": "Marcus Stoinis",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-musheerkhan",
+   "name": "Musheer Khan",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-prabhsimransingh",
+   "name": "Prabhsimran Singh",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 84,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-priyansharya",
+   "name": "Priyansh Arya",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 82,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shashanksingh",
+   "name": "Shashank Singh",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 64,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shreyasiyer",
+   "name": "Shreyas Iyer",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 88,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-vishnuvinod",
+   "name": "Vishnu Vinod",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-vyshakvijaykumar",
+   "name": "Vyshak Vijaykumar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-xavierbartlett",
+   "name": "Xavier Bartlett",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-yashthakur",
+   "name": "Yash Thakur",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-yuzvendrachahal",
+   "name": "Yuzvendra Chahal",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 82,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-amanraoperala",
+   "name": "Aman Rao Perala",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 63,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-brijeshsharma",
+   "name": "Brijesh Sharma",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 62,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-dasunshanaka",
+   "name": "Dasun Shanaka",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 73,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-dhruvjurel",
+   "name": "Dhruv Jurel",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 80,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-donovanferreira",
+   "name": "Donovan Ferreira",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jofraarcher",
+   "name": "Jofra Archer",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 85,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-lhuandrepretorius",
+   "name": "Lhuan-dre Pretorius",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-manimaransiddharth",
+   "name": "Manimaran Siddharth",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-mohammedshami",
+   "name": "Mohammed Shami",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 80,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-nandreburger",
+   "name": "Nandre Burger",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ravibishnoi",
+   "name": "Ravi Bishnoi",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 79,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ravindrajadeja",
+   "name": "Ravindra Jadeja",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 82,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-riyanparag",
+   "name": "Riyan Parag",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sandeepsharma",
+   "name": "Sandeep Sharma",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shubhamdubey",
+   "name": "Shubham Dubey",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sushantmishra",
+   "name": "Sushant Mishra",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 63,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-vaibhavsooryavanshi",
+   "name": "Vaibhav Sooryavanshi",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 84,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-yashrajpunja",
+   "name": "Yash Raj Punja",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 64,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-yashasvijaiswal",
+   "name": "Yashasvi Jaiswal",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 88,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-abhinandansingh",
+   "name": "Abhinandan Singh",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 63,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-bhuvneshwarkumar",
+   "name": "Bhuvneshwar Kumar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 81,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-devduttpadikkal",
+   "name": "Devdutt Padikkal",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 79,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jacobduffy",
+   "name": "Jacob Duffy",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jiteshsharma",
+   "name": "Jitesh Sharma",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 79,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-jordancox",
+   "name": "Jordan Cox",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-joshhazlewood",
+   "name": "Josh Hazlewood",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 88,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-kanishkchouhan",
+   "name": "Kanishk Chouhan",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 63,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-krunalpandya",
+   "name": "Krunal Pandya",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 77,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-nuwanthushara",
+   "name": "Nuwan Thushara",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-philsalt",
+   "name": "Phil Salt",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 86,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rajatpatidar",
+   "name": "Rajat Patidar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 83,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-rasikhdar",
+   "name": "Rasikh Dar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-romarioshepherd",
+   "name": "Romario Shepherd",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-suyashsharma",
+   "name": "Suyash Sharma",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Spin bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-timdavid",
+   "name": "Tim David",
+   "role": "BAT",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-venkateshiyer",
+   "name": "Venkatesh Iyer",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-vickyostwal",
+   "name": "Vicky Ostwal",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 60,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-viratkohli",
+   "name": "Virat Kohli",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 89,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-yashdayal",
+   "name": "Yash Dayal",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-abhisheksharma",
+   "name": "Abhishek Sharma",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 90,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-aniketverma",
+   "name": "Aniket Verma",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 75,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-brydoncarse",
+   "name": "Brydon Carse",
+   "role": "AR",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-eshanmalinga",
+   "name": "Eshan Malinga",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-harshdubey",
+   "name": "Harsh Dubey",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 68,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-heinrichklaasen",
+   "name": "Heinrich Klaasen",
+   "role": "WK",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 88,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-ishankishan",
+   "name": "Ishan Kishan",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 83,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-khaleelahmed",
+   "name": "Khaleel Ahmed",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-krainsfuletra",
+   "name": "Krains Fuletra",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 59,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-nathanellis",
+   "name": "Nathan Ellis",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-nitishkumarreddy",
+   "name": "Nitish Kumar Reddy",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-patcummins",
+   "name": "Pat Cummins",
+   "role": "PACE",
+   "country": "Overseas",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-prafulhinge",
+   "name": "Praful Hinge",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-sakibhussain",
+   "name": "Sakib Hussain",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 66,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-salilarora",
+   "name": "Salil Arora",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Wicketkeeper",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-shivangkumar",
+   "name": "Shivang Kumar",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 62,
+   "style": "All-rounder",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-smaranravichandran",
+   "name": "Smaran Ravichandran",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-retained-tnatarajan",
+   "name": "T. Natarajan",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": null
+  },
+  {
+   "id": "ipl27-lot-004",
+   "name": "Karun Nair",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-006",
+   "name": "Shimron Hetmyer",
+   "role": "BAT",
+   "country": "West Indies",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "Batter",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-late-01",
+   "name": "Mayank Agarwal",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-late-07",
+   "name": "Devon Conway",
+   "role": "WK",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": false,
+   "rating": 81,
+   "style": "Wicketkeeper",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-008",
+   "name": "Ben Stokes",
+   "role": "AR",
+   "country": "England",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "All-rounder",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-009",
+   "name": "Deepak Hooda",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "All-rounder",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-013",
+   "name": "Rachin Ravindra",
+   "role": "AR",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "All-rounder",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-078",
+   "name": "Wiaan Mulder",
+   "role": "AR",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-018",
+   "name": "Rahul Tripathi",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 73,
+   "style": "Wicketkeeper",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-019",
+   "name": "Shai Hope",
+   "role": "WK",
+   "country": "West Indies",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "Wicketkeeper",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-late-09",
+   "name": "Rahmanullah Gurbaz",
+   "role": "WK",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": false,
+   "rating": 80,
+   "style": "Wicketkeeper",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-020",
+   "name": "Akash Deep",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 73,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-021",
+   "name": "Anrich Nortje",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-022",
+   "name": "Avesh Khan",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-023",
+   "name": "Deepak Chahar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-024",
+   "name": "Jaydev Unadkat",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-025",
+   "name": "Matheesha Pathirana",
+   "role": "PACE",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-026",
+   "name": "Trent Boult",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-027",
+   "name": "Tushar Deshpande",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-080",
+   "name": "Kuldeep Sen",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-082",
+   "name": "Riley Meredith",
+   "role": "PACE",
+   "country": "Australia",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": 150
+  },
+  {
+   "id": "ipl27-lot-083",
+   "name": "Shamar Joseph",
+   "role": "PACE",
+   "country": "West Indies",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-084",
+   "name": "Shivam Mavi",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-086",
+   "name": "Spencer Johnson",
+   "role": "PACE",
+   "country": "Australia",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-087",
+   "name": "Umran Malik",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 71,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-028",
+   "name": "Allah Mohammad Ghazanfar",
+   "role": "SPIN",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "Spin bowler",
+   "basePrice": 150
+  },
+  {
+   "id": "ipl27-lot-030",
+   "name": "Maheesh Theekshana",
+   "role": "SPIN",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Spin bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-031",
+   "name": "Mujeeb Ur Rahman",
+   "role": "SPIN",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Spin bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-032",
+   "name": "Himmat Singh",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-033",
+   "name": "Mahipal Lomror",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 72,
+   "style": "Batter",
+   "basePrice": 40
+  },
+  {
+   "id": "ipl27-lot-034",
+   "name": "Nitish Rana",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 76,
+   "style": "Batter",
+   "basePrice": 50
+  },
+  {
+   "id": "ipl27-lot-037",
+   "name": "Shahrukh Khan",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 75,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-038",
+   "name": "Uday Saharan",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-039",
+   "name": "Yash Dhull",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-089",
+   "name": "Abhinav Manohar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 73,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-091",
+   "name": "Atharva Taide",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-045",
+   "name": "Prashant Veer",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-099",
+   "name": "Md Kounain Quraishi",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-048",
+   "name": "Abishek Porel",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 77,
+   "style": "Wicketkeeper",
+   "basePrice": 40
+  },
+  {
+   "id": "ipl27-lot-054",
+   "name": "Tejasvi Dahiya",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-104",
+   "name": "Andries Gous",
+   "role": "WK",
+   "country": "USA",
+   "overseas": true,
+   "capped": false,
+   "rating": 75,
+   "style": "Wicketkeeper",
+   "basePrice": 50
+  },
+  {
+   "id": "ipl27-lot-105",
+   "name": "Aryan Juyal",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-107",
+   "name": "Harvik Desai",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-109",
+   "name": "Kunal Singh Rathore",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-110",
+   "name": "Robin Minz",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-059",
+   "name": "Naman Tiwari",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-062",
+   "name": "Raj Limbani",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 65,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-112",
+   "name": "Chetan Sakariya",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 71,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-114",
+   "name": "Ishant Sharma",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 71,
+   "style": "Pace bowler",
+   "basePrice": 50
+  },
+  {
+   "id": "ipl27-lot-118",
+   "name": "Simarjeet Singh",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-068",
+   "name": "Kumar Kartikeya",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-069",
+   "name": "Mayank Markande",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-071",
+   "name": "Shivam Shukla",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-126",
+   "name": "Vignesh Puthur",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-128",
+   "name": "Daniel Sams",
+   "role": "AR",
+   "country": "Australia",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": 150
+  },
+  {
+   "id": "ipl27-lot-131",
+   "name": "Mohammad Nabi",
+   "role": "AR",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-133",
+   "name": "Roston Chase",
+   "role": "AR",
+   "country": "West Indies",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-134",
+   "name": "Adam Milne",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-135",
+   "name": "Blessing Muzarabani",
+   "role": "PACE",
+   "country": "Zimbabwe",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-136",
+   "name": "Dilshan Madushanka",
+   "role": "PACE",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-137",
+   "name": "Fazalhaq Farooqi",
+   "role": "PACE",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-138",
+   "name": "Gerald Coetzee",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-139",
+   "name": "Ottneil Baartman",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-140",
+   "name": "Umesh Yadav",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-141",
+   "name": "Will O'Rourke",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-188",
+   "name": "Dushmantha Chameera",
+   "role": "PACE",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-189",
+   "name": "Kwena Maphaka",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-190",
+   "name": "Lizaad Williams",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 73,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-191",
+   "name": "Matthew Fisher",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-216",
+   "name": "Blair Tickner",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 73,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-219",
+   "name": "Reece Topley",
+   "role": "PACE",
+   "country": "England",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-220",
+   "name": "Richard Gleeson",
+   "role": "PACE",
+   "country": "England",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "Pace bowler",
+   "basePrice": 150
+  },
+  {
+   "id": "ipl27-lot-143",
+   "name": "Aman Mokhade",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-145",
+   "name": "Anmolpreet Singh",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-147",
+   "name": "Manan Vohra",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 67,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-192",
+   "name": "Aarya Desai",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-194",
+   "name": "Danish Malewar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-196",
+   "name": "Rohan Kunnummal",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-198",
+   "name": "Salman Nizar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 67,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-150",
+   "name": "Arjun Rajput",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-250",
+   "name": "Praveen Dubey",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-251",
+   "name": "Tanush Kotian",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-268",
+   "name": "Aryan Pandey",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-277",
+   "name": "Jitender Pal",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-165",
+   "name": "Tushar Raheja",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-167",
+   "name": "KM Asif",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 67,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-214",
+   "name": "Vidwath Kaverappa",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-late-05",
+   "name": "Navdeep Saini",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 73,
+   "style": "Pace bowler",
+   "basePrice": 50
+  },
+  {
+   "id": "ipl27-late-08",
+   "name": "Tim Robinson",
+   "role": "BAT",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": false,
+   "rating": 75,
+   "style": "Batter",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-late-10",
+   "name": "Taskin Ahmed",
+   "role": "PACE",
+   "country": "Bangladesh",
+   "overseas": true,
+   "capped": false,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-late-11",
+   "name": "Nahid Rana",
+   "role": "PACE",
+   "country": "Bangladesh",
+   "overseas": true,
+   "capped": false,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-late-12",
+   "name": "Hasan Mahmud",
+   "role": "PACE",
+   "country": "Bangladesh",
+   "overseas": true,
+   "capped": false,
+   "rating": 75,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-late-14",
+   "name": "George Linde",
+   "role": "AR",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": false,
+   "rating": 76,
+   "style": "All-rounder",
+   "basePrice": 125
+  },
+  {
+   "id": "ipl27-late-15",
+   "name": "Jordan Hermann",
+   "role": "BAT",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": false,
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-late-17",
+   "name": "Josh Brown",
+   "role": "BAT",
+   "country": "Australia",
+   "overseas": true,
+   "capped": false,
+   "rating": 73,
+   "style": "Batter",
+   "basePrice": 40
+  },
+  {
+   "id": "ipl27-lot-001",
+   "name": "Bevon Jacobs",
+   "role": "BAT",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-002",
+   "name": "Daryl Mitchell",
+   "role": "BAT",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 81,
+   "style": "Batter",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-005",
+   "name": "Pathum Nissanka",
+   "role": "BAT",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 82,
+   "style": "Batter",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-015",
+   "name": "Wanindu Hasaranga",
+   "role": "AR",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "All-rounder",
+   "basePrice": 200
+  }
+ ],
+ "sets": [
+  {
+   "id": "Q1",
+   "name": "Batters",
+   "playerIds": [
+    "ipl27-lot-004",
+    "ipl27-lot-006",
+    "ipl27-late-01",
+    "ipl27-late-07"
+   ]
+  },
+  {
+   "id": "Q2",
+   "name": "All-rounders",
+   "playerIds": [
+    "ipl27-lot-008",
+    "ipl27-lot-009",
+    "ipl27-lot-013",
+    "ipl27-lot-078"
+   ]
+  },
+  {
+   "id": "Q3",
+   "name": "Wicketkeepers",
+   "playerIds": [
+    "ipl27-lot-018",
+    "ipl27-lot-019",
+    "ipl27-late-09"
+   ]
+  },
+  {
+   "id": "Q4",
+   "name": "Fast bowlers",
+   "playerIds": [
+    "ipl27-lot-020",
+    "ipl27-lot-021",
+    "ipl27-lot-022",
+    "ipl27-lot-023",
+    "ipl27-lot-024",
+    "ipl27-lot-025",
+    "ipl27-lot-026",
+    "ipl27-lot-027",
+    "ipl27-lot-080",
+    "ipl27-lot-082",
+    "ipl27-lot-083",
+    "ipl27-lot-084",
+    "ipl27-lot-086",
+    "ipl27-lot-087"
+   ]
+  },
+  {
+   "id": "Q5",
+   "name": "Spinners",
+   "playerIds": [
+    "ipl27-lot-028",
+    "ipl27-lot-030",
+    "ipl27-lot-031"
+   ]
+  },
+  {
+   "id": "Q6",
+   "name": "Uncapped batters",
+   "playerIds": [
+    "ipl27-lot-032",
+    "ipl27-lot-033",
+    "ipl27-lot-034",
+    "ipl27-lot-037",
+    "ipl27-lot-038",
+    "ipl27-lot-039",
+    "ipl27-lot-089",
+    "ipl27-lot-091"
+   ]
+  },
+  {
+   "id": "Q7",
+   "name": "Uncapped all-rounders",
+   "playerIds": [
+    "ipl27-lot-045",
+    "ipl27-lot-099"
+   ]
+  },
+  {
+   "id": "Q8",
+   "name": "Uncapped wicketkeepers",
+   "playerIds": [
+    "ipl27-lot-048",
+    "ipl27-lot-054",
+    "ipl27-lot-104",
+    "ipl27-lot-105",
+    "ipl27-lot-107",
+    "ipl27-lot-109",
+    "ipl27-lot-110"
+   ]
+  },
+  {
+   "id": "Q9",
+   "name": "Uncapped fast bowlers",
+   "playerIds": [
+    "ipl27-lot-059",
+    "ipl27-lot-062",
+    "ipl27-lot-112",
+    "ipl27-lot-114",
+    "ipl27-lot-118"
+   ]
+  },
+  {
+   "id": "Q10",
+   "name": "Uncapped spinners",
+   "playerIds": [
+    "ipl27-lot-068",
+    "ipl27-lot-069",
+    "ipl27-lot-071",
+    "ipl27-lot-126"
+   ]
+  },
+  {
+   "id": "Q11",
+   "name": "All-rounders, later round",
+   "playerIds": [
+    "ipl27-lot-128",
+    "ipl27-lot-131",
+    "ipl27-lot-133"
+   ]
+  },
+  {
+   "id": "Q12",
+   "name": "Fast bowlers, later round",
+   "playerIds": [
+    "ipl27-lot-134",
+    "ipl27-lot-135",
+    "ipl27-lot-136",
+    "ipl27-lot-137",
+    "ipl27-lot-138",
+    "ipl27-lot-139",
+    "ipl27-lot-140",
+    "ipl27-lot-141",
+    "ipl27-lot-188",
+    "ipl27-lot-189",
+    "ipl27-lot-190",
+    "ipl27-lot-191",
+    "ipl27-lot-216",
+    "ipl27-lot-219",
+    "ipl27-lot-220"
+   ]
+  },
+  {
+   "id": "Q13",
+   "name": "Uncapped batters, later round",
+   "playerIds": [
+    "ipl27-lot-143",
+    "ipl27-lot-145",
+    "ipl27-lot-147",
+    "ipl27-lot-192",
+    "ipl27-lot-194",
+    "ipl27-lot-196",
+    "ipl27-lot-198"
+   ]
+  },
+  {
+   "id": "Q14",
+   "name": "Uncapped all-rounders, later round",
+   "playerIds": [
+    "ipl27-lot-150",
+    "ipl27-lot-250",
+    "ipl27-lot-251",
+    "ipl27-lot-268",
+    "ipl27-lot-277"
+   ]
+  },
+  {
+   "id": "Q15",
+   "name": "Uncapped wicketkeepers, later round",
+   "playerIds": [
+    "ipl27-lot-165"
+   ]
+  },
+  {
+   "id": "Q16",
+   "name": "Uncapped fast bowlers, later round",
+   "playerIds": [
+    "ipl27-lot-167",
+    "ipl27-lot-214"
+   ]
+  },
+  {
+   "id": "Q17",
+   "name": "Late entries",
+   "playerIds": [
+    "ipl27-late-05",
+    "ipl27-late-08",
+    "ipl27-late-10",
+    "ipl27-late-11",
+    "ipl27-late-12",
+    "ipl27-late-14",
+    "ipl27-late-15",
+    "ipl27-late-17"
+   ]
+  },
+  {
+   "id": "Q18",
+   "name": "Accelerated round",
+   "playerIds": [
+    "ipl27-lot-001",
+    "ipl27-lot-002",
+    "ipl27-lot-005",
+    "ipl27-lot-015"
+   ]
+  }
+ ]
+}

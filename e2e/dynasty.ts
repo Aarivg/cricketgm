@@ -1,0 +1,143 @@
+/**
+ * Dynasty in a real browser on a phone-sized screen, against the production build:
+ * new dynasty, bid on a lot, reload mid-bid, finish 2027 with an edited XI, reload mid-season, playoffs,
+ * 2028 retentions and mega auction with another reload, export and import, then the expansion drafts and on to 2035.
+ */
+import { strict as assert } from 'node:assert';
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { chromium, type Page } from 'playwright-core';
+import { openSave, readExport } from '../shared/dynasty/save.ts';
+
+const PORT = Number(process.env.E2E_PORT ?? 3198), URL = `http://localhost:${PORT}`, OUT = 'e2e/output';
+mkdirSync(OUT, { recursive: true });
+const srv = spawn('node', ['dist/server/index.js'], { env: { ...process.env, NODE_ENV: 'production', PORT: String(PORT) }, stdio: 'ignore' });
+for (let i = 0; ; i++) { try { if ((await fetch(`${URL}/healthz`)).ok) break; } catch { /* starting */ } if (i > 50) throw new Error('Server did not start'); await new Promise((r) => setTimeout(r, 100)); }
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const errors: string[] = [];
+const step = (t: string) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${t}`);
+let shots = 0;
+const shot = async (p: Page, name: string) => {
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name} scrolls sideways`);
+  await p.screenshot({ path: `${OUT}/dynasty-${String(++shots).padStart(2, '0')}-${name}.png` });
+};
+/** Reads the save straight from the browser's storage. */
+const stored = (p: Page) => p.evaluate(() => new Promise<{ league: any; live: any }>((ok, no) => { // eslint-disable-line
+  const r = indexedDB.open('paddleup-dynasty'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { const id = location.pathname.split('/')[2]!; const t = r.result.transaction(['leagues', 'live']); const a = t.objectStore('leagues').get(id), b = t.objectStore('live').get(id); t.oncomplete = () => { r.result.close(); ok({ league: a.result, live: b.result ?? null }); }; };
+}));
+const saved = (p: Page) => p.waitForSelector('.save-saved');
+const check = async (p: Page, where: string) => { const r = openSave((await stored(p)).league); assert.ok(r.ok, `${where}: ${r.ok ? '' : r.message}`); return r.league; };
+const lotName = (p: Page) => p.textContent('.player h1');
+async function skipToEnd(p: Page) { await p.click('.skip-row >> text=To the end'); await p.click('.dialog .btn-main'); await p.waitForSelector('text=The hammer is down'); }
+async function toPlayoffs(p: Page) { while (await p.locator('.sim-row >> text=Sim to playoffs').count()) { await p.click('.sim-row >> text=Sim to playoffs'); await p.waitForSelector('.toast', { timeout: 60_000 }); await p.waitForSelector('.sim-row .btn-main:not(:disabled), .champ'); } while (await p.locator('text=Finish the league stage').count()) { await p.click('text=Finish the league stage'); await p.waitForSelector('text=Play Qualifier 1'); } }
+async function playoffs(p: Page) { for (let i = 0; i < 4; i++) { await p.waitForSelector('.sim-row .btn-main:not(:disabled)'); await p.click('.sim-row .btn-main'); await p.waitForSelector('.toast'); await saved(p); } await p.waitForSelector('.champ'); }
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, acceptDownloads: true });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+
+  step('New dynasty as DC');
+  await p.goto(URL); await p.click('text=Play dynasty'); await p.click('text=New dynasty');
+  await p.click('[data-id=DC]'); await p.fill('label:has-text("Seed") input', 'e2e-seed'); await p.fill('label:has-text("Dynasty name") input', 'Capital Gains');
+  await p.click('text=Start the 2027 auction');
+  await p.click('[aria-label="Target Matheesha Pathirana"]');
+  await p.click('text=Enter the auction');
+
+  step('Bid, then reload with the bid standing');
+  await p.click('.skip-row >> text=Next target'); // the first unstarred lot is skipped; the target is next
+  await p.waitForFunction(() => document.querySelector('.player h1')?.textContent === 'Matheesha Pathirana');
+  await p.keyboard.press('b');
+  await p.waitForFunction(() => document.querySelector('[data-testid=bids]')?.textContent?.includes('(You)'));
+  await p.click('.bar >> text=Pause'); await p.waitForFunction(() => document.querySelector('.call')?.textContent === 'Paused');
+  await p.waitForTimeout(200);
+  const before = { lot: await lotName(p), bids: await p.textContent('[data-testid=bids]'), purse: (await stored(p)).live.teams.DC.purse };
+  await shot(p, 'live-bid');
+  await p.reload(); await p.waitForSelector('.stage');
+  assert.equal(await lotName(p), before.lot); assert.equal(await p.textContent('[data-testid=bids]'), before.bids);
+  assert.equal((await stored(p)).live.teams.DC.purse, before.purse);
+  await p.click('.bar >> text=Resume');
+  // Keep bidding until the player is ours or sold.
+  await p.evaluate(() => { const w = window as any; w.auto = setInterval(() => { const b = document.querySelector<HTMLButtonElement>('[data-testid=bid]'); if (document.querySelector('.player h1')?.textContent === 'Matheesha Pathirana' && b?.getAttribute('aria-disabled') === 'false') b.click(); }, 150); }); // eslint-disable-line
+  await p.waitForFunction(() => /Sold to you/.test(document.querySelector('.call')?.textContent ?? ''), null, { timeout: 240_000 });
+  await shot(p, 'won');
+  await p.evaluate(() => clearInterval((window as any).auto)); // eslint-disable-line
+  await skipToEnd(p); await shot(p, 'summary');
+  await p.reload(); await p.waitForSelector('text=The hammer is down'); // finished but not yet applied: nothing charged twice
+  await p.click('text=Start the 2027 season'); await p.waitForSelector('text=Sim next match'); await saved(p);
+  let l = await check(p, 'season start');
+  const mp = Object.values(l.players).find((x) => x.name === 'Matheesha Pathirana')!;
+  assert.equal(mp.contract?.teamId, 'DC');
+  assert.equal(l.transactions.filter((t) => t.playerId === mp.id && t.type === 'bought').length, 1);
+  const spent = l.transactions.filter((t) => t.teamId === 'DC' && (t.type === 'bought' || t.type === 'signed')).reduce((n, t) => n + t.amount!, 0);
+  assert.equal(l.teams.DC!.purse, 3950 - spent);
+  step(`Won Pathirana for ${mp.contract!.salary} lakh, purse debited once`);
+
+  step('Edit the XI, sim a match, reload, carry on');
+  await p.click('.hub-tabs >> text=Squad and XI');
+  await p.click('.xi li:nth-child(2) [aria-label$=" up"]'); await p.click('text=Save XI'); await p.waitForSelector('h2:has-text("Your XI")'); await shot(p, 'xi');
+  await p.click('.hub-tabs >> text=Season'); await p.click('text=Sim next match'); await p.waitForSelector('.toast'); await saved(p); await shot(p, 'hub');
+  await p.click('text=Sim week'); await p.waitForSelector('text=A week has been played'); await saved(p);
+  const played = (await check(p, 'mid-season')).fixtures.filter((f) => f.result).length;
+  await p.reload(); await p.waitForSelector('text=Sim next match');
+  assert.equal((await check(p, 'after reload')).fixtures.filter((f) => f.result).length, played);
+  await toPlayoffs(p); await saved(p);
+  for (const t of ['Table', 'Stats', 'Fixtures', 'History']) { await p.click(`.hub-tabs >> text=${t}`); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
+  await p.click('.hub-tabs >> text=Season'); await playoffs(p); await shot(p, 'champions');
+
+  step('2028: retentions, reload, lock, mega auction, reload');
+  await p.click('text=Go to the 2028 offseason'); await p.waitForSelector('text=Lock decisions');
+  await p.click('.choose li:nth-child(1) .btn'); await p.click('.choose li:nth-child(2) .btn'); await saved(p);
+  const sum = await p.textContent('.sum'); assert.match(sum!, /₹103\.00 Cr to spend/); await shot(p, 'retentions');
+  await p.reload(); await p.waitForSelector('.sum'); assert.equal(await p.textContent('.sum'), sum);
+  await p.waitForSelector('text=Guwahati Monsoon and Indore Arrows join this season');
+  await p.click('text=Lock decisions'); await p.click('text=Lock and go to the expansion draft'); await p.waitForSelector('text=2028 expansion draft'); await saved(p); await shot(p, 'draft-start');
+  await p.click('text=Next pick'); await p.click('text=Next pick'); await saved(p);
+  l = await check(p, 'draft'); assert.equal(l.draft!.picks.length, 2); assert.equal(Object.keys(l.teams).length, 12);
+  await p.reload(); await p.waitForSelector('text=Next pick'); assert.deepEqual((await check(p, 'draft after reload')).draft, l.draft);
+  await p.click('text=Finish the draft'); await p.waitForSelector('text=The draft is done'); await shot(p, 'draft-done');
+  await p.click('text=Go to the mega auction'); await p.waitForSelector('h1:has-text("2028 mega auction")'); await saved(p);
+  l = await check(p, 'mega'); assert.equal(l.teams.DC!.purse, 10300); assert.equal(l.auction!.kind, 'mega'); await shot(p, 'mega');
+  await p.click('text=Enter the auction'); await p.waitForSelector('.stage'); assert.equal(await p.locator('.floor li').count(), 12); await p.click('.skip-row >> text=Next set'); await p.waitForTimeout(400); await shot(p, 'twelve-teams');
+  await p.click('.bar >> text=Pause'); await p.waitForTimeout(250);
+  const lot = await lotName(p); await p.reload(); await p.waitForSelector('.stage'); assert.equal(await lotName(p), lot);
+
+  step('Export, import into a new slot, and compare');
+  await p.click('.bar >> text=Leave'); await p.click('.dialog >> text=Leave auction'); await p.waitForSelector('.slots li >> text=Capital Gains');
+  await p.click('.slots >> text=Resume'); await p.waitForSelector('.stage'); await skipToEnd(p); await p.click('text=Start the 2028 season'); await p.waitForSelector('text=Sim next match'); await saved(p);
+  await p.click('text=Menu'); const dl = p.waitForEvent('download'); await p.click('text=Export to a file'); const file = await (await dl).path();
+  const out = readExport(readFileSync(file, 'utf8')); assert.ok(out.ok); assert.deepEqual(out.league, (await check(p, 'export')));
+  await p.click('text=Save and leave'); await p.waitForSelector('.slots');
+  await p.setInputFiles('input[type=file]', { name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"nope"}') }); await p.waitForSelector('[role=alert]');
+  await p.setInputFiles('input[type=file]', file); await p.waitForSelector('text=Sim next match'); await saved(p);
+  const copy = await check(p, 'import'); assert.notEqual(copy.id, out.league.id); assert.deepEqual(copy.players, out.league.players);
+  await p.click('text=Menu'); await p.click('text=Save and leave'); await p.waitForSelector('.slots li:nth-child(2)'); await shot(p, 'slots');
+
+  step('A second tab cannot overwrite newer progress');
+  await p.click('.slots li:nth-child(1) >> text=Resume'); await p.waitForSelector('text=Sim next match');
+  const other = await ctx.newPage(); await other.goto(p.url()); await other.waitForSelector('text=Sim next match'); await other.click('text=Sim next match'); await other.waitForSelector('.toast'); await saved(other);
+  await p.click('text=Sim next match'); await p.waitForSelector('text=played on in another tab'); await other.close();
+  await Promise.all([p.waitForEvent('load'), p.click('.banner-warn button')]); await p.waitForSelector('text=Sim next match');
+
+  step('Play on to 2035');
+  for (;;) {
+    await toPlayoffs(p); await playoffs(p); await saved(p);
+    l = await check(p, 'season end'); const h = l.history.at(-1)!;
+    step(`  ${h.season}: ${h.champion} champions, DC ${h.user.note.toLowerCase()}`);
+    if (l.season === 2035) break;
+    await p.click('.btn-main >> text=offseason'); await p.waitForSelector('text=Lock decisions'); await p.click('text=Suggest'); await saved(p);
+    await p.click('text=Lock decisions'); await p.click('.dialog .btn-main');
+    if (l.season + 1 === 2031) { await p.waitForSelector('text=2031 expansion draft'); await p.click('text=Finish the draft'); await p.click('text=Go to the mega auction'); }
+    await p.waitForSelector('text=Enter the auction');
+    if (l.season + 1 === 2031) assert.match((await p.textContent('h1'))!, /2031 mega auction/);
+    await p.click('text=Enter the auction'); await p.waitForSelector('.stage'); if (l.season + 1 === 2031) { assert.equal(await p.locator('.floor li').count(), 14); await shot(p, 'fourteen-teams'); }
+    await skipToEnd(p); await p.click('text=season'); await p.waitForSelector('text=Sim next match'); await saved(p);
+  }
+  assert.deepEqual(l.history.map((h) => h.season), [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
+  await p.waitForSelector('text=Your dynasty, 2027 to 2035'); await shot(p, 'finale');
+  await p.click('text=See history and records'); await shot(p, 'history-2035');
+  assert.deepEqual(errors, [], 'no browser errors');
+  console.log('PASS');
+} catch (e) { console.error('FAIL', e, errors); process.exitCode = 1; } finally { await browser.close(); srv.kill(); }

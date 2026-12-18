@@ -1,0 +1,134 @@
+import { roll } from '../rng.ts';
+import type { TeamId } from '../types.ts';
+import type { DynastyRules } from './rules.ts';
+import type { Fixture, TableRow } from './types.ts';
+
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+export const seededOrder = <T extends string>(items: readonly T[], key: string): T[] =>
+  items.map((v) => ({ v, r: roll(`${key}|${v}`) })).sort((a, b) => a.r - b.r || (a.v < b.v ? -1 : 1)).map((x) => x.v);
+
+type Pair = [TeamId, TeamId];
+/** Ten teams: two seeded groups of five. Own group twice, one cross-group partner twice, the other four once. */
+function roundsForTen(draw: readonly TeamId[]): Pair[][] {
+  const A = draw.slice(0, 5), B = draw.slice(5);
+  const rounds: Pair[][] = [];
+  for (let leg = 0; leg < 2; leg++) for (let k = 0; k < 5; k++) {
+    // Team k in each group sits out its group round and meets its partner instead.
+    const round: Pair[] = [leg ? [B[k]!, A[k]!] : [A[k]!, B[k]!]];
+    for (const g of [A, B]) for (const d of [1, 2]) {
+      const x = g[(k + d) % 5]!, y = g[(k + 5 - d) % 5]!;
+      round.push(leg ? [y, x] : [x, y]);
+    }
+    rounds.push(round);
+  }
+  for (let d = 1; d <= 4; d++) rounds.push(A.map((a, i) => (d <= 2 ? [a, B[(i + d) % 5]!] : [B[(i + d) % 5]!, a]) as Pair));
+  return rounds;
+}
+/**
+ * Any larger even number of teams: everyone meets once, then the first few rounds are played again with the venue switched.
+ * Single meetings get their venue by walking round each closed loop of them, which leaves every team level at home and away.
+ */
+function roundsForMany(draw: readonly TeamId[]): Pair[][] {
+  const n = draw.length, single: Pair[][] = [];
+  for (let k = 0; k < n - 1; k++) {
+    const at = (i: number) => (i === 0 ? draw[0]! : draw[1 + ((i - 1 + k) % (n - 1))]!);
+    single.push(Array.from({ length: n / 2 }, (_, i): Pair => [at(i), at(n - 1 - i)]));
+  }
+  const again = LEAGUE_GAMES - (n - 1);
+  const open = new Map(draw.map((t): [TeamId, Pair[]] => [t, []]));
+  for (const round of single.slice(again)) for (const m of round) for (const t of m) open.get(t)!.push(m);
+  const done = new Set<Pair>();
+  for (const from of draw) for (let at = from; ;) {
+    const m = open.get(at)!.find((x) => !done.has(x));
+    if (!m) { if (at === from) break; throw new Error('The schedule does not balance'); }
+    done.add(m);
+    if (m[0] !== at) m.reverse();
+    at = m[1];
+  }
+  return [...single, ...single.slice(0, again).map((round) => round.map(([x, y]): Pair => [y, x]))];
+}
+export const LEAGUE_GAMES = 14;
+
+/** 14 league matches each, seven home and seven away, one per team per round: 70 for 10 teams, 84 for 12, 98 for 14. */
+export function makeSchedule(teams: readonly TeamId[], season: number, seed: string, r: DynastyRules): Fixture[] {
+  if (teams.length < 10 || teams.length > LEAGUE_GAMES || teams.length % 2) throw new Error('The schedule needs 10, 12 or 14 teams');
+  const draw = seededOrder(teams, `${seed}|${season}|groups`);
+  const rounds = teams.length === 10 ? roundsForTen(draw) : roundsForMany(draw);
+  const size = teams.length / 2;
+
+  const order = seededOrder(rounds.map((_, i) => String(i)), `${seed}|${season}|rounds`).map(Number);
+  const start = `${season}-${r.season.start}`;
+  // Extra teams mean double-headers at the end of a round, so the season stays the same length.
+  const perDay = [...r.season.matchesPerDay];
+  for (let extra = size - perDay.reduce((a, b) => a + b, 0), d = perDay.length - 1; extra > 0; extra--, d = d ? d - 1 : perDay.length - 1) perDay[d]!++;
+  return order.flatMap((ri, n) => {
+    const games = seededOrder(rounds[ri]!.map((_, i) => String(i)), `${seed}|${season}|day|${ri}`).map((i) => rounds[ri]![Number(i)]!);
+    let day = 0, used = 0;
+    return games.map(([home, away], i): Fixture => {
+      while (used >= (perDay[day % perDay.length] ?? 1)) { day++; used = 0; }
+      used++;
+      return { id: `${season}-${String(n * size + i + 1).padStart(2, '0')}`, stage: 'league', round: n + 1, date: addDays(start, n * r.season.roundDays + day), home, away, result: null };
+    });
+  });
+}
+
+/** Net run rate from whole runs and balls. A side that is all out is charged its full allotment of balls. */
+export const netRunRate = (runsFor: number, ballsFor: number, runsAgainst: number, ballsAgainst: number) =>
+  (ballsFor ? (runsFor * 6) / ballsFor : 0) - (ballsAgainst ? (runsAgainst * 6) / ballsAgainst : 0);
+
+export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[], r: DynastyRules): TableRow[] {
+  const rows = new Map(teams.map((id): [TeamId, TableRow] => [id, { teamId: id, rank: 0, played: 0, wins: 0, losses: 0, points: 0, runsFor: 0, ballsFor: 0, runsAgainst: 0, ballsAgainst: 0, nrr: 0 }]));
+  const beat = new Map<string, number>();
+  const full = r.season.maxOvers * 6;
+  for (const f of fixtures) {
+    if (f.stage !== 'league' || !f.result) continue;
+    const [a, b] = f.result.innings;
+    for (const [me, them] of [[a, b], [b, a]] as const) {
+      const row = rows.get(me.teamId)!;
+      row.played++;
+      row.runsFor += me.runs; row.ballsFor += me.wkts === 10 ? full : me.balls;
+      row.runsAgainst += them.runs; row.ballsAgainst += them.wkts === 10 ? full : them.balls;
+      if (f.result.winner === me.teamId) {
+        row.wins++; row.points += r.season.pointsForWin;
+        const k = `${me.teamId}>${them.teamId}`;
+        beat.set(k, (beat.get(k) ?? 0) + 1);
+      } else row.losses++;
+    }
+  }
+  for (const x of rows.values()) x.nrr = netRunRate(x.runsFor, x.ballsFor, x.runsAgainst, x.ballsAgainst);
+  const list = [...rows.values()];
+  // Head-to-head is measured against everyone level on the keys before it, so the order is always consistent.
+  const before = r.season.tieBreakers.slice(0, Math.max(0, r.season.tieBreakers.indexOf('headToHead')));
+  const value = (x: TableRow, k: string) => (k === 'points' ? x.points : k === 'wins' ? x.wins : k === 'netRunRate' ? Math.round(x.nrr * 1e6) : 0);
+  const level = (x: TableRow, y: TableRow) => before.every((k) => value(x, k) === value(y, k));
+  const h2h = new Map(list.map((x) => [x.teamId, list.filter((y) => y !== x && level(x, y)).reduce((n, y) => n + (beat.get(`${x.teamId}>${y.teamId}`) ?? 0), 0)]));
+  list.sort((x, y) => {
+    for (const k of r.season.tieBreakers) {
+      const d = k === 'headToHead' ? h2h.get(y.teamId)! - h2h.get(x.teamId)! : k === 'teamId' ? 0 : value(y, k) - value(x, k);
+      if (d) return d;
+    }
+    return x.teamId < y.teamId ? -1 : 1;
+  });
+  list.forEach((x, i) => { x.rank = i + 1; });
+  return list;
+}
+
+const winnerOf = (f: Fixture) => f.result!.winner;
+const loserOf = (f: Fixture) => (f.result!.winner === f.home ? f.away : f.home);
+
+/** The next playoff match, once everyone in it is known. Null when the final has been played. */
+export function nextPlayoff(table: readonly TableRow[], fixtures: readonly Fixture[], season: number, r: DynastyRules): Fixture | null {
+  const done = new Map(fixtures.filter((f) => f.stage !== 'league').map((f) => [f.stage, f]));
+  const spec = r.season.playoffs.find((p) => !done.has(p.id));
+  if (!spec) return null;
+  const who = (ref: string): TeamId => {
+    const [kind, arg] = ref.split(':') as [string, string];
+    if (kind === 'seed') return table[Number(arg) - 1]!.teamId;
+    return kind === 'winner' ? winnerOf(done.get(arg)!) : loserOf(done.get(arg)!);
+  };
+  const last = fixtures[fixtures.length - 1]!;
+  return {
+    id: `${season}-${spec.id}`, stage: spec.id, round: last.round + 1, date: addDays(last.date, r.season.playoffGapDays),
+    home: who(spec.home), away: who(spec.away), result: null,
+  };
+}

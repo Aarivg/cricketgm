@@ -1,0 +1,94 @@
+import type { AuctionSetup } from '../engine.ts';
+import type { Role, TeamId } from '../types.ts';
+import type { DynastyRules } from './rules.ts';
+
+export type StyleId = 'win-now' | 'youth' | 'value' | 'stars';
+export type Phase = 'auction' | 'season' | 'playoffs' | 'recap' | 'offseason' | 'draft';
+
+/** Where a player's identity came from, and how the game chose the starting rating. */
+export type Origin = 'retained-2027' | 'pool-2027' | 'late-2027' | 'newcomer' | 'prospect'; // 'prospect' only in saves from before the game stopped inventing players
+export type RatingBasis = 'game-estimate' | 'role-based' | 'prospect';
+
+export interface SeasonStats {
+  season: number; teamId: TeamId;
+  m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;
+  bowlBalls: number; conceded: number; wkts: number; bestW: number; bestR: number;
+}
+export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'draft' }
+
+export interface DPlayer {
+  id: string; name: string; role: Role; overseas: boolean; country: string | null;
+  /** The role exactly as the supplied file has it. Null for newcomers. */
+  sourcedRole: string | null;
+  origin: Origin; ratingBasis: RatingBasis; joined: number;
+  /** Everything below is game-only. */
+  age: number; bat: number; bowl: number; bowlStyle: 'pace' | 'spin' | null; potential: number; form: number;
+  basePrice: number; availableAfter: string | null;
+  contract: Contract | null; retired: number | null; unsigned: number;
+  ratings: [season: number, overall: number][];
+  seasons: SeasonStats[];
+}
+
+export interface BatLine { id: string; r: number; b: number; f: number; s: number; how: string | null; by: string | null }
+export interface BowlLine { id: string; b: number; r: number; w: number }
+export interface Innings {
+  teamId: TeamId; runs: number; wkts: number; balls: number; extras: number;
+  phases: { runs: number; wkts: number; balls: number }[];
+  bat: BatLine[]; bowl: BowlLine[];
+}
+export interface MatchResult {
+  innings: [Innings, Innings]; winner: TeamId; margin: string;
+  superOver: { runs: [number, number]; note: string } | null;
+  best: string; conditions: string;
+}
+export interface Fixture { id: string; stage: 'league' | string; round: number; date: string; home: TeamId; away: TeamId; result: MatchResult | null }
+
+export interface TableRow {
+  teamId: TeamId; rank: number; played: number; wins: number; losses: number; points: number;
+  runsFor: number; ballsFor: number; runsAgainst: number; ballsAgainst: number; nrr: number;
+}
+
+export interface TeamSeason {
+  id: TeamId; style: StyleId; purse: number;
+  /** Ordered XI for the user. AI teams always pick automatically. */
+  lineup: string[] | null;
+}
+export interface Transaction {
+  season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted';
+  playerId: string; teamId: TeamId | null; amount: number | null; note?: string;
+}
+export interface SeasonRecord {
+  season: number; champion: TeamId; runnerUp: TeamId; table: TableRow[];
+  playoffs: { id: string; home: TeamId; away: TeamId; winner: TeamId; score: string }[];
+  topBat: { playerId: string; teamId: TeamId; value: number } | null;
+  topBowl: { playerId: string; teamId: TeamId; value: number } | null;
+  user: { rank: number; note: string };
+}
+export interface RecordEntry { value: number; text: string; playerId: string | null; teamId: TeamId; season: number }
+export type RecordKey = 'teamTotal' | 'lowTotal' | 'innings' | 'bowling' | 'seasonRuns' | 'seasonWickets';
+
+export interface AuctionPlan { id: string; kind: 'mini' | 'mega'; season: number; seed: string; setup: AuctionSetup; setNames: Record<string, string> }
+export interface DraftPick { teamId: TeamId; playerId: string | null; from: TeamId | null; cost: number; why: string }
+/** An expansion draft in progress or just finished. `pool` is everyone let go by an existing team this offseason. */
+export interface ExpansionDraft { teams: TeamId[]; order: TeamId[]; pool: { playerId: string; from: TeamId }[]; picks: DraftPick[] }
+export interface OwnerNote { teamId: TeamId; text: string }
+
+export interface League {
+  app: 'paddle-up-dynasty'; schema: number; id: string; name: string; revision: number;
+  seed: string; dataId: string; rules: DynastyRules;
+  userTeam: TeamId; season: number; phase: Phase;
+  players: Record<string, DPlayer>;
+  teams: Record<TeamId, TeamSeason>;
+  fixtures: Fixture[];
+  auction: AuctionPlan | null;
+  draft: ExpansionDraft | null;
+  /** Set while aging has been applied for `season` but decisions are still open. Guards against aging twice. */
+  agedFor: number;
+  /** The user's open offseason choices: who to retain (mega) or release (mini). Saved as they are made. */
+  decisions: { retain: string[]; release: string[] };
+  notes: OwnerNote[];
+  watch: string[];
+  history: SeasonRecord[];
+  transactions: Transaction[];
+  records: Partial<Record<RecordKey, RecordEntry>>;
+}

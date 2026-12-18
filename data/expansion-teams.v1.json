@@ -1,0 +1,10 @@
+{
+  "id": "expansion-teams.v1",
+  "note": "Fictional franchises invented for this game. Names, colours and grounds are not official and do not predict real IPL expansion.",
+  "teams": [
+    { "id": "GUW", "name": "Guwahati Monsoon", "color": "#1fa567", "ink": "#06140d" },
+    { "id": "IDR", "name": "Indore Arrows", "color": "#c9dc3f", "ink": "#14170a" },
+    { "id": "RNC", "name": "Ranchi Cascades", "color": "#efe7d6", "ink": "#1a1712" },
+    { "id": "VZG", "name": "Vizag Mariners", "color": "#b79cff", "ink": "#150d2b" }
+  ]
+}
