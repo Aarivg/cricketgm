@@ -137,6 +137,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   }
   /** How much a player helps this squad, in rating points. Zero or less means redundant. */
   function fit(teamId: TeamId, p: DPlayer, squad: readonly DPlayer[], osLeft: number): number {
+    const g0 = r.pricing;
     if (p.overseas && osLeft <= 0) return -99;
     const same = squad.filter((q) => q.role === p.role).map((q) => rated.get(q.id)!).sort((a, b) => b - a);
     const x = seen(teamId, p), gap = IDEAL[p.role] - same.length;
@@ -144,7 +145,12 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const thin = same.length < STARTERS[p.role] + 1;
     const better = bar ? clamp(x - bar, -6, 10) : 8;
     let f = (x - replacement) + (gap >= 2 ? 5 : gap === 1 ? 3 : gap === 0 ? -2 : -5) + better * 0.6 + (thin ? 3 : 0);
-    if (gap <= 0 && x <= bar + 1) f = Math.min(f, -1); // covered already, and he would not start
+    if (gap <= 0 && x <= bar + 1) {
+      // Covered already, and he would not start. He is still worth a place if he is a clear upgrade on the bench in that role.
+      const bench = same.slice(STARTERS[p.role]);
+      const worst = bench.length ? bench[bench.length - 1]! : Infinity;
+      f = x >= worst + g0.depthUpgrade ? Math.min(f, 1 + (x - worst - g0.depthUpgrade) * 0.4) : Math.min(f, -1);
+    }
     if (p.overseas && osLeft <= 2 && x < bar + 2) f -= 4;
     return f;
   }
@@ -231,7 +237,8 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     for (const [id, v] of room) richAtOpen.set(id, clamp(Math.pow(Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants) / per, 0.35), 0.75, 1.3));
     // Now and then two owners fall for the same superstar and go far past his usual price.
     const g = r.pricing, roll0 = (k: string) => roll(`${s.seed}|war|${k}`);
-    const supers = pool.filter((p) => shineOf(p) >= g.warShine);
+    const best = Math.max(...pool.map((p) => rated.get(p.id)!));
+    const supers = best >= g.warFromRating ? pool.filter((p) => rated.get(p.id)! === best) : [];
     if (supers.length && roll0('happens') < g.warChance) {
       const target = supers[Math.floor(roll0('who') * supers.length)]!;
       const able = [...room].filter(([id, v]) => !human(id) && v.places > 0 && (!target.overseas || v.osLeft > 0)
@@ -422,7 +429,8 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       if (p.overseas && !star && !pl.lastOption && v.osLeft <= (waiting.get(teamId)?.length ?? 0)) return { limit: 0, why: [`keeping an overseas place for ${waiting.get(teamId)![0]!.name}`] };
       if (!p.overseas && !pl.lastOption && tight === 1 && v.osLeft > 0 && v.places <= v.osLeft) return { limit: 0, why: ['last places are for overseas players still to come'] };
       if (back ? !pl.rank : !listed && !star && !pl.lastOption) return { limit: 0, why: [pl.rank ? 'better fits still to come' : 'already covered'] };
-      if (free <= 0 && !rare && !pl.lastOption) return { limit: 0, why: ['saving places for later sets'] };
+      // Places are only worth saving for better fits still to come: one of the best fits left for the places it has is bought now.
+      if (free <= 0 && !rare && !pl.lastOption && pl.rank > v.places) return { limit: 0, why: ['saving places for later sets'] };
     }
 
     // Start from the room's price for his rating. An owner's own eye can move that rating a little, never a lot.
@@ -476,7 +484,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const fight = war?.playerId === p.id ? war.limits.get(teamId) : undefined;
     if (fight) return { limit: Math.floor(Math.min(fight, v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p)))), why: ['caught up in a bidding war', ...why] };
     const full = 30 + (marketPrice(eyes, mid!, r) - 30) * k;
-    let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, cap));
+    let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, g.ceilingLakh, cap));
     // Owners still open the bidding for a useful player whose base price is a shade high, and take bargains in the accelerated round.
     const useful = must || pl.lastOption || (listed && limit >= lot.basePrice * 0.6);
     if (useful && limit < lot.basePrice && lot.basePrice <= v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p))) { limit = lot.basePrice; if (must) why.push('needed for a legal squad'); }

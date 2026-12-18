@@ -10,7 +10,7 @@ import { leagueProblems, openLiveAuction, openSave } from '../shared/dynasty/sav
 import { makeSchedule } from '../shared/dynasty/season.ts';
 import type { League } from '../shared/dynasty/types.ts';
 import type { AuctionState } from '../shared/types.ts';
-import { newLeague, openAuction, playSeason, runAuction } from './dynasty-helpers.ts';
+import { newLeague, openAuction, playSeason, runAuction, toAuction } from './dynasty-helpers.ts';
 
 const rating = (l: League, id: string) => overall(l.players[id]!);
 const prices = (s: AuctionState) => new Map(s.history.filter((h) => h.teamId).map((h) => [h.playerId, h.price!]));
@@ -86,6 +86,33 @@ describe('star prices from one auction to the next', () => {
   });
 });
 
+describe('the middle of the market', () => {
+  it('sells nearly every domestic player rated 70 to 76 in 2027, where the overseas limit allows nothing more', () => {
+    let came = 0, sold = 0;
+    for (let i = 0; i < 8; i++) {
+      const l = newLeague(`mid-${i}`, TEAM_IDS[i]!), got = prices(runAuction(l));
+      for (const o of l.auction!.setup.order) if (!o.overseas && rating(l, o.playerId) >= 70 && rating(l, o.playerId) <= 76) { came++; if (got.has(o.playerId)) sold++; }
+    }
+    expect(sold / came).toBeGreaterThan(0.95);
+  });
+  it('moves useful depth players in later auctions at fair prices, and keeps everyone outside a war under the ceiling', () => {
+    let l = newLeague('mid-later', 'RR');
+    l = toAuction(playSeason(finishAuction(l, runAuction(l))));
+    expect(l.auction!.kind).toBe('mega');
+    const s = runAuction(l), got = prices(s);
+    const band = (lo: number, hi: number) => l.auction!.setup.order.filter((o) => rating(l, o.playerId) >= lo && rating(l, o.playerId) <= hi);
+    const rate = (lo: number, hi: number) => band(lo, hi).filter((o) => got.has(o.playerId)).length / band(lo, hi).length;
+    expect(rate(74, 76)).toBeGreaterThan(0.9);
+    expect(rate(70, 73)).toBeGreaterThan(0.7);
+    const paid = (lo: number, hi: number) => median(band(lo, hi).filter((o) => got.has(o.playerId)).map((o) => got.get(o.playerId)!));
+    // Fair: above the minimum, well below the stars.
+    expect(paid(74, 76)).toBeGreaterThan(150); expect(paid(74, 76)).toBeLessThan(1100);
+    expect(paid(70, 73)).toBeGreaterThan(40); expect(paid(70, 73)).toBeLessThan(500);
+    const war = s.history.filter((h) => h.price! > DEFAULT_RULES.pricing.ceilingLakh);
+    expect(war.length).toBeLessThanOrEqual(1);
+  }, 60_000);
+});
+
 describe('bidding wars', () => {
   const tops = Array.from({ length: 40 }, (_, i) => {
     const l = newLeague(`war-${i}`, TEAM_IDS[i % 10]!), s = runAuction(l);
@@ -95,10 +122,10 @@ describe('bidding wars', () => {
   it('now and then take a superstar to between 24 and 27 crore, and never further', () => {
     const wars = tops.filter((x) => x.best.price! >= 2400);
     expect(wars.length).toBeGreaterThanOrEqual(2);
-    expect(wars.length).toBeLessThanOrEqual(14);
+    expect(wars.length).toBeLessThanOrEqual(10);
     for (const x of tops) expect(x.best.price!).toBeLessThanOrEqual(2700);
     // Without a war nobody gets near that: the ceiling is for wars alone.
-    for (const x of tops.filter((y) => y.best.price! < 2400)) expect(x.best.price!).toBeLessThanOrEqual(2000);
+    for (const x of tops.filter((y) => y.best.price! < 2400)) expect(x.best.price!).toBeLessThanOrEqual(DEFAULT_RULES.pricing.ceilingLakh);
     for (const x of wars) expect(overall(x.l.players[x.best.playerId]!)).toBeGreaterThanOrEqual(82);
   });
   it('break no purse or squad rule, and are the same for the same seed', () => {

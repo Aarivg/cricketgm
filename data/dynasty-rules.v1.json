@@ -58,9 +58,9 @@
     }
   },
   "pricing": {
-    "topLakh": 3100, "steepness": 2.5, "softCapLakh": 1900, "softCapSlope": 0.3, "midFrom": 75.5, "midTo": 87, "spendTarget": 1.8,
-    "qualityRating": 77, "starShare": 0.5, "teamSwing": 0.08, "playerSwing": 0.07, "warChance": 0.15, "warShine": 0.78, "warFromLakh": 2400, "warToLakh": 2700,
-    "lastOfKind": 1.3, "waitingTeams": 4, "waitingShare": 0.85, "starOnStar": 0.6, "savedShare": 0.9, "supportShare": 0.7, "recallFrom": 70, "recallMax": 40, "recallBuyFrom": 72, "recallLift": 0.5
+    "topLakh": 3100, "steepness": 2.5, "softCapLakh": 1900, "softCapSlope": 0.3, "ceilingLakh": 2150, "midFrom": 79, "midTo": 87, "spendTarget": 1.8,
+    "qualityRating": 77, "starShare": 0.5, "teamSwing": 0.08, "playerSwing": 0.07, "warChance": 0.25, "warFromRating": 80, "warFromLakh": 2400, "warToLakh": 2700,
+    "lastOfKind": 1.3, "waitingTeams": 4, "waitingShare": 0.85, "starOnStar": 0.6, "savedShare": 0.9, "supportShare": 0.7, "recallFrom": 70, "recallMax": 40, "recallBuyFrom": 70, "depthUpgrade": 5, "recallLift": 0.5
   },
   "teamStyles": { "CSK": "win-now", "DC": "youth", "GT": "value", "KKR": "stars", "LSG": "stars", "MI": "win-now", "PBKS": "value", "RR": "youth", "RCB": "win-now", "SRH": "value", "GUW": "youth", "IDR": "stars", "RNC": "value", "VZG": "win-now" },
   "venues": {

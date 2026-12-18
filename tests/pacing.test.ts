@@ -64,7 +64,7 @@ describe('AI pacing on the real 2027 pool', () => {
       expect(AI.filter((t) => 25 - after.teams[t]!.squadCount >= 2 && after.teams[t]!.purse >= 200).length).toBeGreaterThanOrEqual(5);
       const late = r.sales.filter((x) => x.recall);
       expect(late.length).toBeGreaterThanOrEqual(3);
-      expect(late.reduce((t, x) => t + x.rating, 0) / late.length).toBeGreaterThan(72);
+      expect(late.reduce((t, x) => t + x.rating, 0) / late.length).toBeGreaterThanOrEqual(70);
     }
   });
   it('holds about two places, and a share of the purse through the marquee tier, for teams that start with four or more open', () => {

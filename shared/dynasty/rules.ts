@@ -36,6 +36,8 @@ export const pricingSchema = z.object({
   topLakh: lakh,
   /** Past this an owner thinks hard: only this share of any extra enthusiasm becomes money. Keeps bidding wars rare and finite. */
   softCapLakh: lakh, softCapSlope: frac,
+  /** Nobody pays more than this for one player, except the two owners in a bidding war. */
+  ceilingLakh: lakh,
   /** Rating points over which prices climb. Smaller is steeper. */
   steepness: z.number().positive(),
   /** The rating worth half of topLakh is worked out from the room's money and the pool, inside these bounds. */
@@ -50,9 +52,9 @@ export const pricingSchema = z.object({
   teamSwing: frac, playerSwing: frac,
   /**
    * A bidding war: in this share of auctions, two owners who can afford it fight over one of the very best players
-   * (curve value at least warShine) and he goes for between warFromLakh and warToLakh. Purse and squad rules still apply.
+   * (the best rating in the pool, and at least warFromRating) and he goes for between warFromLakh and warToLakh. Purse and squad rules still apply.
    */
-  warChance: frac, warShine: frac, warFromLakh: lakh, warToLakh: lakh,
+  warChance: frac, warFromRating: z.number(), warFromLakh: lakh, warToLakh: lakh,
   /** Premium for the last player of his quality in a role. */
   lastOfKind: z.number().min(1),
   /** How many owners keep money and an overseas place back for each star still to come, and what share of his price. */
@@ -65,6 +67,8 @@ export const pricingSchema = z.object({
   recallFrom: z.number(), recallMax: z.number().int().min(0),
   /** In the accelerated round, any team with a need, a place and the money bids for players rated this or more, up to recallLift over base price. */
   recallBuyFrom: z.number(), recallLift: z.number().min(0),
+  /** A player in a covered role is still worth a place if he beats the weakest player on the bench in that role by this much. */
+  depthUpgrade: z.number().min(0),
 });
 const venue = z.object({ name: z.string(), runs: z.number(), spin: z.number(), pace: z.number() });
 const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min(1), seasons: z.number().int().min(1) });
