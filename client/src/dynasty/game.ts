@@ -6,7 +6,7 @@ import {
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
-import { chooseToss, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
+import { adoptIplFormat, chooseToss, nominate, retainOffer, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
 import type { Career, League } from '../../../shared/dynasty/types.ts';
 import type { AuctionState, PaceId } from '../../../shared/types.ts';
 import type { GameView, Notice } from '../game.ts';
@@ -159,12 +159,16 @@ export class DynastyGame {
     else { this.runner = null; }
   }
 
+  match = (answer: boolean | number) => this.runner?.match(answer);
+  useIpl = () => this.apply(adoptIplFormat);
+  nominate = (id:string) => !this.view.live && this.apply(l => nominate(l,id));
   matchLimit = (id: string, amount: number) => !this.view.live && this.apply(l => setMatchLimit(l, id, amount));
   toss = (choice: Career['toss']) => this.apply(l => chooseToss(l, choice));
   academy = () => this.apply(upgradeAcademy);
   scout = (id: string) => this.apply(l => scout(l, id));
-  offer = (id: string, salary: number) => {
-    if (this.apply(l => offerContract(l, id, salary))) {
+  retainOffer = (id:string, salary:number) => this.apply(l => retainOffer(l,id,salary));
+  offer = (id: string, salary: number, outgoing:string[], cash:number) => {
+    if (this.apply(l => offerContract(l, id, salary, outgoing, cash))) {
       const p = this.view.league.players[id]!;
       this.say(p.contract?.teamId === this.view.league.userTeam ? `${p.name} signed through ${p.contract.until}.` : 'The agent has countered your offer.');
     }
@@ -212,7 +216,7 @@ export class DynastyGame {
     const l = this.view.league;
     const opening = l.season === 2027;
     return {
-      label: opening ? 'Real 2027 pool' : `${l.season}, simulated`, note: opening ? ', simulated bidding' : '',
+      lineup: l.rules.lineup, label: opening ? 'Real 2027 pool' : `${l.season}, simulated`, note: opening ? ', simulated bidding' : '',
       player: (id) => {
         const p = l.players[id]!;
         return {

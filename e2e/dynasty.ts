@@ -1,7 +1,7 @@
 /**
  * Dynasty in a real browser on a phone-sized screen, against the production build:
  * new dynasty, bid on a lot, reload mid-bid, finish 2027 with an edited XI, reload mid-season, playoffs,
- * 2028 retentions and mega auction with another reload, export and import, then the expansion drafts and on to 2035.
+ * 2028 retentions and mega auction with another reload, export and import, then the expansion drafts and on to 2039.
  */
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
@@ -42,6 +42,8 @@ try {
   step('New dynasty as DC');
   await p.goto(URL); await p.click('text=Play dynasty'); await p.click('text=New dynasty');
   await p.click('[data-id=DC]'); await p.fill('label:has-text("Seed") input', 'e2e-seed'); await p.fill('label:has-text("Dynasty name") input', 'Capital Gains');
+  await p.click('summary:has-text("House rules")');
+  await p.check('label:has-text("Expansion teams") input');
   await p.click('text=Start the 2027 auction');
   await p.click('[aria-label="Target Matheesha Pathirana"]');
   await p.click('text=Enter the auction');
@@ -109,12 +111,12 @@ try {
   await p.locator('section:has(> h2:has-text("Rating changes"))').screenshot({ path: `${OUT}/dynasty-rating-changes.png` });
 
   step('2028: retentions, reload, lock, mega auction, reload');
-  await p.click('text=Go to the 2028 offseason'); await p.waitForSelector('text=Lock decisions');
+  await p.click('text=Go to the 2028 offseason'); await p.waitForSelector('button:text-is("Lock decisions")');
   await p.click('.choose li:nth-child(1) .btn'); await p.click('.choose li:nth-child(2) .btn'); await saved(p);
   const sum = await p.textContent('.sum'); assert.match(sum!, /₹103\.00 Cr to spend/); await shot(p, 'retentions');
   await p.reload(); await p.waitForSelector('.sum'); assert.equal(await p.textContent('.sum'), sum);
   await p.waitForSelector('text=Guwahati Monsoon and Indore Arrows join this season');
-  await p.click('text=Lock decisions'); await p.click('text=Lock and go to the expansion draft'); await p.waitForSelector('text=2028 expansion draft'); await saved(p); await shot(p, 'draft-start');
+  await p.click('button:text-is("Lock decisions")'); await p.click('text=Lock and go to the expansion draft'); await p.waitForSelector('text=2028 expansion draft'); await saved(p); await shot(p, 'draft-start');
   await p.click('text=Next pick'); await p.click('text=Next pick'); await saved(p);
   l = await check(p, 'draft'); assert.equal(l.draft!.picks.length, 2); assert.equal(Object.keys(l.teams).length, 12);
   await p.reload(); await p.waitForSelector('text=Next pick'); assert.deepEqual((await check(p, 'draft after reload')).draft, l.draft);
@@ -146,30 +148,30 @@ try {
   await p.click('text=Sim next match'); await p.waitForSelector('text=played on in another tab'); await other.close();
   await Promise.all([p.waitForEvent('load'), p.click('.banner-warn button')]); await p.waitForSelector('text=Sim next match');
 
-  step('Play on to 2035');
+  step('Play on to 2039');
   for (;;) {
     await toPlayoffs(p); await playoffs(p); await saved(p);
     l = await check(p, 'season end'); const h = l.history.at(-1)!;
     step(`  ${h.season}: ${h.champion} champions, DC ${h.user.note.toLowerCase()}`);
-    if (l.season === 2035) break;
-    await p.click('.btn-main >> text=offseason'); await p.waitForSelector('text=Lock decisions'); await p.click('text=Suggest'); await saved(p);
+    if (l.season === 2039) break;
+    await p.click('.btn-main >> text=offseason'); await p.waitForSelector('button:text-is("Lock decisions")'); await p.click('text=Suggest'); await saved(p);
     if (l.season === 2028) {
       await p.click('.transfer summary');
-      await p.fill('.transfer input', '0.1');
+      await p.fill('.transfer label:has-text("Annual salary") input', '0.1');
       await p.click('text=Make offer');
       await p.waitForSelector('text=The agent counters');
       await shot(p, 'negotiation');
     }
-    await p.click('text=Lock decisions'); await p.click('.dialog .btn-main');
+    await p.click('button:text-is("Lock decisions")'); await p.click('.dialog .btn-main');
     if (l.season + 1 === 2031) { await p.waitForSelector('text=2031 expansion draft'); await p.click('text=Finish the draft'); await p.click('text=Go to the mega auction'); }
     await p.waitForSelector('text=Enter the auction');
     if (l.season + 1 === 2031) assert.match((await p.textContent('h1'))!, /2031 mega auction/);
     await p.click('text=Enter the auction'); await p.waitForSelector('.stage'); if (l.season + 1 === 2031) { assert.equal(await p.locator('.floor li').count(), 14); await shot(p, 'fourteen-teams'); }
-    await skipToEnd(p); await p.click('text=season'); await p.waitForSelector('text=Sim next match'); await saved(p);
+    await skipToEnd(p); await p.click('button:has-text("Start the ' + (l.season + 1) + ' season")'); await p.waitForSelector('text=Sim next match'); await saved(p);
   }
-  assert.deepEqual(l.history.map((h) => h.season), [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
-  await p.waitForSelector('text=Your dynasty, 2027 to 2035'); await shot(p, 'finale');
-  await p.click('text=See history and records'); await p.waitForSelector('text=Hall of Fame'); await shot(p, 'history-2035');
+  assert.deepEqual(l.history.map((h) => h.season), [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]);
+  await p.waitForSelector('text=Your dynasty, 2027 to 2039'); await shot(p, 'finale');
+  await p.click('text=See history and records'); await p.waitForSelector('text=Hall of Fame'); await shot(p, 'history-2039');
   assert.deepEqual(errors, [], 'no browser errors');
   console.log('PASS');
 } catch (e) { console.error('FAIL', e, errors); process.exitCode = 1; } finally { await browser.close(); srv.kill(); }

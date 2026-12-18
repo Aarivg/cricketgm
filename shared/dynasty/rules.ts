@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LAST_INTAKE } from './newcomers.ts';
 import rulesJson from '../../data/dynasty-rules.v1.json' with { type: 'json' };
 import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
 import type { Role } from '../types.ts';
@@ -75,7 +76,7 @@ const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min
 
 /** Every rule a dynasty runs on. A copy is stored in each save, so later edits to the file never change a running game. */
 export const rulesSchema = z.object({
-  version: z.string(), note: z.string(),
+  ipl: z.boolean().default(false), version: z.string(), note: z.string(),
   squad: z.object({ max: z.number().int().min(15).max(30), maxOverseas: z.number().int().min(4).max(12), min: z.number().int().min(15).max(25), minFillCostLakh: lakh }),
   lineup: z.object({ size: z.literal(11), maxOverseas: z.number().int().min(0).max(11), minKeepers: z.number().int().min(1), minBowlingOptions: z.number().int().min(5), subs: z.number().int().min(0).max(5) }),
   /** Chance a player who plays a match is hurt in it (more for pace bowlers), the share that are long, and how many matches each kind lasts. */
@@ -92,7 +93,7 @@ export const rulesSchema = z.object({
     picks: z.number().int().min(0).max(15), minPicks: z.number().int().min(0), maxFromOneTeam: z.number().int().min(1), maxOverseas: z.number().int().min(0), costsLakh: z.array(lakh),
   }),
   /** The last season. The list of real newcomers lasts until then. */
-  finalSeason: z.number().int().min(2028).max(2035),
+  finalSeason: z.number().int().min(2028).max(LAST_INTAKE),
   contracts: z.object({ megaRetained: z.number().int().min(1), mega: term, mini: term }),
   season: z.object({
     start: z.string().regex(/^\d\d-\d\d$/), roundDays: z.number().int().min(1), matchesPerDay: z.array(z.number().int()).min(1),

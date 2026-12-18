@@ -530,3 +530,17 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
 @media (min-width: 680px) {
   .skill-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* Keep names readable with both target and recall controls on small screens. */
+.auction-list .pname, .skill-grid span { overflow-wrap: anywhere; }
+.skill-grid > div { grid-template-columns: minmax(0, 1fr) auto; }
+.adv .scroll { max-width: 100%; overflow-x: auto; }
+@media (max-width: 550px) {
+  .auction-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 5px 10px; }
+  .auction-list .r-rating, .auction-list .r-name { grid-row: span 2; }
+  .auction-list .r-price { text-align: center; }
+  .auction-list .star { grid-column: 4; grid-row: 1 / 3; }
+  .auction-list .recall-btn { grid-column: 3; padding: 5px 9px; min-height: 36px; }
+  .adv .filters { min-width: 0; }
+  .adv select { max-width: 100%; }
+}

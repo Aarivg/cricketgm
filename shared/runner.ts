@@ -5,7 +5,7 @@
 import { chooseAiMove, type LimitFn } from './ai.ts';
 import { quickOwners } from './quick.ts';
 import {
-  advance, pass, pause, placeBid, quieten, resumeFromBreak, settle, unpause, updatePaceForHumans, type BidInput,
+  advance, answerMatch, pass, pause, placeBid, quieten, resumeFromBreak, settle, unpause, updatePaceForHumans, type BidInput,
 } from './engine.ts';
 import type { AuctionState, BidOutcome, TeamId } from './types.ts';
 
@@ -29,6 +29,7 @@ export interface RunnerHooks {
 export function playInstantly(
   s: AuctionState, aiTeams: readonly TeamId[], stop: (s: AuctionState) => boolean, now: number, limitOf: LimitFn = quickOwners(),
 ): AuctionState {
+  if (s.rtm) return s;
   let t = now;
   s = unpause(s, t);
   const first = s.lot?.id, processed = s.processed;
@@ -40,7 +41,7 @@ export function playInstantly(
     // Nothing can repeat a request mid-skip, so the request log is set aside and put back untouched.
     if (move) { s = placeBid({ ...s, processed: {} }, move, Math.min(t, lot.deadline - 1)).state; continue; }
     t = Math.max(t, lot.deadline);
-    s = lot.status === 'open' ? settle(s, t) : advance(s, t);
+    s = lot.status === 'open' ? settle(s, t, [], limitOf) : advance(s, t);
   }
   // Hand the waiting lot a full, fresh clock.
   if (s.lot?.status === 'open') s = { ...s, lot: { ...s.lot, openedAt: now, deadline: now + (s.lot.deadline - s.lot.openedAt) } };
@@ -70,6 +71,7 @@ export class AuctionRunner {
     return r.outcome;
   }
   pass(teamId: TeamId, lotId: string): void { this.commit(pass(this.state, teamId, lotId)); }
+  match(answer: boolean | number): void { this.commit(answerMatch(this.state,this.hooks.now(),answer,this.limitOf)); }
   resume(): void { this.commit(resumeFromBreak(this.state, this.hooks.now())); }
   pause(): void { this.commit(pause(this.state, this.hooks.now())); }
   unpause(): void { this.commit(unpause(this.state, this.hooks.now())); }
@@ -102,12 +104,12 @@ export class AuctionRunner {
 
   private schedule(): void {
     const s = this.state;
-    if (s.phase !== 'live' || !s.lot || s.pausedRemaining !== null) return;
+    if (s.rtm || s.phase !== 'live' || !s.lot || s.pausedRemaining !== null) return;
     const open = s.lot.status === 'open';
     const wait = Math.max(0, s.lot.deadline - this.hooks.now());
     this.clock = setTimeout(() => {
       const now = Math.max(this.hooks.now(), s.lot!.deadline); // timers may fire a hair early
-      this.commit(open ? settle(this.state, now) : advance(this.state, now));
+      this.commit(open ? settle(this.state, now, this.hooks.humans(), this.limitOf) : advance(this.state, now));
     }, wait);
     if (!open) return;
     const move = this.nextAi(s);

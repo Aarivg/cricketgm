@@ -2,7 +2,7 @@
 import { newCareer } from './career.ts';
 import { profileFor } from './profile.ts';
 import { z } from 'zod';
-import { RECALL_SET } from '../engine.ts';
+import { canMatch, RECALL_SET } from '../engine.ts';
 import type { AuctionState, LotEntry } from '../types.ts';
 import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
 import { lineupProblems, subsProblems } from './lineup.ts';
@@ -75,18 +75,27 @@ export const MIGRATIONS: Record<number, Migration> = {
     const rules = { ...l.rules, retention: { ...l.rules.retention, rightToMatch: true } };
     return { ...old, rules, players, career: newCareer() };
   },
+  7: old => {
+    const l = old as unknown as League;
+    const rules = { ...l.rules, ipl: false, finalSeason: l.rules.finalSeason === 2035 ? DEFAULT_RULES.finalSeason : l.rules.finalSeason,
+      lineup: { ...l.rules.lineup, maxOverseas: l.season >= 2028 ? 5 : 4 } };
+    return { ...old, rules };
+  },
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
 const teamId = z.string().refine((s) => TEAM_IDS.includes(s) || EXPANSION_IDS.includes(s), 'Unknown franchise');
 const role = z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']);
-const stats = z.object({ season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
+const stand = z.object({ pair: z.tuple([z.string(),z.string()]), runs: money, teamId }).optional();
+const stats = z.object({ salary: money.optional(), catches: money.optional(),
+  splits: z.record(z.string(),z.tuple([money,money,money,money,money])).optional(), season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
 const skills = z.object({ powerplay: num.nonnegative(), death: num.nonnegative(), spin: num.nonnegative(), pace: num.nonnegative() });
 const rights = z.object({
   cards: z.record(teamId, money),
-  options: z.record(z.string(), z.object({ teamId, limit: money })),
+  options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+  domestic: z.array(z.object({ event: z.string(), games: int.positive(), runs: money, wickets: money, rate: money, economy: num })).optional(),
   profile: z.object({
     talent: z.object({ bat: num.min(0).max(95), bowl: num.min(0).max(95) }),
     skills, practice: skills, clutch: z.boolean(), confidence: int.min(-10).max(10), streak: int, recovery: int.min(0).max(3),
@@ -100,7 +109,7 @@ const player = z.object({
   injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), left: int.min(1), since: z.iso.date() }).nullable(),
   ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string() })), seasons: z.array(stats),
 });
-const innings = z.object({
+const innings = z.object({ stand,
   teamId, runs: int, wkts: int.max(10), balls: int, extras: int, phases: z.array(z.object({ runs: int, wkts: int, balls: int })),
   bat: z.array(z.object({ id: z.string(), r: int, b: int, f: int, s: int, how: z.string().nullable(), by: z.string().nullable() })),
   bowl: z.array(z.object({ id: z.string(), b: int, r: int, w: int })),
@@ -114,13 +123,13 @@ const record = z.object({ value: int, text: z.string(), playerId: z.string().nul
 const leagueSchema = z.object({
   career: z.object({
     academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
-    scouts: z.array(z.string()), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
+    scouts: z.array(z.string()), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
   }),
   app: z.literal('paddle-up-dynasty'), schema: z.literal(SCHEMA), id: z.string().min(1).max(80), name: z.string().min(1).max(40), revision: int,
   seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2027),
   phase: z.enum(['auction', 'season', 'playoffs', 'recap', 'offseason', 'draft']),
   players: z.record(z.string(), player),
-  teams: z.record(z.string(), z.object({ id: teamId, style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
+  teams: z.record(z.string(), z.object({ id: teamId, coach: z.string().optional(), style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
   fixtures: z.array(z.object({
     id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
     result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
@@ -139,6 +148,8 @@ const leagueSchema = z.object({
   agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
   history: z.array(z.object({
+    payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),
+    stand, games: z.array(z.tuple([teamId,teamId,teamId])).optional(),
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
     playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
     board: z.object({ profit: int, fans: int, bonus: money }).optional(),
@@ -156,6 +167,7 @@ export function leagueProblems(l: League): string[] {
   const out: string[] = [];
   const r = l.rules;
   out.push(...rulesProblems(r));
+  if (r.lineup.maxOverseas !== (l.season >= 2028 ? 5 : 4)) out.push('The overseas XI limit does not match the season.');
   if (!TEAM_IDS.every((id) => id in l.teams)) out.push('The ten original franchises are not all present.');
   // Expansion waves join whole and in order.
   const joined = teamIds(l).slice(TEAM_IDS.length).sort().join();
@@ -247,6 +259,7 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
 }
 
 const liveSchema = z.object({
+  rtm: z.enum(['offer','raise','confirm']).optional(),
   rights,
   version: int, datasetId: z.string(), rulesVersion: z.string(), seed: z.string(), pace: z.enum(['relaxed', 'standard', 'quick']), breaks: z.boolean(),
   phase: z.enum(['live', 'break', 'complete']), pausedRemaining: num.nullable(), limits, order: z.array(lot),
@@ -272,10 +285,16 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
     const cards = { ...setup.rights.cards };
     for (const sale of s.history.filter(h => h.matched)) {
       const right = setup.rights.options[sale.playerId];
-      if (!right || right.teamId !== sale.teamId || !sale.price || sale.price > right.limit || !cards[right.teamId]) return null;
+      if (!right || right.teamId !== sale.teamId || !sale.price || (right.teamId !== l.userTeam && sale.price > right.limit) || !cards[right.teamId]) return null;
+      if (right.quota !== undefined && s.history.filter(h => h.matched && h.teamId === right.teamId && setup.rights!.options[h.playerId]?.capped === right.capped).length > right.quota) return null;
       cards[right.teamId]!--;
     }
     s.rights = { ...setup.rights, cards };
+  }
+  if (s.rtm) {
+    const bid = s.lot?.bids.at(-1), option = s.lot && s.rights?.options[s.lot.playerId];
+    if (!s.lot || s.lot.status !== 'open' || !option || !bid || !canMatch(s,s.lot.playerId) || s.phase !== 'live' || bid.teamId === option.teamId ||
+      (s.rtm === 'raise' ? bid.teamId : option.teamId) !== l.userTeam || !s.rights?.cards[option.teamId]) return null;
   }
   const again = s.order.slice(setup.order.length).map((o) => o.playerId);
   const unsold = new Set(s.history.filter((h) => h.status === 'unsold').map((h) => h.playerId));

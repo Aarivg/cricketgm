@@ -1,3 +1,5 @@
+import { sellerPrice } from '../../../shared/dynasty/management.ts';
+import { tradeList, requestsMove } from '../../../shared/dynasty/career.ts';
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
 import { academyPrice, agentTerms, finances, hallOfFame, seasonAwards, windowPlayers } from '../../../shared/dynasty/career.ts';
@@ -39,27 +41,42 @@ export function Club({ l, game }: { l: League; game: DynastyGame }) {
 
 export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGame }) {
   const players = windowPlayers(l);
+  const [send,setSend] = useState<string[]>([]);
+  const [cash,setCash] = useState('');
   const [choice, setChoice] = useState('');
   const [amount, setAmount] = useState('');
   const p = players.find(q => q.id === choice) ?? players[0];
   if (!p) return null;
-  const { counter, fee, prior } = agentTerms(l, p);
+  const { counter, prior } = agentTerms(l, p);
+  const available = tradeList(l,l.userTeam).filter(q => !l.decisions.release.includes(q.id));
+  const outgoing = p.contract ? send.filter(id => available.some(q => q.id === id)) : [];
+  const ask = sellerPrice(l,p,outgoing);
+  const fee = cash && p.contract ? Math.round(Number(cash)*100) : ask;
   const salary = Math.round(Number(amount) * 100);
   const until = Math.min(l.season + 1, nextMegaAfter(l.rules, l.season) - 1, l.rules.finalSeason);
   return <details className="adv transfer">
     <summary>Transfer window &amp; contract renewals</summary>
-    <p>Approach a rival’s available players or re-sign yours before the auction. Fees come from your {formatCr(l.career.budget)} club budget. Salaries count against the purse.</p>
+    <p>The transfer deadline is the moment you confirm releases. Clubs protect their top eight. Listed players consent if you meet their terms. Fees come from your {formatCr(l.career.budget)} club budget. Salaries count against the purse.</p>
     <label className="field"><span>Available players</span>
-      <select value={p.id} onChange={e => { setChoice(e.target.value); setAmount(''); }}>
-        {players.map(q => <option key={q.id} value={q.id}>{q.contract?.teamId ?? 'Renew'} · {q.name} · {q.role} {overall(q)}</option>)}
+      <select value={p.id} onChange={e => { setChoice(e.target.value); setAmount(''); setCash(''); setSend([]); }}>
+        {players.map(q => <option key={q.id} value={q.id}>{q.contract?.teamId ?? 'Renew'} · {q.name} · {q.role} {overall(q)}{q.contract && requestsMove(l,q) ? ' · requests move' : ''}</option>)}
       </select>
     </label>
-    <p><PName p={p} onOpen={onPlayer} /> · Age {p.age} · Deal through {until} · Transfer fee {formatCr(fee)}</p>
+    <p><PName p={p} onOpen={onPlayer} /> · Age {p.age} · Deal through {until}</p>
+    {p.contract && <><p>{p.contract.teamId} ask for {formatCr(ask)} in cash after swaps. Send up to two consenting players at their current salary.</p>
+      <div className="filters">{available.map(q => <label key={q.id} className="check">
+        <input type="checkbox" checked={outgoing.includes(q.id)} disabled={outgoing.length>=2 && !outgoing.includes(q.id)}
+          onChange={e=>{setSend(e.target.checked ? [...outgoing,q.id] : outgoing.filter(x=>x!==q.id)); setCash('');}}/>
+        <span>{q.name} · {q.role} · {formatCr(q.contract!.salary)}</span>
+      </label>)}</div>
+      <label className="field"><span>Cash to club (₹ lakh)</span><input type="number" min="0" value={cash} placeholder={String(ask)} onChange={e=>setCash(e.target.value)} /></label>
+    </>}
     <p>{prior ? `Your ${formatCr(prior)} offer was declined. The agent counters at` : 'The agent asks for'} <strong>{formatCr(counter)}</strong> per season.</p>
     <div className="filters">
       <label className="field"><span>Annual salary (₹ Cr)</span><input min="0.01" step="0.01" type="number" value={amount} onChange={e => setAmount(e.target.value)} /></label>
       <button className="btn btn-main" disabled={salary <= prior || fee > l.career.budget} onClick={() => {
-        game.offer(p.id, salary);
+        game.offer(p.id, salary,outgoing,fee);
+        setCash(''); setSend([]);
         setAmount('');
       }}>Make offer</button>
     </div>
@@ -91,4 +108,26 @@ export function Hall({ l, onPlayer }: Props) {
       <tbody>{hallOfFame(l).map(x => <tr key={x.p.id}><td><PName p={x.p} onOpen={onPlayer} /></td><td>{x.runs}</td><td>{x.wickets}</td><td>{x.honours}</td><td><strong>{x.points}</strong></td></tr>)}</tbody>
     </table></div>
   </section>;
+}
+
+export function RetainTalks({ l,game }:{l:League;game:DynastyGame}) {
+  const [choice,setChoice] = useState('');
+  const [offer,setOffer] = useState('');
+  const ids = l.decisions.retain;
+  const id = ids.includes(choice) ? choice : ids[0];
+  if (!id) return null;
+  const p = l.players[id]!, {prior,counter} = agentTerms(l,p);
+  const deal = l.career.agreements?.[id];
+  return <details className="adv"><summary>Negotiate retained salaries</summary>
+    <p>Standard slab deals apply automatically. Agree a different salary to change payroll. The purse still pays at least the slab.</p>
+    <div className="filters">
+      <label className="field">Player<select value={id} onChange={e=>{setChoice(e.target.value);setOffer('');}}>{ids.map(x => <option key={x} value={x}>{l.players[x]!.name}</option>)}</select></label>
+      {deal ? <strong>Agreed · {formatCr(deal)}</strong> : <>
+        <label className="field">{prior ? 'Agent counters' : 'Agent asks'} {formatCr(counter)} · offer (₹ lakh)
+          <input type="number" min="1" value={offer} onChange={e=>setOffer(e.target.value)} />
+        </label>
+        <button className="btn btn-line" disabled={+offer<=prior} onClick={()=>{game.retainOffer(id,+offer);setOffer('');}}>Offer salary</button>
+      </>}
+    </div>
+  </details>;
 }

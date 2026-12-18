@@ -1,4 +1,5 @@
-import { Awards, TransferWindow } from './Career.tsx';
+import { capped } from '../../../shared/dynasty/market.ts';
+import { Awards, RetainTalks, TransferWindow } from './Career.tsx';
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
@@ -28,7 +29,7 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
       {finale && (
         <section className="finale">
           <h1>Your dynasty, {l.history[0]!.season} to {l.season}</h1>
-          <p className="lede">{mine ? `${mine} title${mine > 1 ? 's' : ''}` : 'No titles'}{finals ? ` and ${finals} lost final${finals > 1 ? 's' : ''}` : ''} in {l.history.length} seasons. This was the last one. Start a new dynasty to try another way.</p>
+          <p className="lede">{mine ? `${mine} title${mine > 1 ? 's' : ''}` : 'No titles'}{finals ? ` and ${finals} lost final${finals > 1 ? 's' : ''}` : ''} in {l.history.length} seasons. The real player pool is exhausted. No generated players will join.</p>
           <ol className="years">{l.history.map((x) => <li key={x.season} className={x.champion === l.userTeam ? 'won' : ''}><strong>{x.season}</strong><Paddle id={x.champion} size="s" /><small>{x.champion === l.userTeam ? 'You won' : `You: ${x.user.rank} of ${x.table.length}`}</small></li>)}</ol>
         </section>
       )}
@@ -129,10 +130,24 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
     <div className="dyn-page with-dock">
       <h1>{l.season} {e.mega ? 'retentions' : 'releases'}</h1>
       <p className="lede">{e.mega ? `Keep up to ${r.retention.maxPlayers}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
-      {e.mega ? <p className="scout-note">Retention slabs · {r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ')} in rating order.
+      {!r.ipl && <details className="adv"><summary>Change to the IPL auction format</summary>
+        <p>Switch this career to role sets, simulated overseas availability, rival swaps and six combined retention and RTM slots. This replaces custom retention prices permanently. The current expansion schedule and RTM toggle stay in place.</p>
+        <button className="btn btn-line" onClick={game.useIpl}>Use IPL format from {l.season}</button>
+      </details>}
+      {e.mega ? <p className="scout-note">Retention slabs · {r.ipl ? 'Up to five capped at ₹18/14/11/18/14 Cr in rating order and two uncapped at ₹4 Cr each. Six total including RTMs.' : r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ') + ' in rating order.'}
         {r.retention.rightToMatch && ` You have ${r.retention.maxPlayers - chosen.size} Right to Match cards left.`}</p>
         : <TransferWindow l={l} game={game} onPlayer={onPlayer} />}
+      {e.mega && <RetainTalks l={l} game={game}/>}
+      {l.transactions.filter(t => t.season === l.season && t.type === 'transferred').map(t => <p key={t.playerId} className="muted">{l.players[t.playerId]!.name} → {t.teamId} · {t.note}</p>)}
       {joining && <div className="banner"><span><strong>{joinNames(joining)} join this season.</strong> Before the mega auction they draft from the players nobody retained, up to {r.expansion.picks} each and at most {r.expansion.maxFromOneTeam} from your squad.</span></div>}
+      {news.filter(t => t.type === 'retired').map(t => {
+        const p = l.players[t.playerId]!, games = p.seasons.filter(s => s.teamId === l.userTeam);
+        const titles = games.filter(s => l.history.some(h=>h.season===s.season && h.champion===l.userTeam)).length;
+        return games.length ? <section className="club-card" key={p.id}>
+          <h2>Farewell, <PName p={p} onOpen={onPlayer}/></h2>
+          <p>{games.reduce((n,s)=>n+s.m,0)} matches for {l.userTeam} · {games.reduce((n,s)=>n+s.runs,0)} runs · {games.reduce((n,s)=>n+s.wkts,0)} wickets · {titles} titles</p>
+        </section> : null;
+      })}
       {news.length > 0 && <div className="banner"><span>{news.map((t) => `${l.players[t.playerId]!.name} ${t.type === 'retired' ? 'retired (simulated)' : 'reached the end of their deal'}`).join('. ')}.</span></div>}
       <div className="row"><button className="btn btn-line" onClick={() => { const s = suggestDecisions(l, l.userTeam).decisions; game.decide(s); if (!(e.mega ? s.retain : s.release).length) game.say(e.mega ? 'Suggestion: keep nobody. Nobody here is worth the retention costs.' : 'Suggestion: keep everyone.'); }}>Suggest</button><button className="btn btn-line" disabled={!chosen.size} onClick={() => game.decide({ retain: [], release: [] })}>Clear</button></div>
       <ul className="rows choose">
@@ -142,7 +157,7 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
           return (
             <li key={p.id} className={on ? (e.mega ? 'keep' : 'gone') : ''}>
               <span className="r-rating">{overall(p)}</span>
-              <span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}{change(p) && `, ${change(p)}`}. {s ? `${p.role === 'PACE' || p.role === 'SPIN' ? `${s.wkts} wickets` : p.role === 'AR' ? `${s.runs} runs, ${s.wkts} wickets` : `${s.runs} runs`} in ${s.m}` : 'Did not play'}</small></span>
+              <span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}{e.mega && r.ipl && (capped(p) ? ' · Capped' : ' · Uncapped')}{change(p) && `, ${change(p)}`}. {s ? `${p.role === 'PACE' || p.role === 'SPIN' ? `${s.wkts} wickets` : p.role === 'AR' ? `${s.runs} runs, ${s.wkts} wickets` : `${s.runs} runs`} in ${s.m}` : 'Did not play'}</small></span>
               <span className="r-price">{e.mega ? (on ? formatCr(cost.get(p.id) ?? 0) : '') : `${formatCr(p.contract!.salary)}`}<small>{e.mega ? (on ? 'retention cost' : '') : `to ${p.contract!.until}`}</small></span>
               <button className="btn btn-line" aria-pressed={on} aria-label={`${e.mega ? (on ? 'Let go' : 'Retain') : on ? 'Keep' : 'Release'} ${p.name}`} disabled={!on && full} onClick={() => toggle(p.id)}>{e.mega ? (on ? 'Retained' : 'Retain') : on ? 'Released' : 'Release'}</button>
             </li>

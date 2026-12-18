@@ -4,6 +4,7 @@
  */
 import { z } from 'zod';
 import raw from '../../data/real-newcomers.v1.json' with { type: 'json' };
+import youth from '../../data/real-youth.v1.json' with { type: 'json' };
 import rawIndian from '../../data/real-indian-additions.v1.json' with { type: 'json' };
 import { roll } from '../rng.ts';
 import { profileFor } from './profile.ts';
@@ -25,6 +26,13 @@ export const INDIAN_ADDITIONS = z.object({
 
 const clean = (name: string) => name.toLowerCase().replace(/[^a-z]/g, '');
 
+export const YOUTH = youth.players.map(p => {
+  const id = 'youth-' + clean(p.name);
+  return { ...p, id, role: z.enum(['BAT','WK','AR','PACE','SPIN']).parse(p.role), source: youth.sources[p.source]!,
+    born: (p.source >= 2 ? 2008 : 2007) + Math.round(roll(id)), overseas: p.country !== 'India', basePriceLakh: 30 };
+});
+export const LAST_INTAKE = 2027 + Math.ceil(YOUTH.length / 14);
+
 /**
  * The next `size` real players to join, oldest first so that nobody arrives past his prime and younger men have time to grow.
  * Returns fewer, then none, once the list runs out.
@@ -37,7 +45,10 @@ export function newcomersFor(season: number, size: number, known: readonly DPlay
   // The Indian additions join on a quota of their own, so they are spread across every season to the end.
   const taken = new Set(main.map(({ p }) => clean(p.name)));
   const extra = order(INDIAN_ADDITIONS.players.filter((p) => !taken.has(clean(p.name))), indian);
-  return [...main, ...extra].map(({ p }): DPlayer => {
+  // Spread the remaining cohort evenly, including saves upgraded mid-career.
+  const remaining = order(YOUTH, YOUTH.length);
+  const intake = remaining.slice(0, Math.ceil(remaining.length / Math.max(1, LAST_INTAKE - season + 1)));
+  return [...main, ...extra, ...intake].map(({ p }): DPlayer => {
       const x = (what: string) => roll(`${seed}|${p.id}|${what}`);
       const age = season - p.born;
       // Reserve price sets the level, then a seeded roll: the same man can turn out a regular in one dynasty and a star in another.

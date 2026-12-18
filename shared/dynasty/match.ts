@@ -3,12 +3,14 @@
  * seeded draw from outcome odds set by: batter skill, bowler skill, pitch and home edge, wickets in hand, and the chase.
  * Both sides always play under the same odds. Nothing looks at who the user is, the table, or past results.
  */
+import { attributes } from './development.ts';
+import { delivery } from './splits.ts';
 import { emptyPractice } from './profile.ts';
 import { hash, mulberry32 } from '../rng.ts';
 import type { TeamId } from '../types.ts';
 import type { DynastyRules } from './rules.ts';
 import { isBowler } from './rules.ts';
-import type { BatLine, BowlLine, DPlayer, ImpactSwap, Innings, MatchResult, Career, Skills } from './types.ts';
+import type { BatLine, BowlLine, DPlayer, ImpactSwap, Innings, MatchResult, Career, Skills, Splits, Stand } from './types.ts';
 
 /** A side: the eleven in batting order, and up to five Impact Player substitutes. */
 export interface Side { teamId: TeamId; xi: DPlayer[]; toss?: Career['toss']; fixedOrder?: boolean; subs?: DPlayer[] }
@@ -109,6 +111,11 @@ function playInnings(o: {
   const { rnd, r, cond, target, boost } = o;
   const overs = r.season.maxOvers;
   const order = [...o.bat.xi];
+  const analysis: Record<string,Splits> = {}, catches: Record<string,number> = {};
+  let stand: Stand | undefined, start = 0;
+  function partnership() {
+    if (runs - start > (stand?.runs ?? 0)) stand = { teamId: o.bat.teamId, runs: runs - start, pair: [order[striker]!.id, order[other]!.id] };
+  }
   const practice: Record<string, Skills> = {};
   const usage = (id: string) => practice[id] ??= emptyPractice();
   const bat: BatLine[] = o.bat.xi.map((p) => ({ id: p.id, r: 0, b: 0, f: 0, s: 0, how: null, by: null }));
@@ -129,10 +136,15 @@ function playInnings(o: {
     const odds = r.match.phases[pi]!, ph = phases[pi]!;
     const death = over >= 16 ? (b.profile.skills.death - b.bowl) * 0.65 : 0;
     const style = b.bowlStyle === 'spin' ? 'spin' : 'pace';
-    const bowlSkill = b.profile.talent.bowl + death + (boost[b.id] ?? 0) + b.form * r.match.formWeight + o.bowlEdge + (b.bowlStyle === 'spin' ? cond.spin : cond.pace);
+    const a = attributes(b);
+    const phase = ['Powerplay','Middle','Death'][pi]!;
+    const bowlKeys = ['Bowl · Total', 'Bowl · ' + phase, target ? 'Bowl · Defending' : 'Bowl · First'];
+    const figures = analysis[b.id] ??= {};
+    const craft = pi === 2 ? a.yorkers : pi === 0 && style === 'pace' ? a.swing : a.variations;
+    const bowlSkill = b.profile.talent.bowl + (craft + a.movement - 2*b.bowl) * .17 + death + (boost[b.id] ?? 0) + b.form * r.match.formWeight + o.bowlEdge + (b.bowlStyle === 'spin' ? cond.spin : cond.pace);
 
     for (let legal = 0; legal < 6 && !done();) {
-      if (rnd() < odds.wide) { runs++; extras++; line.r++; ph.runs++; continue; }
+      if (rnd() < odds.wide * (1 + (b.bowl - a.accuracy) / 50)) { delivery(figures,bowlKeys,1,false,true); runs++; extras++; line.r++; ph.runs++; continue; }
       const me = bat[striker]!, p = order[striker]!;
       usage(p.id)[style]++;
       if (over <= 6) usage(p.id).powerplay++;
@@ -141,7 +153,10 @@ function playInnings(o: {
       const settle = Math.min(4, me.b * 0.22) - 2;
       const skills = p.profile.skills;
       const matchup = (skills[style] - p.bat) * 0.5 + (over <= 6 ? (skills.powerplay - p.bat) * 0.45 : 0);
-      const skill = p.profile.talent.bat + matchup + (boost[p.id] ?? 0) + p.form * r.match.formWeight + o.batEdge + settle;
+      const t = attributes(p);
+      const batKeys = ['Bat · Total', 'Bat · ' + phase, 'Bat · vs ' + style, 'Bat · No. ' + (striker+1), target ? 'Bat · Chasing' : 'Bat · First'];
+      const batting = analysis[p.id] ??= {};
+      const skill = p.profile.talent.bat + (t.timing - p.bat) * .2 + (target ? (t.chasing-p.bat)*.2 : 0) + (pi === 2 ? (t.finishing-p.bat)*.27 : 0) + matchup + (boost[p.id] ?? 0) + p.form * r.match.formWeight + o.batEdge + settle;
       const edge = clamp((skill - bowlSkill) / 10, -4.5, 3);
 
       const left = overs * 6 - balls, inHand = 10 - wkts;
@@ -153,9 +168,11 @@ function playInnings(o: {
         const par = 8.4 + (over > 15 ? 1.4 : over > 6 ? 0 : 0.2);
         push = clamp(push * 0.6 + (need - par) * 0.055, -0.3, 0.55);
       }
-      const boundary = Math.exp(0.125 * edge + push * 1.15 + cond.runs);
-      const single = Math.exp(0.035 * edge + push * 0.1 + cond.runs * 0.4);
-      const out = Math.exp(-0.17 * edge + push * 0.95 - cond.runs * 0.3);
+      const fielder = o.bowl.xi[(balls * 7 + wkts) % o.bowl.xi.length]!;
+      const field = attributes(fielder);
+      const boundary = Math.exp((t.power-p.bat+b.bowl-a.economy)*.006 + (70-field.fielding)*.002 + 0.125 * edge + push * 1.15 + cond.runs);
+      const single = Math.exp((t.rotation-p.bat)*.007 + 0.035 * edge + push * 0.1 + cond.runs * 0.4);
+      const out = Math.exp((a.strike-b.bowl+p.bat-t.defence)*.007 + (field.catching-70)*.003 + -0.17 * edge + push * 0.95 - cond.runs * 0.3);
       const w = [
         odds.wicket * out, odds.one * single, odds.two * single, odds.three, odds.four * boundary, odds.six * boundary * Math.exp(0.05 * edge), odds.dot,
       ];
@@ -167,6 +184,10 @@ function playInnings(o: {
         wkts++; ph.wkts++;
         const d = rnd();
         me.how = d < 0.06 ? 'run out' : d < 0.24 ? 'bowled' : d < 0.34 ? 'lbw' : 'caught';
+        if (me.how === 'caught') catches[fielder.id] = (catches[fielder.id] ?? 0) + 1;
+        delivery(batting,batKeys,0,true);
+        delivery(figures,bowlKeys,0,me.how !== 'run out');
+        partnership(); start = runs;
         if (me.how !== 'run out') { me.by = b.id; line.w++; }
         if (nextIn < 11) {
           // Promote a better matchup when rebuilding or when the required rate climbs.
@@ -189,6 +210,8 @@ function playInnings(o: {
         continue;
       }
       const scored = k === 6 ? 0 : [0, 1, 2, 3, 4, 6][k]!;
+      delivery(batting,batKeys,scored,false);
+      delivery(figures,bowlKeys,scored,false);
       runs += scored; me.r += scored; line.r += scored; ph.runs += scored;
       if (scored === 4) me.f++;
       if (scored === 6) me.s++;
@@ -196,7 +219,8 @@ function playInnings(o: {
     }
     [striker, other] = [other, striker];
   }
-  return { teamId: o.bat.teamId, runs, wkts, balls, extras, phases, practice, bat: bat.filter((_, i) => i < Math.max(2, nextIn)), bowl: [...bowl.values()] };
+  if (wkts < 10) partnership();
+  return { teamId: o.bat.teamId, analysis, catches, stand, runs, wkts, balls, extras, phases, practice, bat: bat.filter((_, i) => i < Math.max(2, nextIn)), bowl: [...bowl.values()] };
 }
 
 /** One over a side, two wickets, best hitters against the best bowler. Repeats if level, then a seeded draw decides. */

@@ -5,6 +5,7 @@ import { overall } from '../../../shared/dynasty/lineup.ts';
 import type { DPlayer, Fixture, Innings, League, MatchResult, SeasonStats, Transaction } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
 import { Dialog, Paddle } from '../ui.tsx';
+import { PlayerInsights } from './Insights.tsx';
 import { scoutReport } from '../../../shared/dynasty/profile.ts';
 import { scoutPrice } from '../../../shared/dynasty/career.ts';
 import { type DynastyGame, basisText } from './game.ts';
@@ -39,10 +40,11 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${p.country ? `, ${p.country}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
       <div className="split">
         <section>
-          <h3>{p.origin === 'prospect' ? 'Identity' : p.origin === 'newcomer' ? 'Real player' : 'From the 2027 file'} {p.origin === 'prospect' ? <Src kind="sim">Fictional</Src> : p.origin === 'newcomer' ? <Src kind="real">IPL 2026 auction list</Src> : <Src kind="real" />}</h3>
+          <h3>{p.origin === 'prospect' ? 'Identity' : p.origin === 'newcomer' ? 'Real player' : 'From the 2027 file'} {p.origin === 'prospect' ? <Src kind="sim">Fictional</Src> : p.origin === 'newcomer' ? <Src kind="real">Published roster</Src> : <Src kind="real" />}</h3>
           <dl className="kv">
             {p.origin === 'prospect'
               ? <div><dt>Source</dt><dd>Invented for this game in {p.joined}</dd></div>
+              : p.origin === 'newcomer' ? <><div><dt>First auction</dt><dd>{p.joined}</dd></div><div><dt>Country</dt><dd>{p.country}</dd></div></>
               : <><div><dt>Role</dt><dd>{p.sourcedRole}</dd></div><div><dt>2027 status</dt><dd>{p.origin === 'retained-2027' ? 'Retained' : p.origin === 'late-2027' ? 'Late auction entry' : 'In the auction pool'}</dd></div></>}
             {p.contract && <div><dt>Deal</dt><dd>{formatCr(p.contract.salary)} a season to {p.contract.until} {p.contract.via !== 'opening' && '(simulated)'}</dd></div>}
           </dl>
@@ -58,6 +60,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
           </dl>
         </section>
       </div>
+      <PlayerInsights p={p}/>
       <h3>Specialist ratings</h3>
       <div className="skill-grid">
         {Object.entries({ 'Powerplay hitting': skills.powerplay, 'Vs spin': skills.spin, 'Vs pace': skills.pace, 'Death bowling': skills.death }).map(([label, value]) =>

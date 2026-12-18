@@ -22,7 +22,11 @@ export function scoutReport(l: League, p: DPlayer): string {
   const error = (roll(`${l.seed}|scout|${p.id}|${l.season}`) - 0.5) * (8 - l.career.academy * 2);
   const gap = p.profile.talent[key] - p[key] + error;
   const verdict = gap > 3 ? 'looks underrated' : gap < -3 ? 'may be overrated' : 'looks close to the rating';
-  return `${key === 'bat' ? 'Batting' : 'Bowling'} ${verdict}. ${p.profile.clutch ? 'Composed under playoff pressure.' : 'Can tighten up in the playoffs.'}`;
+  const range = 6 - l.career.academy;
+  const middle = Math.round(p[key] + gap);
+  const forecast = Math.round(middle + Math.min(8,Math.max(0,27-p.age)*.9) - Math.max(0,p.age-31)*1.2);
+  const band = (v:number) => Math.max(1,Math.min(95,v-range)) + '–' + Math.max(1,Math.min(95,v+range));
+  return `${key === 'bat' ? 'Batting' : 'Bowling'} ${verdict}. Current estimate ${band(middle)}. Two-year projection ${band(forecast)}. ${['Low','Moderate','Good','High'][l.career.academy]} confidence. ${p.profile.clutch ? 'Composed under playoff pressure.' : 'Can tighten up in the playoffs.'}`;
 }
 
 export function hurtPlayer(p: DPlayer, injury: Injury): DPlayer {
@@ -61,6 +65,10 @@ export function developSkills(p: DPlayer, bat: number, bowl: number, talent: Pro
     const delta = key === 'death' ? bowl - p.bowl : bat - p.bat;
     const practice = Math.min(1, profile.practice[key] / (key === 'death' ? 48 : 90));
     skills[key] = rating(skills[key] + delta + (p.age <= 27 ? 1.8 : 0.7) * practice);
+  }
+  if (p.age >= 31 && profile.confidence > 0) {
+    const specialty = bowl > bat ? 'death' : skills.spin > skills.pace ? 'spin' : 'pace';
+    skills[specialty] = rating(skills[specialty] + 1.5);
   }
   return { ...profile, talent, skills, practice: emptyPractice() };
 }

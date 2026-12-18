@@ -1,0 +1,92 @@
+import { useMemo, useState } from 'react';
+import { forecasts, legends, projectedNRR } from '../../../shared/dynasty/analytics.ts';
+import { attributes, archetype } from '../../../shared/dynasty/development.ts';
+import { bestStand } from '../../../shared/dynasty/splits.ts';
+import { YOUTH } from '../../../shared/dynasty/newcomers.ts';
+import { capped } from '../../../shared/dynasty/market.ts';
+import { formatCr } from '../../../shared/money.ts';
+import type { DPlayer, League } from '../../../shared/dynasty/types.ts';
+import { PName } from './parts.tsx';
+
+interface Props { l:League; onPlayer:(id:string)=>void }
+export function PlayerInsights({p}:{p:DPlayer}) {
+  const source = YOUTH.find(x => x.id === p.id)?.source;
+  return <>
+    <h3>{archetype(p)} · {capped(p) ? 'Capped' : 'Uncapped'}</h3>
+    {source && <p className="muted">Squad source · <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>. Age, role, cap status and performance are simulated.</p>}
+    <details className="adv"><summary>Full attribute report</summary>
+      <div className="skill-grid">{Object.entries(attributes(p)).map(([key,n]) => <div key={key}>
+        <span>{key[0]!.toUpperCase()+key.slice(1)}</span><strong>{n||'—'}</strong><meter min={0} max={100} value={n} aria-label={key}/>
+      </div>)}</div>
+    </details>
+    {!!p.domestic?.length && <details className="adv"><summary>Domestic season · simulated</summary>
+      <div className="scroll"><table className="stats card"><thead><tr><th>Competition</th><th>M</th><th>Runs</th><th>SR</th><th>W</th><th>Econ</th></tr></thead>
+        <tbody>{p.domestic.map(d=><tr key={d.event}><td>{d.event}</td><td>{d.games}</td><td>{d.runs}</td><td>{d.rate}</td><td>{d.wickets}</td><td>{d.economy||'—'}</td></tr>)}</tbody></table></div>
+    </details>}
+    {[...p.seasons].reverse().map(s=>s.splits && <details className="adv" key={s.season}><summary>{s.season} splits · {s.catches} catches · {formatCr(s.salary ?? 0)}</summary>
+      <div className="scroll"><table className="stats card"><thead><tr><th>Situation</th><th>Balls</th><th>Runs</th><th>Outs</th><th>SR / Econ</th><th>Dot %</th><th>Boundary %</th></tr></thead>
+        <tbody>{Object.entries(s.splits).sort().map(([key,[balls,runs,outs,dots,bounds]])=><tr key={key}>
+          <td>{key}</td><td>{balls}</td><td>{runs}</td><td>{outs}</td><td>{balls ? (runs*(key.startsWith('Bat')?100:6)/balls).toFixed(1):'—'}</td>
+          <td>{balls ? (dots*100/balls).toFixed(1):'—'}</td><td>{balls ? (bounds*100/balls).toFixed(1):'—'}</td>
+        </tr>)}</tbody></table></div>
+    </details>)}
+  </>;
+}
+
+export function Odds({l}:{l:League}) {
+  const projections = useMemo(()=>forecasts(l),[l]);
+  const mine = projections.find(x=>x.teamId===l.userTeam)!;
+  const [runs,setRuns] = useState(185), [against,setAgainst] = useState(160);
+  return <details className="adv"><summary>Playoff race · {mine.top.toFixed(1)}% to qualify · {mine.title.toFixed(1)}% to win</summary>
+    <p className="muted">500 simulations using XI strength, remaining fixtures and current net run rate with estimated tie breaks. The wins column shows extra wins with at least a 75% qualification rate in five or more trials.</p>
+    <table className="stats card"><thead><tr><th>Team</th><th>Left</th><th>Wins</th><th>Top 4</th><th>Title</th></tr></thead>
+      <tbody>{projections.map(r=><tr key={r.teamId}><td>{r.teamId}</td><td>{r.left}</td><td>{r.target??'—'}</td><td>{r.top.toFixed(1)}%</td><td>{r.title.toFixed(1)}%</td></tr>)}</tbody></table>
+    {!!mine.left && <><h3>Next match · two full innings</h3><div className="filters">
+      <label className="field">Runs for<input type="number" value={runs} min="0" onChange={e=>setRuns(Math.max(0,+e.target.value))}/></label>
+      <label className="field">Runs against<input type="number" value={against} min="0" onChange={e=>setAgainst(Math.max(0,+e.target.value))}/></label>
+      <strong>Projected NRR {projectedNRR(mine,runs,against,l.rules.season.maxOvers*6).toFixed(3)}</strong>
+    </div></>}
+  </details>;
+}
+
+export function FranchiseReport({l,year,onPlayer}:Props & {year:number}) {
+  const [team,setTeam] = useState(l.userTeam);
+  const games = l.history.flatMap(h=>h.games??[]);
+  if (l.phase !== 'recap') for (const f of l.fixtures) if (f.result) games.push([f.home,f.away,f.result.winner]);
+  const matches = games.filter(([a,b])=>a===team || b===team);
+  const wins = matches.filter(x=>x[2]===team).length;
+  const stand = l.history.find(h=>h.season===year)?.stand ?? (year===l.season ? bestStand(l.fixtures) : undefined);
+  const payroll = l.history.find(h=>h.season===year)?.payroll;
+  const rows = Object.values(l.players).flatMap(p=>{
+    const s=p.seasons.find(x=>x.season===year && x.teamId===team);
+    const salary=s?.salary ?? (payroll?.[p.id]?.[0]===team ? payroll[p.id]![1] : undefined) ?? (year===l.season && p.contract?.teamId===team ? p.contract.salary : undefined);
+    if (!salary) return [];
+    const points=(s?.runs??0)+22*(s?.wkts??0);
+    return [{p,points,salary,efficiency:100*points/salary}];
+  }).sort((a,b)=>b.efficiency-a.efficiency);
+  const spent=rows.reduce((n,x)=>n+x.salary,0);
+  return <details className="adv"><summary>Franchise analytics · value and head-to-head</summary>
+    {stand && <p>{year} best stand · {stand.runs} for {stand.teamId} by {stand.pair.map(id=>l.players[id]?.name).join(' & ')}</p>}
+    <label className="field">Franchise<select value={team} onChange={e=>setTeam(e.target.value)}>{Object.keys(l.teams).map(id=><option key={id}>{id}</option>)}</select></label>
+    <p>Career · {wins} wins from {matches.length} games ({(wins*100/Math.max(1,matches.length)).toFixed(1)}%)</p>
+    <div className="skill-grid">{Object.keys(l.teams).filter(id=>id!==team).map(id=>{
+      const h=matches.filter(([a,b])=>a===id||b===id), w=h.filter(x=>x[2]===team).length;
+      return <div key={id}><span>vs {id}</span><strong>{w}–{h.length-w}</strong></div>;
+    })}</div>
+    <p>{year} · {formatCr(spent)} tracked salaries · {spent ? (rows.reduce((n,x)=>n+x.points,0)*100/spent).toFixed(1) : '—'} points per crore</p>
+    <p className="muted">Best to worst value by runs plus 22 per wicket. Historic splits and salary tracking start with this update.</p>
+    <ul className="rows">{rows.map(({p,efficiency,salary})=><li key={p.id}><span className="r-name"><PName p={p} onOpen={onPlayer}/></span><span>{formatCr(salary)}</span><strong>{efficiency.toFixed(1)} / Cr</strong></li>)}</ul>
+  </details>;
+}
+
+export function Legacy({l,onPlayer}:Props) {
+  const xi = useMemo(()=>legends(l),[l]);
+  const retired = Object.values(l.players).filter(p=>p.retired===l.season && p.seasons.length);
+  if (!xi.length) return null;
+  return <details className="adv"><summary>All-time XI &amp; farewells</summary>
+    <p className="muted">Completed seasons only. Selected by career points with a keeper, five bowling options and the current overseas limit.</p>
+    <ul className="rows">{xi.map((id,i)=><li key={id}>{i+1}<span className="r-name"><PName p={l.players[id]!} onOpen={onPlayer}/></span>{l.players[id]!.role}</li>)}</ul>
+    {retired.length>0 && <h3>{l.season} farewells</h3>}
+    {retired.map(p=><p key={p.id}><PName p={p} onOpen={onPlayer}/> · {p.seasons.reduce((n,s)=>n+s.runs,0)} runs · {p.seasons.reduce((n,s)=>n+s.wkts,0)} wickets</p>)}
+  </details>;
+}

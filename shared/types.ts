@@ -55,7 +55,7 @@ export interface Dataset {
 export interface Bid { teamId: TeamId; amount: number; at: number }
 export interface MatchRights {
   cards: Record<TeamId, number>;
-  options: Record<string, { teamId: TeamId; limit: number }>;
+  options: Record<string, { teamId: TeamId; limit: number; capped?: boolean; quota?: number }>;
 }
 export interface LotResult {
   matched?: boolean;
@@ -91,6 +91,7 @@ export interface TeamState {
   squadCount: number; overseasCount: number;
 }
 export interface AuctionState {
+  rtm?: 'offer' | 'raise' | 'confirm';
   version: number;
   datasetId: string;
   rulesVersion: string;

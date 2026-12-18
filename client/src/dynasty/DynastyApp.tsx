@@ -9,7 +9,7 @@ import type { AuctionState, TeamId } from '../../../shared/types.ts';
 import { Auction } from '../Auction.tsx';
 import { Dialog, GameDataContext, Paddle, teamStyle } from '../ui.tsx';
 import { SOLO_ONLY, copyText, randomId } from '../util.ts';
-import { AuctionSummary, PreAuction } from './AuctionParts.tsx';
+import { AuctionSummary, PreAuction, MatchCard } from './AuctionParts.tsx';
 import { TeamPage } from './TeamPage.tsx';
 import { deleteSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
 import { DynastyGame } from './game.ts';
@@ -116,7 +116,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
     <div className="dyn-page">
       <header className="bar flush"><span className="wordmark wordmark-s">Paddle Up</span><button className="btn btn-quiet" onClick={onExit}>Back to home</button></header>
       <h1>Dynasty</h1>
-      <p className="lede">Redo the real 2027 mini-auction, play the season with the squad you build, and keep going to 2035 as the league grows from 10 teams to 14.</p>
+      <p className="lede">Redo the real 2027 mini-auction, play the season with the squad you build, and play through the last real intake in {DEFAULT_RULES.finalSeason}. From 2028 you can start five overseas players.</p>
       {(error ?? problem) && <p className="dock-hint" role="alert">{error ?? problem}</p>}
       <ul className="slots">
         {slots?.map((s) => (
@@ -143,9 +143,9 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
   const [team, setTeam] = useState<TeamId | null>(null);
   const [name, setName] = useState('');
   const [seed, setSeed] = useState(() => randomId().slice(0, 8));
-  const [rules, setRules] = useState<DynastyRules>(DEFAULT_RULES);
+  const [rules, setRules] = useState<DynastyRules>({ ...DEFAULT_RULES, ipl: true, expansion: { ...DEFAULT_RULES.expansion, waves: [] } });
   const [costs, setCosts] = useState(DEFAULT_RULES.retention.costsLakh.map((c) => c / 100).join(', '));
-  const parsed: DynastyRules = { ...rules, retention: { ...rules.retention, costsLakh: costs.split(',').map((x) => Math.round(Number(x.trim()) * 100)) } };
+  const parsed: DynastyRules = { ...rules, retention: rules.ipl ? { ...DEFAULT_RULES.retention, rightToMatch: rules.retention.rightToMatch, costsLakh: [1800,1400,1100,1800,1400,400] } : { ...rules.retention, costsLakh: costs.split(',').map((x) => Math.round(Number(x.trim()) * 100)) } };
   const problems = rulesProblems(parsed);
   const num = (label: string, value: number, put: (n: number) => DynastyRules) => <label className="field"><span>{label}</span><input type="number" inputMode="decimal" value={Number.isNaN(value) ? '' : value} onChange={(e) => setRules(put(e.target.valueAsNumber))} /></label>;
   return (
@@ -173,6 +173,7 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
       <p className="muted">The same seed and the same decisions always give the same results.</p>
       <details className="adv"><summary>House rules after 2027</summary>
         <p className="muted">These are game settings, not predictions of official rules. 2027 always uses the file’s own limits.</p>
+        <label className="check"><input type="checkbox" checked={rules.ipl} onChange={e => setRules({ ...rules, ipl: e.target.checked })}/><span>IPL auction format<small>Role sets, overseas availability and six combined keeps and matches. Up to five capped (₹18/14/11/18/14 Cr) and two uncapped (₹4 Cr each). Overrides custom retention slots and prices below.</small></span></label>
         <div className="rules-grid">
           {num('First mega auction', rules.auctionCycle.firstMegaSeason, (n) => ({ ...rules, auctionCycle: { ...rules.auctionCycle, firstMegaSeason: n } }))}
           {num('Seasons between mega auctions', rules.auctionCycle.megaEverySeasons, (n) => ({ ...rules, auctionCycle: { ...rules.auctionCycle, megaEverySeasons: n } }))}
@@ -209,7 +210,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const live = view.live && view.live.phase !== 'complete' && view.auction;
   const data = game.gameData();
 
-  const body = live
+  const body = view.live?.rtm ? <MatchCard game={game} view={view} /> : live
     ? <Auction g={{ ...view.auction!, leave: onLeave }} />
     : past ? <div className="dyn-page"><button className="btn btn-line" onClick={() => setPast(false)}>Back</button><History view={view} onPlayer={setPlayer} /></div>
       : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction game={game} view={view} onPlayer={setPlayer} />)

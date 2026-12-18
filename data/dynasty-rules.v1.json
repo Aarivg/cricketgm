@@ -11,7 +11,7 @@
     "waves": [{ "season": 2028, "teams": ["GUW", "IDR"] }, { "season": 2031, "teams": ["RNC", "VZG"] }],
     "picks": 6, "minPicks": 3, "maxFromOneTeam": 2, "maxOverseas": 4, "costsLakh": [1500, 1100, 700, 500, 300, 200]
   },
-  "finalSeason": 2035,
+  "finalSeason": 2039,
   "contracts": {
     "megaRetained": 3,
     "mega": { "cheapBelowLakh": 100, "cheapSeasons": 2, "seasons": 3 },

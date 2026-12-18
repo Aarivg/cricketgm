@@ -1,3 +1,4 @@
+import { Odds, FranchiseReport, Legacy } from './Insights.tsx';
 import { Awards, Club, Hall } from './Career.tsx';
 import { forecast } from '../../../shared/dynasty/match.ts';
 import { useState } from 'react';
@@ -200,11 +201,12 @@ function Table({ view, onTeam }: P) {
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
       <MiniTable l={l} rows={rows} me={l.userTeam} cut={4} onTeam={onTeam} />
+      <Odds l={l}/>
       <p className="muted">The top four reach the playoffs. First and second get two chances at the final. Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
       <h2>Team overalls <Src kind="sim" /></h2>
       <StrengthBoard st={leagueStrengths(l)} me={l.userTeam} onTeam={onTeam} />
-      <p className="muted">Overall is the average rating of each squad's best lawful XI (four overseas at most, a keeper, five bowling options). Batting is the XI's top seven batters, bowling its top five bowlers, depth the best five players outside it. Pick a team to see its page.</p>
+      <p className="muted">Overall is the average rating of each squad's best lawful XI ({l.rules.lineup.maxOverseas} overseas at most, a keeper, five bowling options). Batting is the XI's top seven batters, bowling its top five bowlers, depth the best five players outside it. Pick a team to see its page.</p>
     </section>
   );
 }
@@ -221,6 +223,7 @@ function Stats({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
       <div className="filters"><label className="field"><span>Season</span><select value={season} onChange={(e) => setSeason(Number(e.target.value))}>{seasons.map((s) => <option key={s}>{s}</option>)}</select></label>
         <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>My players only</span></label></div>
       <Awards l={l} year={season} onPlayer={onPlayer} />
+      <FranchiseReport l={l} year={season} onPlayer={onPlayer}/>
       <div className="pre">
         <section><h2>Most runs</h2><table className="stats card"><thead><tr><th>Player</th><th>M</th><th>Runs</th><th>HS</th><th>SR</th></tr></thead><tbody>{pick('runs').map(({ p, s }) => <tr key={p.id} className={s.teamId === l.userTeam ? 'mine' : ''}><td><PName p={p} onOpen={onPlayer} /><small>{s.teamId}</small></td><td>{s.m}</td><td><strong>{s.runs}</strong></td><td>{s.hs}</td><td>{rate(s.runs, s.balls, 100)}</td></tr>)}</tbody></table></section>
         <section><h2>Most wickets</h2><table className="stats card"><thead><tr><th>Player</th><th>M</th><th>Wkts</th><th>Best</th><th>Econ</th></tr></thead><tbody>{pick('wkts').map(({ p, s }) => <tr key={p.id} className={s.teamId === l.userTeam ? 'mine' : ''}><td><PName p={p} onOpen={onPlayer} /><small>{s.teamId}</small></td><td>{s.m}</td><td><strong>{s.wkts}</strong></td><td>{s.bestW}/{s.bestR}</td><td>{rate(s.conceded, s.bowlBalls, 6)}</td></tr>)}</tbody></table></section>
@@ -253,6 +256,7 @@ export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
       </section>
       {l.phase === 'recap' && <details className="adv"><summary>Season leaderboards and awards</summary><Stats view={view} onPlayer={onPlayer} /></details>}
       <Hall l={l} onPlayer={onPlayer} />
+      <Legacy l={l} onPlayer={onPlayer}/>
       <section><h2>Records</h2>
         <dl className="kv">{RECORDS.map(([k, label]) => { const r = l.records[k]; return <div key={k}><dt>{label}</dt><dd>{r ? <>{r.playerId ? <PName p={l.players[r.playerId]!} onOpen={onPlayer} /> : r.teamId} {r.text}, {r.season}</> : 'Not set yet'}</dd></div>; })}</dl>
       </section>
@@ -276,7 +280,8 @@ export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
       <dl className="kv">
         <div><dt>Squad</dt><dd>{r.squad.min} to {r.squad.max} players, {r.squad.maxOverseas} overseas at most</dd></div>
         <div><dt>Mega auctions</dt><dd>{r.auctionCycle.firstMegaSeason}, then every {r.auctionCycle.megaEverySeasons} seasons</dd></div>
-        <div><dt>Retention</dt><dd>Up to {r.retention.maxPlayers}{r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</dd></div>
+        <div><dt>Overseas starters</dt><dd>Four in 2027, five from 2028</dd></div>
+        <div><dt>Retention</dt><dd>Up to {r.retention.maxPlayers}{r.ipl ? ' including RTMs · five capped and two uncapped maximum' : r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>{r.retention.rightToMatch ? 'Each unused retention grants one card for a released player at the mega auction.' : 'Off'}</dd></div>
         <div><dt>Impact Player</dt><dd>XI plus up to {r.lineup.subs} substitutes; one swap a side at the innings break</dd></div>

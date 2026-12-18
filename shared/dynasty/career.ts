@@ -55,21 +55,28 @@ export function hallOfFame(l: League) {
   }).sort((a, b) => b.points - a.points || a.p.id.localeCompare(b.p.id)).slice(0, 10);
 }
 
+export function requestsMove(l: League, p:DPlayer) {
+  return (p.seasons.find(s => s.season === l.season-1)?.m ?? 0) < 4 && p.age < 32;
+}
+export function tradeList(l: League, team:string) {
+  return squadOf(l,team).sort((a,b) => overall(b)-overall(a)).slice(8)
+    .filter(p => p.contract!.since < l.season && (requestsMove(l,p) || (p.seasons.find(s => s.season === l.season-1)?.m ?? 0) < 11));
+}
 export function windowPlayers(l: League) {
   if (l.phase !== 'offseason' || isMegaSeason(l.rules, l.season)) return [];
   const expired = l.transactions.filter(t => t.season === l.season && t.teamId === l.userTeam && t.type === 'expired')
     .map(t => l.players[t.playerId]!).filter(p => !p.contract);
   const available = Object.keys(l.teams).filter(id => id !== l.userTeam).flatMap(id =>
-    squadOf(l, id).sort((a, b) => overall(b) - overall(a)).slice(8));
+    tradeList(l,id));
   return [...expired, ...available];
 }
 
 export function agentTerms(l: League, p: DPlayer) {
   const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1);
   const ask = Math.max(p.contract?.salary ?? 0, Math.ceil(value / 10) * 10);
-  const fee = p.contract ? Math.ceil(ask * 0.35) : 0;
+  const fee = p.contract ? Math.ceil(ask * (requestsMove(l,p) ? .24 : .42)) : 0;
   const prior = l.career.offers[p.id] ?? 0;
-  const floor = Math.ceil(ask * (p.age < 26 ? 0.94 : 0.84));
+  const floor = Math.max(p.contract?.salary ?? 0, Math.ceil(ask * (p.age < 26 ? 0.94 : 0.84)));
   const counter = prior ? Math.max(floor, Math.ceil((prior + ask) / 2)) : ask;
   return { ask, fee, prior, floor, counter };
 }
