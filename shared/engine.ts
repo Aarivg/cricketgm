@@ -211,7 +211,16 @@ function callBack(s: AuctionState): AuctionState {
   // Only players some team could still sign: a place, an overseas place if needed, and the base price.
   const open = Object.values(s.teams).filter((t) => t.squadCount < s.limits.maxSquad);
   const signable = (o: LotEntry) => open.some((t) => (!o.overseas || t.overseasCount < s.limits.maxOverseas) && t.purse - reserveAfterBuying(s.limits, t.squadCount) >= o.basePrice);
-  const again = s.recall.filter((id) => unsold.has(id) && facts.has(id) && signable(facts.get(id)!)).slice(0, s.limits.maxRecall ?? s.recall.length);
+  // No more players than there are places to fill, and no more overseas players than overseas places left.
+  let places = open.reduce((n, t) => n + s.limits.maxSquad - t.squadCount, 0);
+  let overseas = open.reduce((n, t) => n + Math.min(s.limits.maxOverseas - t.overseasCount, s.limits.maxSquad - t.squadCount), 0);
+  const again: string[] = [];
+  for (const id of s.recall) {
+    const o = facts.get(id);
+    if (again.length >= (s.limits.maxRecall ?? s.recall.length) || places <= 0) break;
+    if (!o || !unsold.has(id) || !signable(o) || (o.overseas && overseas <= 0)) continue;
+    again.push(id); places--; if (o.overseas) overseas--;
+  }
   return { ...s, recall: [], order: [...s.order, ...again.map((id) => ({ ...facts.get(id)!, setId: RECALL_SET }))] };
 }
 

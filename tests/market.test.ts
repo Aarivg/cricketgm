@@ -4,7 +4,7 @@ import { RECALL_SET, advance, createAuction, settle } from '../shared/engine.ts'
 import { playInstantly } from '../shared/runner.ts';
 import { draftDone, draftNext, finishAuction, beginOffseason, finishDraft, joiningIn, lockDecisions, setDecisions, suggestDecisions, teamIds } from '../shared/dynasty/league.ts';
 import { overall } from '../shared/dynasty/lineup.ts';
-import { marketPrice, ownerValuation, squadOf } from '../shared/dynasty/owners.ts';
+import { marketPrice, ownerValuation, squadNeeds, squadOf } from '../shared/dynasty/owners.ts';
 import { DEFAULT_RULES, capFor, rulesProblems } from '../shared/dynasty/rules.ts';
 import { leagueProblems, openLiveAuction, openSave } from '../shared/dynasty/save.ts';
 import { makeSchedule } from '../shared/dynasty/season.ts';
@@ -92,13 +92,43 @@ describe('the accelerated round', () => {
   const silent = playInstantly(openAuction(l), [], (x) => x.lot!.setId === RECALL_SET, 0);
   it('calls back the best unsold players once, best first', () => {
     const again = silent.order.slice(l.auction!.setup.order.length);
-    expect(again).toHaveLength(DEFAULT_RULES.pricing.recallMax);
+    expect(again.length).toBeGreaterThan(20);
+    expect(again.length).toBeLessThanOrEqual(DEFAULT_RULES.pricing.recallMax);
     const r = again.map((o) => rating(l, o.playerId));
     expect(r).toEqual([...r].sort((a, b) => b - a));
     expect(Math.min(...r)).toBeGreaterThanOrEqual(DEFAULT_RULES.pricing.recallFrom);
     const end = playInstantly(silent, [], () => false, 0);
     expect(end.phase).toBe('complete');
     expect(end.order).toHaveLength(silent.order.length);
+  });
+  it('sells every good player some team needs and can afford, near his base price', () => {
+    for (const seed of ['acc-1', 'acc-2', 'acc-3', 'acc-4', 'acc-5']) {
+      const lg = newLeague(seed, 'MI'), s = runAuction(lg);
+      const sold = new Map(s.history.filter((h) => h.teamId).map((h) => [h.playerId, h]));
+      // Nobody rated 72 or more is left unsold while a team still has a place, an overseas place if needed, the money and a use for him.
+      for (const o of lg.auction!.setup.order) {
+        const p = lg.players[o.playerId]!;
+        if (overall(p) < DEFAULT_RULES.pricing.recallBuyFrom || sold.has(p.id)) continue;
+        const buyers = Object.values(s.teams).filter((t) => t.squadCount < 25 && (!p.overseas || t.overseasCount < 8)
+          && t.purse - Math.max(0, 18 - t.squadCount - 1) * lg.rules.squad.minFillCostLakh >= o.basePrice
+          && squadNeeds([...squadOf(lg, t.id), ...t.bought.map((b) => lg.players[b.playerId]!)], p));
+        expect(buyers.map((t) => `${p.name} could go to ${t.id}`)).toEqual([]);
+      }
+      for (const h of s.history.filter((x) => x.setId === RECALL_SET && x.teamId)) {
+        expect(h.price!).toBeLessThanOrEqual(Math.floor(lg.players[h.playerId]!.basePrice * (1 + DEFAULT_RULES.pricing.recallLift)));
+      }
+    }
+  });
+  it('never calls back more players than there are places, or more overseas players than overseas places', () => {
+    let seen = false;
+    const s = playInstantly(openAuction(l), TEAM_IDS, (x) => x.lot!.setId === RECALL_SET, 0, ((v) => (a: AuctionState, t: string) => v(a, t).limit)(ownerValuation(l, () => [])));
+    if (s.phase === 'live') {
+      seen = true;
+      const again = s.order.slice(l.auction!.setup.order.length), teams = Object.values(s.teams);
+      expect(again.length).toBeLessThanOrEqual(teams.reduce((n, t) => n + 25 - t.squadCount, 0));
+      expect(again.filter((o) => o.overseas).length).toBeLessThanOrEqual(teams.reduce((n, t) => n + Math.min(8 - t.overseasCount, 25 - t.squadCount), 0));
+    }
+    expect(seen).toBe(true);
   });
   it('goes cheaper than the first call', () => {
     const v = ownerValuation(l), s = openAuction(l);

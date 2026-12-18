@@ -78,6 +78,15 @@ export interface Plan { progress: number; holdSpots: number; holdPurse: number; 
  * Needs, supply, money and shortlists are read fresh on every lot.
  * First the plan decides whether a player is worth a place now; only then does the price limit apply.
  */
+/**
+ * Does this squad have a use for him? A role below its ideal size, or someone in that role he would replace, or a squad not yet at 23.
+ * The accelerated round sells to any team for which this is true and that has a place and the money.
+ */
+export function squadNeeds(squad: readonly DPlayer[], p: DPlayer, ratingOf: (q: DPlayer) => number = overall): boolean {
+  const same = squad.filter((q) => q.role === p.role).map(ratingOf);
+  return same.length < IDEAL[p.role] || same.some((x) => x < ratingOf(p) - 1) || squad.length < 23;
+}
+
 export function ownerValuation(l: League, humans: () => readonly TeamId[] = () => [l.userTeam]): ((s: AuctionState, teamId: TeamId) => Valuation) & { plan(s: AuctionState, teamId: TeamId): Plan } {
   const r = l.rules;
   const human = (id: TeamId) => humans().includes(id);
@@ -301,6 +310,18 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const offer = marketPrice(rated.get(p.id)!, mid!, r) * 0.5 * (0.8 + 0.4 * roll(`${s.seed}|${teamId}|${p.id}|again`));
     return { limit: Math.floor(Math.min(Math.max(lot.basePrice, offer), v.purse - Math.max(fillReserve(s, v), openReserve(v, p)))), why: ['too good to let go unsold'] };
   }
+  /**
+   * The accelerated round: nothing is left to wait for, so any owner with a need, a place and the money bids, a little over base price.
+   * Several owners bidding for one player push him up a step or two, never far.
+   */
+  function recallOffer(s: AuctionState, teamId: TeamId, p: DPlayer, v: View): Valuation {
+    const lot = s.lot!, g = r.pricing, ovr = rated.get(p.id)!;
+    if (ovr < g.recallBuyFrom || !squadNeeds(v.squad, p, (q) => rated.get(q.id)!)) return { limit: 0, why: ['no need for him'] };
+    const room = v.purse - fillReserve(s, v);
+    if (room < lot.basePrice) return { limit: 0, why: ['not enough money left'] };
+    const lift = g.recallLift * clamp((ovr - g.recallBuyFrom + 1) / 6, 0.3, 1) * (0.6 + 0.4 * roll(`${s.seed}|${teamId}|${p.id}|again`));
+    return { limit: Math.floor(Math.min(room, lot.basePrice * (1 + lift))), why: ['a bargain in the accelerated round'] };
+  }
   /** Money that must stay back to reach a legal squad after this buy. */
   function fillReserve(s: AuctionState, v: View): number {
     return Math.max(0, s.limits.minSquad - v.squad.length - 1) * r.squad.minFillCostLakh;
@@ -321,6 +342,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     if (v.places <= 0 || (p.overseas && v.osLeft <= 0)) return { limit: 0, why: [] };
     const { why } = taste(p, style, r);
     const ovr = rated.get(p.id)!, back = lot.setId === RECALL_SET;
+    if (back) return recallOffer(s, teamId, p, v);
     const same = v.squad.filter((q) => q.role === p.role).map((q) => rated.get(q.id)!).sort((a, b) => b - a);
     const gap = IDEAL[p.role] - same.length;
     const bar = same[STARTERS[p.role] - 1] ?? 0; // the weakest current starter in this role
@@ -377,7 +399,6 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     k *= 1 + g.teamSwing * (2 * roll(`${s.seed}|${teamId}|bold`) - 1);
     k *= 1 + g.playerSwing * (2 * roll(`${s.seed}|${teamId}|${p.id}`) - 1);
     if (star && roll(`${s.seed}|war|${p.id}`) < g.warChance) { k *= g.warLift; why.unshift('caught up in a bidding war'); }
-    if (back) k *= g.recallDiscount;
 
     const toFill = Math.max(0, v.wants - 1) * r.squad.minFillCostLakh * 1.5;
     // The purse held for later sets is soft: stars, rare fits and last options may use some of it.
@@ -389,10 +410,9 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const full = 30 + (marketPrice(eyes, mid!, r) - 30) * k;
     let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, cap));
     // Owners still open the bidding for a useful player whose base price is a shade high, and take bargains in the accelerated round.
-    const useful = back || must || pl.lastOption || (listed && limit >= lot.basePrice * 0.6);
+    const useful = must || pl.lastOption || (listed && limit >= lot.basePrice * 0.6);
     if (useful && limit < lot.basePrice && lot.basePrice <= v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p))) { limit = lot.basePrice; if (must) why.push('needed for a legal squad'); }
     if (limit < lot.basePrice) return { limit: 0, why: ['costs more than he is worth here'] };
-    if (back) why.unshift('a bargain in the accelerated round');
     if (!why.length && pl.progress > 0.6) why.push('held money back for the later sets');
     return { limit, why };
   }

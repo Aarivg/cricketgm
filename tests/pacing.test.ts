@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseAiMove } from '../shared/ai.ts';
 import { RULES, TEAM_IDS } from '../shared/data.ts';
-import { advance, nextBid, placeBid, quieten, settle, updatePaceForHumans } from '../shared/engine.ts';
+import { RECALL_SET, advance, nextBid, placeBid, quieten, settle, updatePaceForHumans } from '../shared/engine.ts';
 import { AuctionRunner } from '../shared/runner.ts';
 import { overall } from '../shared/dynasty/lineup.ts';
 import { ownerValuation, paceOf, squadOf, type Plan } from '../shared/dynasty/owners.ts';
@@ -13,7 +13,7 @@ import type { AuctionState } from '../shared/types.ts';
 import { newLeague, openAuction, playSeason, runAuction, toAuction } from './dynasty-helpers.ts';
 
 const ME = 'CSK', AI = TEAM_IDS.filter((t) => t !== ME);
-interface Sale { index: number; teamId: string; rating: number; plan: Plan; mustFill: boolean }
+interface Sale { index: number; teamId: string; rating: number; plan: Plan; mustFill: boolean; recall: boolean }
 interface Run { end: AuctionState; bids: { index: number; teamId: string }[]; sales: Sale[]; atThird: AuctionState[] }
 
 /** Plays the AI teams through a whole auction with the user sitting out, checking limits after every bid. */
@@ -35,7 +35,7 @@ function play(l: League): Run {
     now = lot.deadline;
     if (lot.status === 'open') {
       const win = lot.bids.at(-1);
-      if (win) out.sales.push({ index: lot.index, teamId: win.teamId, rating: overall(l.players[lot.playerId]!), plan: v.plan(s, win.teamId), mustFill: s.teams[win.teamId]!.squadCount < s.limits.minSquad });
+      if (win) out.sales.push({ index: lot.index, teamId: win.teamId, rating: overall(l.players[lot.playerId]!), plan: v.plan(s, win.teamId), recall: lot.setId === RECALL_SET, mustFill: s.teams[win.teamId]!.squadCount < s.limits.minSquad });
       s = settle(s, now);
       for (const t of Object.values(s.teams)) {
         expect(t.purse).toBeGreaterThanOrEqual(0);
@@ -76,9 +76,9 @@ describe('AI pacing on the real 2027 pool', () => {
     expect(held / all).toBeGreaterThan(0.85);
     expect(money / all).toBeGreaterThan(0.33);
   });
-  it('buys only shortlisted fits, last options, or players needed for a legal squad', () => {
+  it('buys only shortlisted fits, last options, accelerated-round bargains, or players needed for a legal squad', () => {
     for (const { r } of runs) for (const x of r.sales) {
-      expect(x.plan.rank > 0 || x.mustFill || x.rating >= 77).toBe(true);
+      expect(x.plan.rank > 0 || x.mustFill || x.recall || x.rating >= 77).toBe(true);
       expect(x.rating).toBeGreaterThanOrEqual(58);
     }
   });

@@ -55,7 +55,9 @@ export const pricingSchema = z.object({
   /** How many owners keep money and an overseas place back for each star still to come, and what share of his price. */
   waitingTeams: z.number().int().min(0), waitingShare: frac,
   /** Unsold players rated at least this come back once, best first, up to recallMax, and go for less. */
-  recallFrom: z.number(), recallMax: z.number().int().min(0), recallDiscount: frac,
+  recallFrom: z.number(), recallMax: z.number().int().min(0),
+  /** In the accelerated round, any team with a need, a place and the money bids for players rated this or more, up to recallLift over base price. */
+  recallBuyFrom: z.number(), recallLift: z.number().min(0),
 });
 const venue = z.object({ name: z.string(), runs: z.number(), spin: z.number(), pace: z.number() });
 const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min(1), seasons: z.number().int().min(1) });

@@ -105,7 +105,7 @@ Each team has a lasting style: win now, youth rebuild, value hunting or star cha
 - **Saving for stars.** Four owners keep money and an overseas place back for each star still to come.
 - **Overseas places.** In 2027 there are 28 left in the league and 25 overseas players rated 77 or more. Owners count both, and do not spend a scarce place on a lesser player.
 - **Nobody good goes unsold by mistake.** If no rival would open the bidding on a player rated 77 or more, the three owners he would help most look again and offer a bargain price.
-- **Accelerated round.** Up to 20 unsold players rated 70 or more, whom some team could still sign, come back at the end and go for less.
+- **Accelerated round.** Unsold players rated 70 or more come back at the end, best first: at most 40, and never more than there are places, or overseas players than overseas places, left. Any team with a use for one (a role short of its ideal size, someone he would replace, or fewer than 23 players), a place and the money bids for players rated 72 or more, up to half as much again as base price. In 2027 every good player who still goes unsold is overseas: the real squads leave only 28 overseas places in the whole league.
 
 The numbers are under `pricing` in `data/dynasty-rules.v1.json`. `npm run data:prices 40` shows their effect. All of it is worked out again after every sale, and bids go through the same checks as yours, so owners cannot break money or squad rules.
 

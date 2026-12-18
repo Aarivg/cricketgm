@@ -29,6 +29,15 @@ export const MIGRATIONS: Record<number, Migration> = {
     const setup = { ...a.setup, limits: { ...a.setup.limits, maxRecall: rules.pricing.recallMax }, recall: recallList(old.players as League['players'], a.setup.order, rules) };
     return { ...old, rules, auction: { ...a, setup, setNames: { ...a.setNames, [RECALL_SET]: RECALL_NAME } } };
   },
+  // 3 to 4: a new market. Owners price players on a tighter band, the accelerated round sells to any team with a need,
+  // a rare bidding war can pass ₹24 Cr, and the middle of the market moves. A planned auction may call back more players.
+  3: (old) => {
+    const now = structuredClone(DEFAULT_RULES);
+    const rules = { ...(old.rules as League['rules']), pricing: now.pricing };
+    const a = old.auction as League['auction'];
+    if (!a) return { ...old, rules };
+    return { ...old, rules, auction: { ...a, setup: { ...a.setup, limits: { ...a.setup.limits, maxRecall: now.pricing.recallMax } } } };
+  },
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
@@ -191,6 +200,8 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
   if (again.length > (setup.limits.maxRecall ?? 0) || new Set(again).size !== again.length || !again.every((id) => unsold.has(id)) || !again.every((id) => setup.recall?.includes(id))) return null;
   // An auction saved before there was an accelerated round gains one, unless it is already over.
   if (!s.recall && s.phase !== 'complete' && setup.recall) { s.recall = setup.recall; s.limits = setup.limits; }
+  // A save from before the round could call back more players: if it has not started yet, it uses the new number.
+  if (s.recall?.length && (s.limits.maxRecall ?? 0) < (setup.limits.maxRecall ?? 0)) s.limits = { ...s.limits, maxRecall: setup.limits.maxRecall };
   for (const t of setup.teams) {
     const now = s.teams[t.id];
     const won = s.history.filter((h) => h.teamId === t.id);
