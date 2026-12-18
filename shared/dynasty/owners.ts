@@ -107,7 +107,6 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   /** How each owner's money per open place compared with the room's when the auction opened. Fixed, so a star costs the same early or late. */
   const richAtOpen = new Map<TeamId, number>();
   let views = new Map<TeamId, View>();
-  let perPlace = 1;
   const base = new Map(Object.keys(l.teams).map((id) => [id, squadOf(l, id)]));
   const rated = new Map(Object.values(l.players).map((p) => [p.id, overall(p)]));
   const active = Object.values(l.players).filter((p) => p.retired === null).map((p) => rated.get(p.id)!).sort((a, b) => b - a);
@@ -154,18 +153,12 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     cacheLot = tag;
     cache.clear(); plans.clear();
     left = s.order.slice(lot.index).map((o) => l.players[o.playerId]!);
-    // Prices follow the room: spendable money against the value of the players it can still buy.
-    let money = 0, places = 0;
     views = new Map(Object.keys(s.teams).map((id) => [id, viewOf(l, s, id, lot.index, base.get(id)!)]));
-    for (const v of views.values()) { money += Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh); places += v.wants; }
-    perPlace = Math.max(1, money / Math.max(1, places));
     mid ??= openingMid(s);
     // Afterwards prices drift with the room: up if money is chasing too few players, down once it has been spent.
-    // The room's mood is set when the auction opens and held: a star should cost the same whether he comes first or last.
-    if (!richAtOpen.size) {
-      heat = clamp(Math.pow(money / Math.max(1, costOf(left, views, mid)), 0.8), 0.75, 1.15);
-      for (const [id, v] of views) richAtOpen.set(id, clamp(Math.pow(Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants) / perPlace, 0.35), 0.75, 1.3));
-    }
+    // The room's mood is set from the auction as it opened and held: a star costs the same whether he comes first or last,
+    // and the same after a reload part-way through.
+    if (!richAtOpen.size) atOpening(s);
     // Overseas places are the scarcest thing in the room, so owners count them against the good players still to come.
     const os = left.filter((p) => p.overseas).sort((a, b) => rated.get(b.id)! - rated.get(a.id)! || (a.id < b.id ? -1 : 1));
     overseasLeft = os.map((p) => p.id);
@@ -187,9 +180,6 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
         const kept = has.reduce((n, q) => n + hold(q), 0), osKept = has.filter((q) => q.overseas).length;
         if (v.places <= has.length || (p.overseas && v.osLeft <= osKept) || v.purse - kept < hold(p) * 0.6) continue;
         waiting.set(id, [...has, p]); names--;
-        let who = planned.get(p.id);
-        if (!who) planned.set(p.id, (who = new Set()));
-        who.add(id);
       }
     }
     if (setAt.length !== s.order.length) {
@@ -221,12 +211,41 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     return sum;
   }
   /** Sets the price curve once per auction so that buying the best available players would use up the room's money. */
-  function openingMid(s: AuctionState): number {
-    const pool = s.order.filter((o) => o.setId !== RECALL_SET).map((o) => l.players[o.playerId]!); // the same curve if opened mid-way
-    const room = new Map([...base].filter(([id]) => s.teams[id]).map(([id, squad]) => {
+  /** Every team as it stood before the first lot, whenever the owners are asked. */
+  function openingRoom(s: AuctionState): Map<TeamId, View> {
+    return new Map([...base].filter(([id]) => s.teams[id]).map(([id, squad]) => {
       const places = s.limits.maxSquad - squad.length;
       return [id, { squad, purse: l.teams[id]!.purse, places, wants: Math.max(0, Math.min(places, 23 - squad.length)), osLeft: s.limits.maxOverseas - squad.filter((p) => p.overseas).length }];
     }));
+  }
+  /** How bold the room is, how rich each owner is against it, and which stars each owner plans for: all from the opening. */
+  function atOpening(s: AuctionState): void {
+    const pool = s.order.filter((o) => o.setId !== RECALL_SET).map((o) => l.players[o.playerId]!);
+    const room = openingRoom(s);
+    let money = 0, places = 0;
+    for (const v of room.values()) { money += Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh); places += v.wants; }
+    const per = Math.max(1, money / Math.max(1, places));
+    heat = clamp(Math.pow(money / Math.max(1, costOf(pool, room, mid!)), 0.8), 0.75, 1.15);
+    for (const [id, v] of room) richAtOpen.set(id, clamp(Math.pow(Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants) / per, 0.35), 0.75, 1.3));
+    const plans = new Map<TeamId, DPlayer[]>();
+    for (const p of pool.filter((q) => rated.get(q.id)! >= r.pricing.qualityRating && shineOf(q) >= 0.5)) {
+      let names = r.pricing.waitingTeams;
+      for (const id of suitors(s, p)) {
+        const v = room.get(id)!, has = plans.get(id) ?? [];
+        if (names <= 0) break;
+        if (human(id)) continue;
+        const kept = has.reduce((n, q) => n + hold(q), 0), osKept = has.filter((q) => q.overseas).length;
+        if (v.places <= has.length || (p.overseas && v.osLeft <= osKept) || v.purse - kept < hold(p) * 0.6) continue;
+        plans.set(id, [...has, p]); names--;
+        let who = planned.get(p.id);
+        if (!who) planned.set(p.id, (who = new Set()));
+        who.add(id);
+      }
+    }
+  }
+  function openingMid(s: AuctionState): number {
+    const pool = s.order.filter((o) => o.setId !== RECALL_SET).map((o) => l.players[o.playerId]!); // the same curve if opened mid-way
+    const room = openingRoom(s);
     let money = 0;
     for (const v of room.values()) money += Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh);
     let lo = r.pricing.midFrom, hi = r.pricing.midTo;
@@ -246,7 +265,9 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       supply.set(teamId, rest);
     }
     const at = s.lot!.index;
-    return 0.5 * setAt[at]! + 0.5 * (rest[0] ? 1 - rest[at]! / rest[0] : 1);
+    // Whichever is further on: sets called, or the help this squad could get from the players still to come.
+    // With the best players called first, the second runs well ahead of the first, and owners stop waiting for nothing.
+    return Math.max(setAt[at]!, rest[0] ? 1 - rest[at]! / rest[0] : 1);
   }
 
   function plan(s: AuctionState, teamId: TeamId): Plan {

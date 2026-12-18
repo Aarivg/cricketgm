@@ -2826,180 +2826,15 @@
    "basePrice": null
   },
   {
-   "id": "ipl27-lot-004",
-   "name": "Karun Nair",
+   "id": "ipl27-lot-005",
+   "name": "Pathum Nissanka",
    "role": "BAT",
-   "country": "India",
-   "overseas": false,
+   "country": "Sri Lanka",
+   "overseas": true,
    "capped": true,
-   "rating": 74,
+   "rating": 82,
    "style": "Batter",
    "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-006",
-   "name": "Shimron Hetmyer",
-   "role": "BAT",
-   "country": "West Indies",
-   "overseas": true,
-   "capped": true,
-   "rating": 80,
-   "style": "Batter",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-late-01",
-   "name": "Mayank Agarwal",
-   "role": "BAT",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 74,
-   "style": "Batter",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-late-07",
-   "name": "Devon Conway",
-   "role": "WK",
-   "country": "New Zealand",
-   "overseas": true,
-   "capped": false,
-   "rating": 81,
-   "style": "Wicketkeeper",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-008",
-   "name": "Ben Stokes",
-   "role": "AR",
-   "country": "England",
-   "overseas": true,
-   "capped": true,
-   "rating": 80,
-   "style": "All-rounder",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-009",
-   "name": "Deepak Hooda",
-   "role": "AR",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 67,
-   "style": "All-rounder",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-013",
-   "name": "Rachin Ravindra",
-   "role": "AR",
-   "country": "New Zealand",
-   "overseas": true,
-   "capped": true,
-   "rating": 77,
-   "style": "All-rounder",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-078",
-   "name": "Wiaan Mulder",
-   "role": "AR",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": true,
-   "rating": 74,
-   "style": "All-rounder",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-018",
-   "name": "Rahul Tripathi",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 73,
-   "style": "Wicketkeeper",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-019",
-   "name": "Shai Hope",
-   "role": "WK",
-   "country": "West Indies",
-   "overseas": true,
-   "capped": true,
-   "rating": 80,
-   "style": "Wicketkeeper",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-late-09",
-   "name": "Rahmanullah Gurbaz",
-   "role": "WK",
-   "country": "Afghanistan",
-   "overseas": true,
-   "capped": false,
-   "rating": 80,
-   "style": "Wicketkeeper",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-020",
-   "name": "Akash Deep",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 73,
-   "style": "Pace bowler",
-   "basePrice": 100
-  },
-  {
-   "id": "ipl27-lot-021",
-   "name": "Anrich Nortje",
-   "role": "PACE",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": true,
-   "rating": 79,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-022",
-   "name": "Avesh Khan",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 77,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-023",
-   "name": "Deepak Chahar",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 76,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-024",
-   "name": "Jaydev Unadkat",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 75,
-   "style": "Pace bowler",
-   "basePrice": 100
   },
   {
    "id": "ipl27-lot-025",
@@ -3024,81 +2859,70 @@
    "basePrice": 200
   },
   {
-   "id": "ipl27-lot-027",
-   "name": "Tushar Deshpande",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 74,
-   "style": "Pace bowler",
-   "basePrice": 100
-  },
-  {
-   "id": "ipl27-lot-080",
-   "name": "Kuldeep Sen",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 70,
-   "style": "Pace bowler",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-082",
-   "name": "Riley Meredith",
-   "role": "PACE",
-   "country": "Australia",
+   "id": "ipl27-lot-002",
+   "name": "Daryl Mitchell",
+   "role": "BAT",
+   "country": "New Zealand",
    "overseas": true,
    "capped": true,
-   "rating": 74,
-   "style": "Pace bowler",
-   "basePrice": 150
-  },
-  {
-   "id": "ipl27-lot-083",
-   "name": "Shamar Joseph",
-   "role": "PACE",
-   "country": "West Indies",
-   "overseas": true,
-   "capped": true,
-   "rating": 74,
-   "style": "Pace bowler",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-084",
-   "name": "Shivam Mavi",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": true,
-   "rating": 69,
-   "style": "Pace bowler",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-086",
-   "name": "Spencer Johnson",
-   "role": "PACE",
-   "country": "Australia",
-   "overseas": true,
-   "capped": true,
-   "rating": 77,
-   "style": "Pace bowler",
+   "rating": 81,
+   "style": "Batter",
    "basePrice": 200
   },
   {
-   "id": "ipl27-lot-087",
-   "name": "Umran Malik",
-   "role": "PACE",
-   "country": "India",
-   "overseas": false,
+   "id": "ipl27-late-07",
+   "name": "Devon Conway",
+   "role": "WK",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": false,
+   "rating": 81,
+   "style": "Wicketkeeper",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-006",
+   "name": "Shimron Hetmyer",
+   "role": "BAT",
+   "country": "West Indies",
+   "overseas": true,
    "capped": true,
-   "rating": 71,
-   "style": "Pace bowler",
-   "basePrice": 75
+   "rating": 80,
+   "style": "Batter",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-late-09",
+   "name": "Rahmanullah Gurbaz",
+   "role": "WK",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": false,
+   "rating": 80,
+   "style": "Wicketkeeper",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-019",
+   "name": "Shai Hope",
+   "role": "WK",
+   "country": "West Indies",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "Wicketkeeper",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-008",
+   "name": "Ben Stokes",
+   "role": "AR",
+   "country": "England",
+   "overseas": true,
+   "capped": true,
+   "rating": 80,
+   "style": "All-rounder",
+   "basePrice": 200
   },
   {
    "id": "ipl27-lot-028",
@@ -3112,6 +2936,17 @@
    "basePrice": 150
   },
   {
+   "id": "ipl27-lot-021",
+   "name": "Anrich Nortje",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 79,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
    "id": "ipl27-lot-030",
    "name": "Maheesh Theekshana",
    "role": "SPIN",
@@ -3121,6 +2956,61 @@
    "rating": 79,
    "style": "Spin bowler",
    "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-015",
+   "name": "Wanindu Hasaranga",
+   "role": "AR",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "All-rounder",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-late-11",
+   "name": "Nahid Rana",
+   "role": "PACE",
+   "country": "Bangladesh",
+   "overseas": true,
+   "capped": false,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-137",
+   "name": "Fazalhaq Farooqi",
+   "role": "PACE",
+   "country": "Afghanistan",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-191",
+   "name": "Matthew Fisher",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-late-10",
+   "name": "Taskin Ahmed",
+   "role": "PACE",
+   "country": "Bangladesh",
+   "overseas": true,
+   "capped": false,
+   "rating": 78,
+   "style": "Pace bowler",
+   "basePrice": 75
   },
   {
    "id": "ipl27-lot-031",
@@ -3134,26 +3024,103 @@
    "basePrice": 200
   },
   {
-   "id": "ipl27-lot-032",
-   "name": "Himmat Singh",
-   "role": "BAT",
+   "id": "ipl27-lot-048",
+   "name": "Abishek Porel",
+   "role": "WK",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 66,
-   "style": "Batter",
-   "basePrice": 30
+   "rating": 77,
+   "style": "Wicketkeeper",
+   "basePrice": 40
   },
   {
-   "id": "ipl27-lot-033",
-   "name": "Mahipal Lomror",
-   "role": "BAT",
+   "id": "ipl27-lot-013",
+   "name": "Rachin Ravindra",
+   "role": "AR",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "All-rounder",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-022",
+   "name": "Avesh Khan",
+   "role": "PACE",
    "country": "India",
    "overseas": false,
-   "capped": false,
-   "rating": 72,
-   "style": "Batter",
-   "basePrice": 40
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-086",
+   "name": "Spencer Johnson",
+   "role": "PACE",
+   "country": "Australia",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-138",
+   "name": "Gerald Coetzee",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-141",
+   "name": "Will O'Rourke",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-139",
+   "name": "Ottneil Baartman",
+   "role": "PACE",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-188",
+   "name": "Dushmantha Chameera",
+   "role": "PACE",
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-219",
+   "name": "Reece Topley",
+   "role": "PACE",
+   "country": "England",
+   "overseas": true,
+   "capped": true,
+   "rating": 77,
+   "style": "Pace bowler",
+   "basePrice": 75
   },
   {
    "id": "ipl27-lot-034",
@@ -3167,6 +3134,61 @@
    "basePrice": 50
   },
   {
+   "id": "ipl27-late-14",
+   "name": "George Linde",
+   "role": "AR",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": false,
+   "rating": 76,
+   "style": "All-rounder",
+   "basePrice": 125
+  },
+  {
+   "id": "ipl27-lot-023",
+   "name": "Deepak Chahar",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-134",
+   "name": "Adam Milne",
+   "role": "PACE",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-lot-135",
+   "name": "Blessing Muzarabani",
+   "role": "PACE",
+   "country": "Zimbabwe",
+   "overseas": true,
+   "capped": true,
+   "rating": 76,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-late-08",
+   "name": "Tim Robinson",
+   "role": "BAT",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": false,
+   "rating": 75,
+   "style": "Batter",
+   "basePrice": 75
+  },
+  {
    "id": "ipl27-lot-037",
    "name": "Shahrukh Khan",
    "role": "BAT",
@@ -3175,94 +3197,6 @@
    "capped": false,
    "rating": 75,
    "style": "Batter",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-038",
-   "name": "Uday Saharan",
-   "role": "BAT",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 66,
-   "style": "Batter",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-039",
-   "name": "Yash Dhull",
-   "role": "BAT",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 68,
-   "style": "Batter",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-089",
-   "name": "Abhinav Manohar",
-   "role": "BAT",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 73,
-   "style": "Batter",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-091",
-   "name": "Atharva Taide",
-   "role": "BAT",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 70,
-   "style": "Batter",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-045",
-   "name": "Prashant Veer",
-   "role": "AR",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 68,
-   "style": "All-rounder",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-099",
-   "name": "Md Kounain Quraishi",
-   "role": "AR",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 66,
-   "style": "All-rounder",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-048",
-   "name": "Abishek Porel",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 77,
-   "style": "Wicketkeeper",
-   "basePrice": 40
-  },
-  {
-   "id": "ipl27-lot-054",
-   "name": "Tejasvi Dahiya",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 68,
-   "style": "Wicketkeeper",
    "basePrice": 30
   },
   {
@@ -3277,147 +3211,103 @@
    "basePrice": 50
   },
   {
-   "id": "ipl27-lot-105",
-   "name": "Aryan Juyal",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 69,
-   "style": "Wicketkeeper",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-107",
-   "name": "Harvik Desai",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 68,
-   "style": "Wicketkeeper",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-109",
-   "name": "Kunal Singh Rathore",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 66,
-   "style": "Wicketkeeper",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-110",
-   "name": "Robin Minz",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 68,
-   "style": "Wicketkeeper",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-059",
-   "name": "Naman Tiwari",
+   "id": "ipl27-lot-024",
+   "name": "Jaydev Unadkat",
    "role": "PACE",
    "country": "India",
    "overseas": false,
-   "capped": false,
-   "rating": 66,
+   "capped": true,
+   "rating": 75,
    "style": "Pace bowler",
-   "basePrice": 30
+   "basePrice": 100
   },
   {
-   "id": "ipl27-lot-062",
-   "name": "Raj Limbani",
+   "id": "ipl27-late-12",
+   "name": "Hasan Mahmud",
    "role": "PACE",
-   "country": "India",
-   "overseas": false,
+   "country": "Bangladesh",
+   "overseas": true,
    "capped": false,
-   "rating": 65,
+   "rating": 75,
    "style": "Pace bowler",
-   "basePrice": 30
+   "basePrice": 75
   },
   {
-   "id": "ipl27-lot-112",
-   "name": "Chetan Sakariya",
+   "id": "ipl27-lot-136",
+   "name": "Dilshan Madushanka",
    "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 71,
+   "country": "Sri Lanka",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
    "style": "Pace bowler",
-   "basePrice": 30
+   "basePrice": 75
   },
   {
-   "id": "ipl27-lot-114",
-   "name": "Ishant Sharma",
+   "id": "ipl27-lot-189",
+   "name": "Kwena Maphaka",
    "role": "PACE",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 71,
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 75,
    "style": "Pace bowler",
-   "basePrice": 50
+   "basePrice": 75
   },
   {
-   "id": "ipl27-lot-118",
-   "name": "Simarjeet Singh",
-   "role": "PACE",
+   "id": "ipl27-lot-001",
+   "name": "Bevon Jacobs",
+   "role": "BAT",
+   "country": "New Zealand",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 200
+  },
+  {
+   "id": "ipl27-late-01",
+   "name": "Mayank Agarwal",
+   "role": "BAT",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 68,
-   "style": "Pace bowler",
-   "basePrice": 30
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 75
   },
   {
-   "id": "ipl27-lot-068",
-   "name": "Kumar Kartikeya",
-   "role": "SPIN",
-   "country": "India",
-   "overseas": false,
+   "id": "ipl27-late-15",
+   "name": "Jordan Hermann",
+   "role": "BAT",
+   "country": "South Africa",
+   "overseas": true,
    "capped": false,
-   "rating": 70,
-   "style": "Spin bowler",
-   "basePrice": 30
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 75
   },
   {
-   "id": "ipl27-lot-069",
-   "name": "Mayank Markande",
-   "role": "SPIN",
+   "id": "ipl27-lot-004",
+   "name": "Karun Nair",
+   "role": "BAT",
    "country": "India",
    "overseas": false,
-   "capped": false,
-   "rating": 70,
-   "style": "Spin bowler",
-   "basePrice": 30
+   "capped": true,
+   "rating": 74,
+   "style": "Batter",
+   "basePrice": 75
   },
   {
-   "id": "ipl27-lot-071",
-   "name": "Shivam Shukla",
-   "role": "SPIN",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 66,
-   "style": "Spin bowler",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-126",
-   "name": "Vignesh Puthur",
-   "role": "SPIN",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 70,
-   "style": "Spin bowler",
-   "basePrice": 30
+   "id": "ipl27-lot-078",
+   "name": "Wiaan Mulder",
+   "role": "AR",
+   "country": "South Africa",
+   "overseas": true,
+   "capped": true,
+   "rating": 74,
+   "style": "All-rounder",
+   "basePrice": 200
   },
   {
    "id": "ipl27-lot-128",
@@ -3453,134 +3343,90 @@
    "basePrice": 75
   },
   {
-   "id": "ipl27-lot-134",
-   "name": "Adam Milne",
+   "id": "ipl27-lot-082",
+   "name": "Riley Meredith",
    "role": "PACE",
-   "country": "New Zealand",
+   "country": "Australia",
    "overseas": true,
    "capped": true,
-   "rating": 76,
+   "rating": 74,
    "style": "Pace bowler",
-   "basePrice": 200
+   "basePrice": 150
   },
   {
-   "id": "ipl27-lot-135",
-   "name": "Blessing Muzarabani",
+   "id": "ipl27-lot-220",
+   "name": "Richard Gleeson",
    "role": "PACE",
-   "country": "Zimbabwe",
+   "country": "England",
    "overseas": true,
    "capped": true,
-   "rating": 76,
+   "rating": 74,
    "style": "Pace bowler",
-   "basePrice": 75
+   "basePrice": 150
   },
   {
-   "id": "ipl27-lot-136",
-   "name": "Dilshan Madushanka",
-   "role": "PACE",
-   "country": "Sri Lanka",
-   "overseas": true,
-   "capped": true,
-   "rating": 75,
-   "style": "Pace bowler",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-137",
-   "name": "Fazalhaq Farooqi",
-   "role": "PACE",
-   "country": "Afghanistan",
-   "overseas": true,
-   "capped": true,
-   "rating": 78,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-138",
-   "name": "Gerald Coetzee",
-   "role": "PACE",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": true,
-   "rating": 77,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-139",
-   "name": "Ottneil Baartman",
-   "role": "PACE",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": true,
-   "rating": 77,
-   "style": "Pace bowler",
-   "basePrice": 100
-  },
-  {
-   "id": "ipl27-lot-140",
-   "name": "Umesh Yadav",
+   "id": "ipl27-lot-027",
+   "name": "Tushar Deshpande",
    "role": "PACE",
    "country": "India",
    "overseas": false,
    "capped": true,
-   "rating": 72,
+   "rating": 74,
    "style": "Pace bowler",
    "basePrice": 100
   },
   {
-   "id": "ipl27-lot-141",
-   "name": "Will O'Rourke",
+   "id": "ipl27-lot-083",
+   "name": "Shamar Joseph",
    "role": "PACE",
-   "country": "New Zealand",
+   "country": "West Indies",
    "overseas": true,
    "capped": true,
-   "rating": 77,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-188",
-   "name": "Dushmantha Chameera",
-   "role": "PACE",
-   "country": "Sri Lanka",
-   "overseas": true,
-   "capped": true,
-   "rating": 77,
-   "style": "Pace bowler",
-   "basePrice": 100
-  },
-  {
-   "id": "ipl27-lot-189",
-   "name": "Kwena Maphaka",
-   "role": "PACE",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": true,
-   "rating": 75,
+   "rating": 74,
    "style": "Pace bowler",
    "basePrice": 75
   },
   {
-   "id": "ipl27-lot-190",
-   "name": "Lizaad Williams",
-   "role": "PACE",
-   "country": "South Africa",
+   "id": "ipl27-late-17",
+   "name": "Josh Brown",
+   "role": "BAT",
+   "country": "Australia",
    "overseas": true,
+   "capped": false,
+   "rating": 73,
+   "style": "Batter",
+   "basePrice": 40
+  },
+  {
+   "id": "ipl27-lot-089",
+   "name": "Abhinav Manohar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 73,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-018",
+   "name": "Rahul Tripathi",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
    "capped": true,
    "rating": 73,
-   "style": "Pace bowler",
+   "style": "Wicketkeeper",
    "basePrice": 75
   },
   {
-   "id": "ipl27-lot-191",
-   "name": "Matthew Fisher",
+   "id": "ipl27-lot-020",
+   "name": "Akash Deep",
    "role": "PACE",
-   "country": "New Zealand",
-   "overseas": true,
+   "country": "India",
+   "overseas": false,
    "capped": true,
-   "rating": 78,
+   "rating": 73,
    "style": "Pace bowler",
    "basePrice": 100
   },
@@ -3596,26 +3442,213 @@
    "basePrice": 100
   },
   {
-   "id": "ipl27-lot-219",
-   "name": "Reece Topley",
+   "id": "ipl27-lot-190",
+   "name": "Lizaad Williams",
    "role": "PACE",
-   "country": "England",
+   "country": "South Africa",
    "overseas": true,
    "capped": true,
-   "rating": 77,
+   "rating": 73,
    "style": "Pace bowler",
    "basePrice": 75
   },
   {
-   "id": "ipl27-lot-220",
-   "name": "Richard Gleeson",
+   "id": "ipl27-late-05",
+   "name": "Navdeep Saini",
    "role": "PACE",
-   "country": "England",
-   "overseas": true,
-   "capped": true,
-   "rating": 74,
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 73,
    "style": "Pace bowler",
-   "basePrice": 150
+   "basePrice": 50
+  },
+  {
+   "id": "ipl27-lot-033",
+   "name": "Mahipal Lomror",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 72,
+   "style": "Batter",
+   "basePrice": 40
+  },
+  {
+   "id": "ipl27-lot-140",
+   "name": "Umesh Yadav",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 72,
+   "style": "Pace bowler",
+   "basePrice": 100
+  },
+  {
+   "id": "ipl27-lot-087",
+   "name": "Umran Malik",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 71,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-114",
+   "name": "Ishant Sharma",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 71,
+   "style": "Pace bowler",
+   "basePrice": 50
+  },
+  {
+   "id": "ipl27-lot-112",
+   "name": "Chetan Sakariya",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 71,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-091",
+   "name": "Atharva Taide",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-196",
+   "name": "Rohan Kunnummal",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-080",
+   "name": "Kuldeep Sen",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 70,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-068",
+   "name": "Kumar Kartikeya",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-069",
+   "name": "Mayank Markande",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-126",
+   "name": "Vignesh Puthur",
+   "role": "SPIN",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 70,
+   "style": "Spin bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-194",
+   "name": "Danish Malewar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-105",
+   "name": "Aryan Juyal",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-165",
+   "name": "Tushar Raheja",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-084",
+   "name": "Shivam Mavi",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 69,
+   "style": "Pace bowler",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-214",
+   "name": "Vidwath Kaverappa",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 69,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-039",
+   "name": "Yash Dhull",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Batter",
+   "basePrice": 30
   },
   {
    "id": "ipl27-lot-143",
@@ -3640,6 +3673,72 @@
    "basePrice": 30
   },
   {
+   "id": "ipl27-lot-054",
+   "name": "Tejasvi Dahiya",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-107",
+   "name": "Harvik Desai",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-110",
+   "name": "Robin Minz",
+   "role": "WK",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Wicketkeeper",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-045",
+   "name": "Prashant Veer",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-251",
+   "name": "Tanush Kotian",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "All-rounder",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-118",
+   "name": "Simarjeet Singh",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 68,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
    "id": "ipl27-lot-147",
    "name": "Manan Vohra",
    "role": "BAT",
@@ -3647,6 +3746,61 @@
    "overseas": false,
    "capped": false,
    "rating": 67,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-198",
+   "name": "Salman Nizar",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 67,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-009",
+   "name": "Deepak Hooda",
+   "role": "AR",
+   "country": "India",
+   "overseas": false,
+   "capped": true,
+   "rating": 67,
+   "style": "All-rounder",
+   "basePrice": 75
+  },
+  {
+   "id": "ipl27-lot-167",
+   "name": "KM Asif",
+   "role": "PACE",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 67,
+   "style": "Pace bowler",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-032",
+   "name": "Himmat Singh",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
+   "style": "Batter",
+   "basePrice": 30
+  },
+  {
+   "id": "ipl27-lot-038",
+   "name": "Uday Saharan",
+   "role": "BAT",
+   "country": "India",
+   "overseas": false,
+   "capped": false,
+   "rating": 66,
    "style": "Batter",
    "basePrice": 30
   },
@@ -3662,36 +3816,25 @@
    "basePrice": 30
   },
   {
-   "id": "ipl27-lot-194",
-   "name": "Danish Malewar",
-   "role": "BAT",
+   "id": "ipl27-lot-109",
+   "name": "Kunal Singh Rathore",
+   "role": "WK",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 69,
-   "style": "Batter",
+   "rating": 66,
+   "style": "Wicketkeeper",
    "basePrice": 30
   },
   {
-   "id": "ipl27-lot-196",
-   "name": "Rohan Kunnummal",
-   "role": "BAT",
+   "id": "ipl27-lot-099",
+   "name": "Md Kounain Quraishi",
+   "role": "AR",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 70,
-   "style": "Batter",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-198",
-   "name": "Salman Nizar",
-   "role": "BAT",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 67,
-   "style": "Batter",
+   "rating": 66,
+   "style": "All-rounder",
    "basePrice": 30
   },
   {
@@ -3713,17 +3856,6 @@
    "overseas": false,
    "capped": false,
    "rating": 66,
-   "style": "All-rounder",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-251",
-   "name": "Tanush Kotian",
-   "role": "AR",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 68,
    "style": "All-rounder",
    "basePrice": 30
   },
@@ -3750,377 +3882,167 @@
    "basePrice": 30
   },
   {
-   "id": "ipl27-lot-165",
-   "name": "Tushar Raheja",
-   "role": "WK",
-   "country": "India",
-   "overseas": false,
-   "capped": false,
-   "rating": 69,
-   "style": "Wicketkeeper",
-   "basePrice": 30
-  },
-  {
-   "id": "ipl27-lot-167",
-   "name": "KM Asif",
+   "id": "ipl27-lot-059",
+   "name": "Naman Tiwari",
    "role": "PACE",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 67,
+   "rating": 66,
    "style": "Pace bowler",
    "basePrice": 30
   },
   {
-   "id": "ipl27-lot-214",
-   "name": "Vidwath Kaverappa",
-   "role": "PACE",
+   "id": "ipl27-lot-071",
+   "name": "Shivam Shukla",
+   "role": "SPIN",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 69,
-   "style": "Pace bowler",
+   "rating": 66,
+   "style": "Spin bowler",
    "basePrice": 30
   },
   {
-   "id": "ipl27-late-05",
-   "name": "Navdeep Saini",
+   "id": "ipl27-lot-062",
+   "name": "Raj Limbani",
    "role": "PACE",
    "country": "India",
    "overseas": false,
    "capped": false,
-   "rating": 73,
+   "rating": 65,
    "style": "Pace bowler",
-   "basePrice": 50
-  },
-  {
-   "id": "ipl27-late-08",
-   "name": "Tim Robinson",
-   "role": "BAT",
-   "country": "New Zealand",
-   "overseas": true,
-   "capped": false,
-   "rating": 75,
-   "style": "Batter",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-late-10",
-   "name": "Taskin Ahmed",
-   "role": "PACE",
-   "country": "Bangladesh",
-   "overseas": true,
-   "capped": false,
-   "rating": 78,
-   "style": "Pace bowler",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-late-11",
-   "name": "Nahid Rana",
-   "role": "PACE",
-   "country": "Bangladesh",
-   "overseas": true,
-   "capped": false,
-   "rating": 78,
-   "style": "Pace bowler",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-late-12",
-   "name": "Hasan Mahmud",
-   "role": "PACE",
-   "country": "Bangladesh",
-   "overseas": true,
-   "capped": false,
-   "rating": 75,
-   "style": "Pace bowler",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-late-14",
-   "name": "George Linde",
-   "role": "AR",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": false,
-   "rating": 76,
-   "style": "All-rounder",
-   "basePrice": 125
-  },
-  {
-   "id": "ipl27-late-15",
-   "name": "Jordan Hermann",
-   "role": "BAT",
-   "country": "South Africa",
-   "overseas": true,
-   "capped": false,
-   "rating": 74,
-   "style": "Batter",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-late-17",
-   "name": "Josh Brown",
-   "role": "BAT",
-   "country": "Australia",
-   "overseas": true,
-   "capped": false,
-   "rating": 73,
-   "style": "Batter",
-   "basePrice": 40
-  },
-  {
-   "id": "ipl27-lot-001",
-   "name": "Bevon Jacobs",
-   "role": "BAT",
-   "country": "New Zealand",
-   "overseas": true,
-   "capped": true,
-   "rating": 74,
-   "style": "Batter",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-002",
-   "name": "Daryl Mitchell",
-   "role": "BAT",
-   "country": "New Zealand",
-   "overseas": true,
-   "capped": true,
-   "rating": 81,
-   "style": "Batter",
-   "basePrice": 200
-  },
-  {
-   "id": "ipl27-lot-005",
-   "name": "Pathum Nissanka",
-   "role": "BAT",
-   "country": "Sri Lanka",
-   "overseas": true,
-   "capped": true,
-   "rating": 82,
-   "style": "Batter",
-   "basePrice": 75
-  },
-  {
-   "id": "ipl27-lot-015",
-   "name": "Wanindu Hasaranga",
-   "role": "AR",
-   "country": "Sri Lanka",
-   "overseas": true,
-   "capped": true,
-   "rating": 78,
-   "style": "All-rounder",
-   "basePrice": 200
+   "basePrice": 30
   }
  ],
  "sets": [
   {
-   "id": "Q1",
-   "name": "Batters",
+   "id": "T1",
+   "name": "Marquee: rated 80 and over",
    "playerIds": [
-    "ipl27-lot-004",
-    "ipl27-lot-006",
-    "ipl27-late-01",
-    "ipl27-late-07"
-   ]
-  },
-  {
-   "id": "Q2",
-   "name": "All-rounders",
-   "playerIds": [
-    "ipl27-lot-008",
-    "ipl27-lot-009",
-    "ipl27-lot-013",
-    "ipl27-lot-078"
-   ]
-  },
-  {
-   "id": "Q3",
-   "name": "Wicketkeepers",
-   "playerIds": [
-    "ipl27-lot-018",
-    "ipl27-lot-019",
-    "ipl27-late-09"
-   ]
-  },
-  {
-   "id": "Q4",
-   "name": "Fast bowlers",
-   "playerIds": [
-    "ipl27-lot-020",
-    "ipl27-lot-021",
-    "ipl27-lot-022",
-    "ipl27-lot-023",
-    "ipl27-lot-024",
+    "ipl27-lot-005",
     "ipl27-lot-025",
     "ipl27-lot-026",
-    "ipl27-lot-027",
-    "ipl27-lot-080",
-    "ipl27-lot-082",
-    "ipl27-lot-083",
-    "ipl27-lot-084",
-    "ipl27-lot-086",
-    "ipl27-lot-087"
+    "ipl27-lot-002",
+    "ipl27-late-07",
+    "ipl27-lot-006",
+    "ipl27-late-09",
+    "ipl27-lot-019",
+    "ipl27-lot-008",
+    "ipl27-lot-028"
    ]
   },
   {
-   "id": "Q5",
-   "name": "Spinners",
+   "id": "T2",
+   "name": "Rated 77 to 79",
    "playerIds": [
-    "ipl27-lot-028",
+    "ipl27-lot-021",
     "ipl27-lot-030",
-    "ipl27-lot-031"
-   ]
-  },
-  {
-   "id": "Q6",
-   "name": "Uncapped batters",
-   "playerIds": [
-    "ipl27-lot-032",
-    "ipl27-lot-033",
-    "ipl27-lot-034",
-    "ipl27-lot-037",
-    "ipl27-lot-038",
-    "ipl27-lot-039",
-    "ipl27-lot-089",
-    "ipl27-lot-091"
-   ]
-  },
-  {
-   "id": "Q7",
-   "name": "Uncapped all-rounders",
-   "playerIds": [
-    "ipl27-lot-045",
-    "ipl27-lot-099"
-   ]
-  },
-  {
-   "id": "Q8",
-   "name": "Uncapped wicketkeepers",
-   "playerIds": [
+    "ipl27-lot-015",
+    "ipl27-late-11",
+    "ipl27-lot-137",
+    "ipl27-lot-191",
+    "ipl27-late-10",
+    "ipl27-lot-031",
     "ipl27-lot-048",
-    "ipl27-lot-054",
+    "ipl27-lot-013",
+    "ipl27-lot-022",
+    "ipl27-lot-086",
+    "ipl27-lot-138",
+    "ipl27-lot-141",
+    "ipl27-lot-139",
+    "ipl27-lot-188",
+    "ipl27-lot-219"
+   ]
+  },
+  {
+   "id": "T3",
+   "name": "Rated 74 to 76",
+   "playerIds": [
+    "ipl27-lot-034",
+    "ipl27-late-14",
+    "ipl27-lot-023",
+    "ipl27-lot-134",
+    "ipl27-lot-135",
+    "ipl27-late-08",
+    "ipl27-lot-037",
     "ipl27-lot-104",
-    "ipl27-lot-105",
-    "ipl27-lot-107",
-    "ipl27-lot-109",
-    "ipl27-lot-110"
+    "ipl27-lot-024",
+    "ipl27-late-12",
+    "ipl27-lot-136",
+    "ipl27-lot-189",
+    "ipl27-lot-001",
+    "ipl27-late-01",
+    "ipl27-late-15",
+    "ipl27-lot-004",
+    "ipl27-lot-078",
+    "ipl27-lot-128",
+    "ipl27-lot-131",
+    "ipl27-lot-133",
+    "ipl27-lot-082",
+    "ipl27-lot-220",
+    "ipl27-lot-027",
+    "ipl27-lot-083"
    ]
   },
   {
-   "id": "Q9",
-   "name": "Uncapped fast bowlers",
+   "id": "T4",
+   "name": "Rated 70 to 73",
    "playerIds": [
-    "ipl27-lot-059",
-    "ipl27-lot-062",
-    "ipl27-lot-112",
+    "ipl27-late-17",
+    "ipl27-lot-089",
+    "ipl27-lot-018",
+    "ipl27-lot-020",
+    "ipl27-lot-216",
+    "ipl27-lot-190",
+    "ipl27-late-05",
+    "ipl27-lot-033",
+    "ipl27-lot-140",
+    "ipl27-lot-087",
     "ipl27-lot-114",
-    "ipl27-lot-118"
-   ]
-  },
-  {
-   "id": "Q10",
-   "name": "Uncapped spinners",
-   "playerIds": [
+    "ipl27-lot-112",
+    "ipl27-lot-091",
+    "ipl27-lot-196",
+    "ipl27-lot-080",
     "ipl27-lot-068",
     "ipl27-lot-069",
-    "ipl27-lot-071",
     "ipl27-lot-126"
    ]
   },
   {
-   "id": "Q11",
-   "name": "All-rounders, later round",
+   "id": "T5",
+   "name": "Rated 65 to 69",
    "playerIds": [
-    "ipl27-lot-128",
-    "ipl27-lot-131",
-    "ipl27-lot-133"
-   ]
-  },
-  {
-   "id": "Q12",
-   "name": "Fast bowlers, later round",
-   "playerIds": [
-    "ipl27-lot-134",
-    "ipl27-lot-135",
-    "ipl27-lot-136",
-    "ipl27-lot-137",
-    "ipl27-lot-138",
-    "ipl27-lot-139",
-    "ipl27-lot-140",
-    "ipl27-lot-141",
-    "ipl27-lot-188",
-    "ipl27-lot-189",
-    "ipl27-lot-190",
-    "ipl27-lot-191",
-    "ipl27-lot-216",
-    "ipl27-lot-219",
-    "ipl27-lot-220"
-   ]
-  },
-  {
-   "id": "Q13",
-   "name": "Uncapped batters, later round",
-   "playerIds": [
+    "ipl27-lot-194",
+    "ipl27-lot-105",
+    "ipl27-lot-165",
+    "ipl27-lot-084",
+    "ipl27-lot-214",
+    "ipl27-lot-039",
     "ipl27-lot-143",
     "ipl27-lot-145",
+    "ipl27-lot-054",
+    "ipl27-lot-107",
+    "ipl27-lot-110",
+    "ipl27-lot-045",
+    "ipl27-lot-251",
+    "ipl27-lot-118",
     "ipl27-lot-147",
+    "ipl27-lot-198",
+    "ipl27-lot-009",
+    "ipl27-lot-167",
+    "ipl27-lot-032",
+    "ipl27-lot-038",
     "ipl27-lot-192",
-    "ipl27-lot-194",
-    "ipl27-lot-196",
-    "ipl27-lot-198"
-   ]
-  },
-  {
-   "id": "Q14",
-   "name": "Uncapped all-rounders, later round",
-   "playerIds": [
+    "ipl27-lot-109",
+    "ipl27-lot-099",
     "ipl27-lot-150",
     "ipl27-lot-250",
-    "ipl27-lot-251",
     "ipl27-lot-268",
-    "ipl27-lot-277"
-   ]
-  },
-  {
-   "id": "Q15",
-   "name": "Uncapped wicketkeepers, later round",
-   "playerIds": [
-    "ipl27-lot-165"
-   ]
-  },
-  {
-   "id": "Q16",
-   "name": "Uncapped fast bowlers, later round",
-   "playerIds": [
-    "ipl27-lot-167",
-    "ipl27-lot-214"
-   ]
-  },
-  {
-   "id": "Q17",
-   "name": "Late entries",
-   "playerIds": [
-    "ipl27-late-05",
-    "ipl27-late-08",
-    "ipl27-late-10",
-    "ipl27-late-11",
-    "ipl27-late-12",
-    "ipl27-late-14",
-    "ipl27-late-15",
-    "ipl27-late-17"
-   ]
-  },
-  {
-   "id": "Q18",
-   "name": "Accelerated round",
-   "playerIds": [
-    "ipl27-lot-001",
-    "ipl27-lot-002",
-    "ipl27-lot-005",
-    "ipl27-lot-015"
+    "ipl27-lot-277",
+    "ipl27-lot-059",
+    "ipl27-lot-071",
+    "ipl27-lot-062"
    ]
   }
  ]

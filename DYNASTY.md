@@ -14,7 +14,7 @@ Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a 
 
 | | Source |
 | --- | --- |
-| 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, set order, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
+| 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
 | Ratings, ages, bowling styles, potential, form | **Game only.** 321 known players have an estimate written for this game in `data/dynasty-estimates-2027.v1.json`. The other 156 get a role-based start from their base price plus a fixed per-player roll. None of these are official ratings. |
 | Every bid, squad, fixture, score, stat, retirement and transfer | **Simulated.** Alternate history, not a forecast. |
 | New players from 2028 on | **Real people.** 152 cricketers from the published December 2025 IPL auction list who are not in the 2027 file (`data/real-newcomers.v1.json`). Their names, countries, roles and ages are real. When they join and how good they become is simulated. No player is ever invented. |
@@ -125,7 +125,9 @@ The numbers are under `pacing` in `data/dynasty-rules.v1.json`. `npm run data:pa
 
 When no rival wants a player, the clock drops to a few seconds. If you bid, it returns to normal. Players you starred always get the full clock.
 
-After 2027, the sets still run in role order but mix strong and weaker players, so later sets are worth waiting for.
+Every auction, 2027 included, calls the best players first: tiers of 80 and over, 77 to 79, 74 to 76, 70 to 73, 65 to 69, 60 to 64 and under 60, highest rating first within each tier, with role only as a tiebreak. The real 2027 list's own set order is not used. `shared/order.ts` holds the tiers.
+
+Owners measure how far through an auction they are by sets called or by how much of the help they could get has gone, whichever is further. With the best players first, the second moves fast, so owners stop holding places once nothing better is coming. How bold the room is, how rich each owner is, and which stars each owner plans for are all worked out from the auction as it opened, so a reload part-way through changes nothing.
 
 You see the reasons after each sale, in the auction summary, and for retentions and releases on the next auction's entry screen.
 

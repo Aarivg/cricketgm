@@ -3,10 +3,10 @@
  * auction -> season -> playoffs -> recap -> offseason -> auction -> ...
  */
 import { RECALL_SET, type AuctionSetup } from '../engine.ts';
+import { callOrder } from '../order.ts';
 import { formatCr } from '../money.ts';
 import { roll } from '../rng.ts';
 import type { AuctionState, LotEntry, Role, TeamId } from '../types.ts';
-import { ROLES, ROLE_PLURAL } from '../types.ts';
 import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
 import { autoPick, isAvailable, lineupProblems, overall } from './lineup.ts';
 import { impacts, simulateMatch } from './match.ts';
@@ -30,7 +30,8 @@ export function createLeague(o: { id: string; name: string; seed: string; userTe
   const rules = rulesSchema.parse(o.rules ?? DEFAULT_RULES);
   if (!TEAM_IDS.includes(o.userTeam)) throw new RuleError('Unknown franchise');
   const players = Object.fromEntries(openingPlayers().map((p) => [p.id, p]));
-  const { order, setNames } = openingOrder();
+  // The real 2027 list, called best first like every later auction.
+  const { order, setNames } = callOrder(openingOrder().order.map((o) => ({ ...o, role: players[o.playerId]!.role, rating: overall(players[o.playerId]!) })));
   const l: League = {
     app: 'paddle-up-dynasty', schema: SCHEMA, id: o.id, name: o.name, revision: 1, seed: o.seed, dataId: SOURCE_ID, rules,
     userTeam: o.userTeam, season: 2027, phase: 'auction', players,
@@ -541,25 +542,6 @@ const basePriceFor = (ovr: number) => (ovr >= 84 ? 200 : ovr >= 80 ? 150 : ovr >
 function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, string> } {
   const pool = active(l).filter((p) => !p.contract);
   for (const p of pool) l.players[p.id] = { ...p, basePrice: p.joined === l.season ? 30 : basePriceFor(overall(p)), availableAfter: null };
-  const free = pool.map((p) => l.players[p.id]!).sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1));
-  const order: LotEntry[] = [], setNames: Record<string, string> = {};
-  const add = (id: string, name: string, list: DPlayer[]) => {
-    if (!list.length) return;
-    setNames[id] = name;
-    const by = new Map(list.map((p) => [p.id, p]));
-    for (const pid of seededOrder([...by.keys()], `${l.seed}|${l.season}|set|${id}`)) { const p = by.get(pid)!; order.push({ playerId: p.id, setId: id, basePrice: p.basePrice, overseas: p.overseas }); }
-  };
-  const fresh = free.filter((p) => p.joined === l.season), known = free.filter((p) => p.joined !== l.season);
-  const size = 8, marquee = known.filter((p) => overall(p) >= 80).slice(0, 2 * size);
-  for (let i = 0; i * size < marquee.length; i++) add(`M${i + 1}`, `Marquee ${i + 1}`, marquee.slice(i * size, (i + 1) * size));
-  const rest = known.slice(0).filter((p) => !marquee.includes(p));
-  const mixed = (list: DPlayer[]) => list.map((p, i) => ({ p, at: i / Math.max(1, list.length) + 0.75 * roll(`${l.seed}|${l.season}|order|${p.id}`) })).sort((a, b) => a.at - b.at || (a.p.id < b.p.id ? -1 : 1)).map((x) => x.p);
-  const lists = new Map(ROLES.map((role) => [role, mixed(rest.filter((p) => p.role === role))]));
-  for (let tier = 0; ROLES.some((role) => lists.get(role)!.length > tier * size); tier++) {
-    for (const role of ROLES) add(`${role}${tier + 1}`, `${ROLE_PLURAL[role]} ${tier + 1}`, lists.get(role)!.slice(tier * size, (tier + 1) * size));
-    if (tier === 1) for (const role of ROLES) add(`P-${role}`, `First auction: ${ROLE_PLURAL[role].toLowerCase()}`, fresh.filter((p) => p.role === role));
-  }
-  if (fresh.length && !setNames[`P-${fresh[0]!.role}`]) add('P', 'First auction', fresh);
-  return { order, setNames };
+  return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
 }
 export const setWatch = (l: League, watch: string[]): League => next(l, { watch });

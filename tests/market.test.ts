@@ -51,7 +51,7 @@ describe('prices and demand in the real 2027 auction', () => {
   it('varies prices between auctions while the same stars stay expensive', () => {
     const hetmyer = runs.map(({ l, s }) => prices(s).get(Object.values(l.players).find((p) => p.name === 'Shimron Hetmyer')!.id)!);
     expect(new Set(hetmyer).size).toBeGreaterThan(2);
-    expect(Math.min(...hetmyer)).toBeGreaterThan(1200);
+    expect(Math.min(...hetmyer)).toBeGreaterThanOrEqual(1000);
   });
   it('when your team buys nobody, only runs out of players to sell where the overseas places run out', () => {
     for (const me of ['GT', 'MI', 'RCB', 'DC']) {
@@ -77,7 +77,7 @@ describe('star prices from one auction to the next', () => {
       // Half the time within a quarter of his usual price, nearly always within half of it.
       if (at(a, 0.25) < 0.75 * m || at(a, 0.75) > 1.25 * m || at(a, 0.1) < 0.5 * m) loose.push(name);
     }
-    expect(loose.length).toBeLessThanOrEqual(1); // the last star of the list can still fall to a lone bidder now and then
+    expect(loose).toEqual([]); // with the best called first, no star is left to a lone bidder at the end
   });
   it('anchor every star to his rating, wherever he comes in the list', () => {
     const all = [...byStar.values()].map(median), m = median(all);
@@ -217,6 +217,9 @@ describe('expansion', () => {
     }
     const open = finishDraft(d);
     expect(open.phase).toBe('auction');
+    // Later auctions call the best first too.
+    const called = open.auction!.setup.order.map((o) => overall(open.players[o.playerId]!));
+    expect(called).toEqual([...called].sort((a, b) => b - a));
     const pool = new Set(open.auction!.setup.order.map((o) => o.playerId));
     expect(got.some((p) => pool.has(p.playerId!))).toBe(false);
     expect(open.auction!.setup.teams).toHaveLength(12);
