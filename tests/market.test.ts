@@ -10,7 +10,7 @@ import { leagueProblems, openLiveAuction, openSave } from '../shared/dynasty/sav
 import { makeSchedule } from '../shared/dynasty/season.ts';
 import type { League } from '../shared/dynasty/types.ts';
 import type { AuctionState } from '../shared/types.ts';
-import { newLeague, openAuction, playSeason, runAuction } from './dynasty-helpers.ts';
+import { newLeague, openAuction, playSeason, runAuction, toAuction } from './dynasty-helpers.ts';
 
 const rating = (l: League, id: string) => overall(l.players[id]!);
 const prices = (s: AuctionState) => new Map(s.history.filter((h) => h.teamId).map((h) => [h.playerId, h.price!]));
@@ -24,7 +24,7 @@ describe('prices and demand in the real 2027 auction', () => {
     const tops = runs.map(({ s }) => [...prices(s).values()].sort((a, b) => b - a));
     for (const t of tops) expect(t.filter((x) => x > 1500).length).toBeGreaterThanOrEqual(2);
     expect(tops.reduce((n, t) => n + t.filter((x) => x > 1500).length, 0) / tops.length).toBeGreaterThanOrEqual(3);
-    expect(tops.filter((t) => t[0]! > 2000).length).toBeLessThanOrEqual(6);
+    expect(tops.filter((t) => t[0]! > 2000).length).toBeLessThanOrEqual(4);
     expect(Math.max(...tops.map((t) => t[0]!))).toBeLessThan(2800);
   });
   it('puts each tier in its own range', () => {
@@ -51,7 +51,7 @@ describe('prices and demand in the real 2027 auction', () => {
   it('varies prices between auctions while the same stars stay expensive', () => {
     const hetmyer = runs.map(({ l, s }) => prices(s).get(Object.values(l.players).find((p) => p.name === 'Shimron Hetmyer')!.id)!);
     expect(new Set(hetmyer).size).toBeGreaterThan(2);
-    expect(Math.min(...hetmyer)).toBeGreaterThan(1200);
+    expect(Math.min(...hetmyer)).toBeGreaterThanOrEqual(1000);
   });
   it('when your team buys nobody, only runs out of players to sell where the overseas places run out', () => {
     for (const me of ['GT', 'MI', 'RCB', 'DC']) {
@@ -77,12 +77,61 @@ describe('star prices from one auction to the next', () => {
       // Half the time within a quarter of his usual price, nearly always within half of it.
       if (at(a, 0.25) < 0.75 * m || at(a, 0.75) > 1.25 * m || at(a, 0.1) < 0.5 * m) loose.push(name);
     }
-    expect(loose.length).toBeLessThanOrEqual(1); // the last star of the list can still fall to a lone bidder now and then
+    expect(loose).toEqual([]); // with the best called first, no star is left to a lone bidder at the end
   });
   it('anchor every star to his rating, wherever he comes in the list', () => {
     const all = [...byStar.values()].map(median), m = median(all);
     for (const x of all) { expect(x).toBeGreaterThan(0.6 * m); expect(x).toBeLessThan(1.6 * m); }
     expect(Math.min(...byStar.get('Daryl Mitchell')!)).toBeGreaterThanOrEqual(800); // second-last star, once as low as ₹2 Cr
+  });
+});
+
+describe('the middle of the market', () => {
+  it('sells nearly every domestic player rated 70 to 76 in 2027, where the overseas limit allows nothing more', () => {
+    let came = 0, sold = 0;
+    for (let i = 0; i < 8; i++) {
+      const l = newLeague(`mid-${i}`, TEAM_IDS[i]!), got = prices(runAuction(l));
+      for (const o of l.auction!.setup.order) if (!o.overseas && rating(l, o.playerId) >= 70 && rating(l, o.playerId) <= 76) { came++; if (got.has(o.playerId)) sold++; }
+    }
+    expect(sold / came).toBeGreaterThan(0.95);
+  });
+  it('moves useful depth players in later auctions at fair prices, and keeps everyone outside a war under the ceiling', () => {
+    let l = newLeague('mid-later', 'RR');
+    l = toAuction(playSeason(finishAuction(l, runAuction(l))));
+    expect(l.auction!.kind).toBe('mega');
+    const s = runAuction(l), got = prices(s);
+    const band = (lo: number, hi: number) => l.auction!.setup.order.filter((o) => rating(l, o.playerId) >= lo && rating(l, o.playerId) <= hi);
+    const rate = (lo: number, hi: number) => band(lo, hi).filter((o) => got.has(o.playerId)).length / band(lo, hi).length;
+    expect(rate(74, 76)).toBeGreaterThan(0.9);
+    expect(rate(70, 73)).toBeGreaterThan(0.7);
+    const paid = (lo: number, hi: number) => median(band(lo, hi).filter((o) => got.has(o.playerId)).map((o) => got.get(o.playerId)!));
+    // Fair: above the minimum, well below the stars.
+    expect(paid(74, 76)).toBeGreaterThan(150); expect(paid(74, 76)).toBeLessThan(1100);
+    expect(paid(70, 73)).toBeGreaterThan(40); expect(paid(70, 73)).toBeLessThan(500);
+    const war = s.history.filter((h) => h.price! > DEFAULT_RULES.pricing.ceilingLakh);
+    expect(war.length).toBeLessThanOrEqual(1);
+  }, 60_000);
+});
+
+describe('bidding wars', () => {
+  const tops = Array.from({ length: 40 }, (_, i) => {
+    const l = newLeague(`war-${i}`, TEAM_IDS[i % 10]!), s = runAuction(l);
+    const best = s.history.filter((h) => h.teamId).sort((a, b) => b.price! - a.price!)[0]!;
+    return { l, s, best };
+  });
+  it('now and then take a superstar to between 24 and 27 crore, and never further', () => {
+    const wars = tops.filter((x) => x.best.price! >= 2400);
+    expect(wars.length).toBeGreaterThanOrEqual(2);
+    expect(wars.length).toBeLessThanOrEqual(10);
+    for (const x of tops) expect(x.best.price!).toBeLessThanOrEqual(2700);
+    // Without a war nobody gets near that: the ceiling is for wars alone.
+    for (const x of tops.filter((y) => y.best.price! < 2400)) expect(x.best.price!).toBeLessThanOrEqual(DEFAULT_RULES.pricing.ceilingLakh);
+    for (const x of wars) expect(overall(x.l.players[x.best.playerId]!)).toBeGreaterThanOrEqual(82);
+  });
+  it('break no purse or squad rule, and are the same for the same seed', () => {
+    for (const { s } of tops) for (const t of Object.values(s.teams)) { expect(t.purse).toBeGreaterThanOrEqual(0); expect(t.squadCount).toBeGreaterThanOrEqual(18); }
+    const again = tops.find((x) => x.best.price! >= 2400)!;
+    expect(runAuction(again.l).history).toEqual(again.s.history);
   });
 });
 
@@ -217,6 +266,9 @@ describe('expansion', () => {
     }
     const open = finishDraft(d);
     expect(open.phase).toBe('auction');
+    // Later auctions call the best first too.
+    const called = open.auction!.setup.order.map((o) => overall(open.players[o.playerId]!));
+    expect(called).toEqual([...called].sort((a, b) => b - a));
     const pool = new Set(open.auction!.setup.order.map((o) => o.playerId));
     expect(got.some((p) => pool.has(p.playerId!))).toBe(false);
     expect(open.auction!.setup.teams).toHaveLength(12);

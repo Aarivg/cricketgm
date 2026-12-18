@@ -14,7 +14,7 @@ Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a 
 
 | | Source |
 | --- | --- |
-| 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, set order, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
+| 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
 | Ratings, ages, bowling styles, potential, form | **Game only.** 321 known players have an estimate written for this game in `data/dynasty-estimates-2027.v1.json`. The other 156 get a role-based start from their base price plus a fixed per-player roll. None of these are official ratings. |
 | Every bid, squad, fixture, score, stat, retirement and transfer | **Simulated.** Alternate history, not a forecast. |
 | New players from 2028 on | **Real people.** 152 cricketers from the published December 2025 IPL auction list who are not in the 2027 file (`data/real-newcomers.v1.json`). Their names, countries, roles and ages are real. When they join and how good they become is simulated. No player is ever invented. |
@@ -101,13 +101,16 @@ Each team has a lasting style: win now, youth rebuild, value hunting or star cha
 - **One price curve.** Each auction has a single curve from rating to price. It is nearly flat for squad players, climbs fast, then levels off for the very best. It is set at the start so that buying the best available players would use up the room's money, so the same stars are dear every time.
 - **Each owner's number.** The going rate is then adjusted for role gap, whether the player would start, age and form (a little), purse per open place, and overseas places left.
 - **Scarcity.** The last good player in a role carries a premium of up to 30%. A player with several equals still to come goes for slightly less.
-- **Temperament.** A seeded roll makes each team up to 8% bolder or meaner in each auction, and each owner's view of a player differs by up to 7%. Now and then a star sparks a bidding war. Above ₹19 Cr enthusiasm turns into money more slowly, so prices past ₹20 Cr stay rare.
+- **Temperament.** A seeded roll makes each team up to 8% bolder or meaner in each auction, and each owner's view of a player differs by up to 7%. Above ₹19 Cr enthusiasm turns into money more slowly.
+- **Ceiling.** Nobody pays more than ₹21.5 Cr for one player, except in a bidding war.
+- **Bidding wars.** In about one auction in six, two owners who can afford it fall for the best-rated player in the pool (rated 80 or more) and he goes for ₹24 to 27 Cr. Purse and squad rules still apply.
+- **Depth.** A player in a role a team has covered is still worth a place if he beats its weakest bench player in that role by 5 points. Owners only hold places back for better fits still to come: a player among an owner's best remaining fits for the places it has is bought now.
 - **Same price early or late.** How bold the room is, and how rich each owner is compared with the rest, are set when the auction opens and held, so a star costs much the same whether he is the first lot or the last.
 - **Planning for stars.** Four owners plan for each star still to come: they keep back most of his price, and the overseas place, and may spend up to 90% of their purse when he comes up. They only keep money for stars they could still fit after the current buy. While bidding on one star, they keep 60% of what they set aside for the next.
 - **No cheap stars.** Any owner with a place, the money and a use for a star bids up to 70% of his going rate, even if he was not its first choice. The exception is when only one team has an overseas place and the money left.
 - **Overseas places.** In 2027 there are 28 left in the league and 25 overseas players rated 77 or more. Owners count both, and do not spend a scarce place on a lesser player.
 - **Nobody good goes unsold by mistake.** If no rival would open the bidding on a player rated 77 or more, the three owners he would help most look again and offer a bargain price.
-- **Accelerated round.** Unsold players rated 70 or more come back at the end, best first: at most 40, and never more than there are places, or overseas players than overseas places, left. Any team with a use for one (a role short of its ideal size, someone he would replace, or fewer than 23 players), a place and the money bids for players rated 72 or more, up to half as much again as base price. In 2027 every good player who still goes unsold is overseas: the real squads leave only 28 overseas places in the whole league.
+- **Accelerated round.** Unsold players rated 70 or more come back at the end, best first: at most 40, and never more than there are places, or overseas players than overseas places, left. Any team with a use for one (a role short of its ideal size, someone he would replace, or fewer than 23 players), a place and the money bids for players rated 70 or more, up to half as much again as base price. In 2027 every good player who still goes unsold is overseas: the real squads leave only 28 overseas places in the whole league.
 
 The numbers are under `pricing` in `data/dynasty-rules.v1.json`. `npm run data:prices 40` shows their effect. All of it is worked out again after every sale, and bids go through the same checks as yours, so owners cannot break money or squad rules.
 
@@ -125,7 +128,9 @@ The numbers are under `pacing` in `data/dynasty-rules.v1.json`. `npm run data:pa
 
 When no rival wants a player, the clock drops to a few seconds. If you bid, it returns to normal. Players you starred always get the full clock.
 
-After 2027, the sets still run in role order but mix strong and weaker players, so later sets are worth waiting for.
+Every auction, 2027 included, calls the best players first: tiers of 80 and over, 77 to 79, 74 to 76, 70 to 73, 65 to 69, 60 to 64 and under 60, highest rating first within each tier, with role only as a tiebreak. The real 2027 list's own set order is not used. `shared/order.ts` holds the tiers.
+
+Owners measure how far through an auction they are by sets called or by how much of the help they could get has gone, whichever is further. With the best players first, the second moves fast, so owners stop holding places once nothing better is coming. How bold the room is, how rich each owner is, and which stars each owner plans for are all worked out from the auction as it opened, so a reload part-way through changes nothing.
 
 You see the reasons after each sale, in the auction summary, and for retentions and releases on the next auction's entry screen.
 

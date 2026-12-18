@@ -40,10 +40,11 @@ describe('2027 opening state', () => {
     expect(again.filter((p) => p.ratingBasis === 'role-based').length).toBeGreaterThan(100);
     for (const t of SOURCE.teams) for (const p of t.retainedPlayers) expect(l.players[p.id]).toMatchObject({ name: p.name, sourcedRole: p.role, overseas: p.overseas });
   });
-  it('calls accelerated-only and unplaced late players last', () => {
-    const sets = l.auction!.setup.order.map((o) => o.setId);
-    expect(sets.slice(-4)).toEqual(['ACC', 'ACC', 'ACC', 'ACC']);
-    expect(sets.indexOf('LATE')).toBeGreaterThan(sets.indexOf('UAL9'));
+  it('calls the best players first, in rating tiers', () => {
+    const r = l.auction!.setup.order.map((o) => overall(l.players[o.playerId]!));
+    expect(r).toEqual([...r].sort((a, b) => b - a));
+    expect(l.auction!.setNames[l.auction!.setup.order[0]!.setId]).toBe('Marquee: rated 80 and over');
+    expect(Object.keys(l.auction!.setNames).some((id) => id === 'ACC' || id === 'LATE')).toBe(false);
   });
   it('holds back money for the minimum squad when bidding', () => {
     const s = openAuction(l);

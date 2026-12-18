@@ -60,7 +60,7 @@ e2e/       real-browser run
 - Bids go up one step at a time: ₹10 lakh below ₹1 Cr, ₹20 lakh below ₹2 Cr, ₹25 lakh below ₹5 Cr, then ₹50 lakh.
 - A valid bid near the end pushes the close back so nobody can snipe. It never shortens the clock.
 - **Sit out** skips the current player. When nobody human is still in, the lot plays out quickly. You can bid again while it is open.
-- Players are called in set order. The auction ends after the last lot, or when every squad is full.
+- The best players are called first, in rating tiers (80 and over, 77 to 79, 74 to 76, 70 to 73, 65 to 69, 60 to 64, under 60), highest rating first within each tier. Role only breaks ties. Tiers with more than 30 players are called in parts. The auction ends after the last lot, or when every squad is full.
 
 All of this is in `data/rules.v1.json`: increments, clock speeds, extension window, limits, reconnect grace and score weights. The increments and clock speeds were chosen for pace of play and are not official regulations.
 

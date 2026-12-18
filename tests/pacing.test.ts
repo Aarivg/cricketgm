@@ -14,21 +14,22 @@ import { newLeague, openAuction, playSeason, runAuction, toAuction } from './dyn
 
 const ME = 'CSK', AI = TEAM_IDS.filter((t) => t !== ME);
 interface Sale { index: number; teamId: string; rating: number; plan: Plan; mustFill: boolean; recall: boolean }
-interface Run { end: AuctionState; bids: { index: number; teamId: string }[]; sales: Sale[]; atThird: AuctionState[] }
+interface Run { end: AuctionState; bids: { index: number; teamId: string; tier: string }[]; sales: Sale[]; atTier: Map<string, AuctionState> }
 
 /** Plays the AI teams through a whole auction with the user sitting out, checking limits after every bid. */
 function play(l: League): Run {
   const v = ownerValuation(l);
   let s = openAuction(l), now = 0;
-  const out: Run = { end: s, bids: [], sales: [], atThird: [] };
+  const out: Run = { end: s, bids: [], sales: [], atTier: new Map() };
+  const tierOf = (setId: string) => setId.split('.')[0]!;
   while (s.phase !== 'complete') {
     const lot = s.lot!;
-    if (lot.status === 'open' && !lot.bids.length && lot.index === Math.floor((s.order.length * (out.atThird.length + 1)) / 3)) out.atThird.push(s);
+    if (lot.status === 'open' && !lot.bids.length && !out.atTier.has(tierOf(lot.setId))) out.atTier.set(tierOf(lot.setId), s);
     const m = lot.status === 'open' ? chooseAiMove(s, AI, (a, t) => v(a, t).limit) : null;
     if (m) {
       const r = placeBid({ ...s, processed: {} }, m, now);
       expect(r.outcome.ok).toBe(true);
-      out.bids.push({ index: lot.index, teamId: m.teamId });
+      out.bids.push({ index: lot.index, teamId: m.teamId, tier: tierOf(lot.setId) });
       s = r.state;
       continue;
     }
@@ -51,30 +52,31 @@ describe('AI pacing on the real 2027 pool', () => {
   const seeds = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'];
   const runs = seeds.map((seed) => { const l = newLeague(seed, ME); return { l, r: play(l) }; });
 
-  it('keeps several teams bidding in every third, with money and places left for the last', () => {
+  // Tiers: T1 rated 80+, T2 77 to 79, T3 74 to 76, T4 70 to 73, then weaker players, then the accelerated round.
+  it('keeps several teams bidding in every useful tier, with places and money left after the stars', () => {
     for (const { r } of runs) {
-      const n = r.end.order.length;
-      for (const [lo, hi, min] of [[0, n / 3, 7], [n / 3, (2 * n) / 3, 4], [(2 * n) / 3, n, 4]] as const) {
-        expect(new Set(r.bids.filter((b) => b.index >= lo && b.index < hi).map((b) => b.teamId)).size).toBeGreaterThanOrEqual(min);
-      }
-      const late = r.atThird[1]!;
-      expect(AI.filter((t) => late.teams[t]!.squadCount < 25 && late.teams[t]!.purse >= 200).length).toBeGreaterThanOrEqual(7);
-      const lateSales = r.sales.filter((x) => x.index >= (2 * n) / 3);
-      expect(lateSales.length).toBeGreaterThanOrEqual(6);
-      expect(lateSales.reduce((t, x) => t + x.rating, 0) / lateSales.length).toBeGreaterThan(69);
+      const teams = (tier: string) => new Set(r.bids.filter((b) => b.tier === tier).map((b) => b.teamId)).size;
+      expect(teams('T1')).toBeGreaterThanOrEqual(7);
+      expect(teams('T2')).toBeGreaterThanOrEqual(7);
+      expect(new Set(r.bids.filter((b) => b.tier === 'T3' || b.tier === 'T4').map((b) => b.teamId)).size).toBeGreaterThanOrEqual(4);
+      expect(teams(RECALL_SET)).toBeGreaterThanOrEqual(3);
+      const after = r.atTier.get('T3')!;
+      expect(AI.filter((t) => 25 - after.teams[t]!.squadCount >= 2 && after.teams[t]!.purse >= 200).length).toBeGreaterThanOrEqual(5);
+      const late = r.sales.filter((x) => x.recall);
+      expect(late.length).toBeGreaterThanOrEqual(3);
+      expect(late.reduce((t, x) => t + x.rating, 0) / late.length).toBeGreaterThanOrEqual(70);
     }
   });
-  it('holds about two places and part of the purse for teams that start with four or more open', () => {
+  it('holds about two places, and a share of the purse through the marquee tier, for teams that start with four or more open', () => {
     let held = 0, all = 0, money = 0;
     for (const { l, r } of runs) for (const t of AI) {
       if (25 - squadOf(l, t).length < 4) continue;
-      const s = r.atThird[0]!.teams[t]!;
       all++;
-      if (25 - s.squadCount >= 2) held++;
-      money += s.purse / l.teams[t]!.purse;
+      if (25 - r.atTier.get('T3')!.teams[t]!.squadCount >= 2) held++;
+      money += r.atTier.get('T2')!.teams[t]!.purse / l.teams[t]!.purse;
     }
     expect(held / all).toBeGreaterThan(0.85);
-    expect(money / all).toBeGreaterThan(0.33);
+    expect(money / all).toBeGreaterThan(0.35);
   });
   it('buys only shortlisted fits, last options, accelerated-round bargains, or players needed for a legal squad', () => {
     for (const { r } of runs) for (const x of r.sales) {
