@@ -11,7 +11,11 @@ import type { BatLine, BowlLine, DPlayer, ImpactSwap, Innings, MatchResult } fro
 
 /** A side: the eleven in batting order, and up to five Impact Player substitutes. */
 export interface Side { teamId: TeamId; xi: DPlayer[]; subs?: DPlayer[] }
-export interface MatchInput { seed: string; home: Side; away: Side; venue: TeamId; neutral: boolean; rules: DynastyRules }
+export interface MatchInput {
+  seed: string; home: Side; away: Side; venue: TeamId; neutral: boolean; rules: DynastyRules;
+  /** Extra skill per player id for this match, such as a season-long lift. */
+  boost?: Record<string, number>;
+}
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -91,8 +95,9 @@ function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRules): { s
 
 function playInnings(o: {
   rnd: () => number; bat: Side; bowl: Side; batEdge: number; bowlEdge: number; cond: Conditions; target: number | null; r: DynastyRules;
+  boost: Record<string, number>;
 }): Innings {
-  const { rnd, r, cond, target } = o;
+  const { rnd, r, cond, target, boost } = o;
   const overs = r.season.maxOvers;
   const plan = bowlingPlan(o.bowl.xi, r, cond.spin);
   const bat: BatLine[] = o.bat.xi.map((p) => ({ id: p.id, r: 0, b: 0, f: 0, s: 0, how: null, by: null }));
@@ -107,14 +112,14 @@ function playInnings(o: {
     bowl.set(b.id, line);
     const pi = r.match.phases.findIndex((x) => over >= x.fromOver && over <= x.toOver);
     const odds = r.match.phases[pi]!, ph = phases[pi]!;
-    const bowlSkill = b.bowl + b.form * r.match.formWeight + o.bowlEdge + (b.bowlStyle === 'spin' ? cond.spin : cond.pace);
+    const bowlSkill = b.bowl + (boost[b.id] ?? 0) + b.form * r.match.formWeight + o.bowlEdge + (b.bowlStyle === 'spin' ? cond.spin : cond.pace);
 
     for (let legal = 0; legal < 6 && !done();) {
       if (rnd() < odds.wide) { runs++; extras++; line.r++; ph.runs++; continue; }
       const me = bat[striker]!, p = o.bat.xi[striker]!;
       // Batters take a few balls to settle, and tailenders' raw skill shows.
       const settle = Math.min(4, me.b * 0.22) - 2;
-      const skill = p.bat + p.form * r.match.formWeight + o.batEdge + settle;
+      const skill = p.bat + (boost[p.id] ?? 0) + p.form * r.match.formWeight + o.batEdge + settle;
       const edge = clamp((skill - bowlSkill) / 10, -4.5, 3);
 
       const left = overs * 6 - balls, inHand = 10 - wkts;
@@ -194,7 +199,7 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const [first, second] = homeBatsFirst ? [m.home, m.away] : [m.away, m.home];
   const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill : 0);
 
-  const a = playInnings({ rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r });
+  const a = playInnings({ rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r, boost: m.boost ?? {} });
   // Innings break: each side may use its Impact Player.
   const impact: ImpactSwap[] = [];
   const x1 = impactSwap(first, 'bowler', r), x2 = impactSwap(second, 'batter', r);
@@ -202,7 +207,7 @@ export function simulateMatch(m: MatchInput): MatchResult {
   if (x2) impact.push(x2.swap);
   const first2 = x1?.side ?? first, second2 = x2?.side ?? second;
   const edge2 = (s: Side) => (s.teamId === m.home.teamId ? edge(m.home) : 0);
-  const b = playInnings({ rnd, bat: second2, bowl: first2, batEdge: edge2(second2), bowlEdge: edge2(first2), cond, target: a.runs + 1, r });
+  const b = playInnings({ rnd, bat: second2, bowl: first2, batEdge: edge2(second2), bowlEdge: edge2(first2), cond, target: a.runs + 1, r, boost: m.boost ?? {} });
 
   let winner: TeamId, margin: string, so: MatchResult['superOver'] = null;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;

@@ -25,15 +25,21 @@ export interface DPlayer {
   age: number; bat: number; bowl: number; bowlStyle: 'pace' | 'spin' | null; potential: number; form: number;
   basePrice: number; availableAfter: string | null;
   contract: Contract | null; retired: number | null; unsigned: number;
-  /** Out injured until after this date. Cleared at the end of the season. */
+  /** Out injured for his team's next few matches. Every injury heals over the offseason. */
   injury: Injury | null;
+  /** The overall rating each season was played at. */
   ratings: [season: number, overall: number][];
+  /** How the rating moved after each season, with the reason. */
+  progress: Progress[];
   seasons: SeasonStats[];
 }
 
-export interface Injury { what: string; kind: 'short' | 'long'; matches: number; since: string; until: string }
+/** Out injured: `left` is how many more of his team's matches he misses. */
+export interface Injury { what: string; kind: 'short' | 'long'; matches: number; left: number; since: string }
 /** One Impact Player swap: who came on, who went off, and before which innings. */
 export interface ImpactSwap { teamId: TeamId; in: string; out: string; innings: 1 | 2 }
+/** One season's rating change and why. */
+export interface Progress { season: number; from: number; to: number; why: string }
 export interface BatLine { id: string; r: number; b: number; f: number; s: number; how: string | null; by: string | null }
 export interface BowlLine { id: string; b: number; r: number; w: number }
 export interface Innings {
@@ -95,6 +101,8 @@ export interface League {
   draft: ExpansionDraft | null;
   /** Set while aging has been applied for `season` but decisions are still open. Guards against aging twice. */
   agedFor: number;
+  /** The last season whose performance has moved the ratings. */
+  developed: number;
   /** The user's open offseason choices: who to retain (mega) or release (mini). Saved as they are made. */
   decisions: { retain: string[]; release: string[] };
   notes: OwnerNote[];

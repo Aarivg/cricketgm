@@ -42,7 +42,33 @@ export function Recap({ game, view, onPlayer, onMatch, onHistory }: { game: Dyna
           <button className="btn btn-line" onClick={onHistory}>See history and records</button>
         </section>
       </div>
+      <RatingChanges l={l} onPlayer={onPlayer} />
     </div>
+  );
+}
+
+/** How the season moved ratings: your squad in full, and the league's biggest risers and fallers. */
+function RatingChanges({ l, onPlayer }: { l: DynastyView['league']; onPlayer: (id: string) => void }) {
+  const [all, setAll] = useState(false);
+  const moves = Object.values(l.players).flatMap((p) => { const c = p.progress.find((x) => x.season === l.season); return c && p.retired === null ? [{ p, c, d: c.to - c.from }] : []; });
+  if (!moves.length) return null;
+  const mine = moves.filter((x) => x.p.contract?.teamId === l.userTeam).sort((a, b) => b.d - a.d || b.c.to - a.c.to);
+  const played = moves.filter((x) => (x.p.seasons.find((s) => s.season === l.season)?.m ?? 0) > 0);
+  const up = [...played].sort((a, b) => b.d - a.d || b.c.to - a.c.to).slice(0, 5), down = [...played].sort((a, b) => a.d - b.d || b.c.to - a.c.to).slice(0, 5);
+  const Row = ({ x }: { x: (typeof moves)[number] }) => (
+    <li><span className={`r-rating move ${x.d > 0 ? 'up' : x.d < 0 ? 'down' : ''}`}>{x.d > 0 ? `+${x.d}` : x.d || '0'}</span><span className="r-name"><PName p={x.p} onOpen={onPlayer} /> <span className="muted">{x.c.from} to {x.c.to}</span><small>{x.c.why}</small></span></li>
+  );
+  return (
+    <section>
+      <h2>Rating changes <Src kind="sim" /></h2>
+      <p className="muted">Ratings move on what each player did against what his rating promised, then age. The best players move slowly; lesser ones can jump.</p>
+      <div className="pre">
+        <section><h3>Your squad</h3><ul className="rows">{(all ? mine : mine.slice(0, 8)).map((x) => <Row key={x.p.id} x={x} />)}</ul>
+          {mine.length > 8 && <button className="btn btn-line" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${mine.length}`}</button>}</section>
+        <section><h3>Biggest risers</h3><ul className="rows">{up.map((x) => <Row key={x.p.id} x={x} />)}</ul>
+          <h3>Biggest fallers</h3><ul className="rows">{down.map((x) => <Row key={x.p.id} x={x} />)}</ul></section>
+      </div>
+    </section>
   );
 }
 

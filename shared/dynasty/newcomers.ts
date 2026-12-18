@@ -36,7 +36,7 @@ export function newcomersFor(season: number, size: number, known: readonly DPlay
         id: p.id, name: p.name, role: p.role, overseas: p.overseas, country: p.country, sourcedRole: null, origin: 'newcomer', ratingBasis: 'role-based', joined: season,
         age, bat: bowler ? side : main, bowl: bowler ? main : p.role === 'AR' ? Math.round(main - 2 + x('tilt') * 4) : 0,
         bowlStyle: p.role === 'PACE' ? 'pace' : p.role === 'SPIN' ? 'spin' : p.role === 'AR' ? (x('style') < 0.5 ? 'pace' : 'spin') : null,
-        potential, form: 0, basePrice: p.basePriceLakh, availableAfter: null, contract: null, retired: null, unsigned: 0, injury: null, ratings: [], seasons: [],
+        potential, form: 0, basePrice: p.basePriceLakh, availableAfter: null, contract: null, retired: null, unsigned: 0, injury: null, ratings: [], progress: [], seasons: [],
       };
     });
 }

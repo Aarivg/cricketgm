@@ -46,6 +46,19 @@ export const MIGRATIONS: Record<number, Migration> = {
     const teams = Object.fromEntries(Object.entries(old.teams as Record<string, object>).map(([id, t]) => [id, { ...t, subs: null }]));
     return { ...old, rules, players, teams };
   },
+  // 5 to 6: ratings move on performance. Development now happens when a season closes, with a reason for each change.
+  // A save between seasons has not had last season's move yet; it is applied when the next offseason begins.
+  5: (old) => {
+    const rules = { ...(old.rules as League['rules']), development: structuredClone(DEFAULT_RULES.development) };
+    const players = Object.fromEntries(Object.entries(old.players as Record<string, { injury?: { matches: number; until?: string } | null }>).map(([id, p]) => {
+      // Injuries now count matches missed rather than run to a date.
+      const injury = p.injury ? { ...p.injury, left: p.injury.matches, until: undefined } : null;
+      if (injury) delete injury.until;
+      return [id, { ...p, injury, progress: [] }];
+    }));
+    const developed = (old.season as number) - 1;
+    return { ...old, rules, players, developed };
+  },
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
@@ -58,8 +71,8 @@ const player = z.object({
   age: int, bat: num, bowl: num, bowlStyle: z.enum(['pace', 'spin']).nullable(), potential: num, form: num, basePrice: money, availableAfter: z.string().nullable(),
   contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'draft']) }).nullable(),
   retired: int.nullable(), unsigned: int,
-  injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), since: z.iso.date(), until: z.iso.date() }).nullable(),
-  ratings: z.array(z.tuple([int, num])), seasons: z.array(stats),
+  injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), left: int.min(1), since: z.iso.date() }).nullable(),
+  ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string() })), seasons: z.array(stats),
 });
 const innings = z.object({
   teamId, runs: int, wkts: int.max(10), balls: int, extras: int, phases: z.array(z.object({ runs: int, wkts: int, balls: int })),
@@ -93,7 +106,7 @@ const leagueSchema = z.object({
     teams: z.array(teamId), order: z.array(teamId), pool: z.array(z.object({ playerId: z.string(), from: teamId })),
     picks: z.array(z.object({ teamId, playerId: z.string().nullable(), from: teamId.nullable(), cost: money, why: z.string() })),
   }).nullable(),
-  agedFor: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
+  agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
   history: z.array(z.object({
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),

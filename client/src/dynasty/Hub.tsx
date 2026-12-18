@@ -59,7 +59,7 @@ function Season({ game, view, onPlayer, onMatch }: P) {
           </div>
         )}
         {xi.problems.length > 0 && <p className="dock-hint" role="alert">{xi.problems.join(' ')} Fix it under Squad and XI.</p>}
-        {(() => { const hurt = squadOf(l, me).filter((p) => p.injury && (!nextMine || nextMine.date <= p.injury.until)); return hurt.length > 0 && <p className="muted">Injured: {hurt.map((p, k) => <span key={p.id}>{k ? ', ' : ''}<PName p={p} onOpen={onPlayer} /> ({p.injury!.what}, back after {niceDate(p.injury!.until)})</span>)}.</p>; })()}
+        {(() => { const hurt = squadOf(l, me).filter((p) => p.injury); return hurt.length > 0 && <p className="muted">Injured: {hurt.map((p, k) => <span key={p.id}>{k ? ', ' : ''}<PName p={p} onOpen={onPlayer} /> ({p.injury!.what}, misses {p.injury!.left} more)</span>)}.</p>; })()}
       </section>
       <div className="pre">
         <section>
@@ -111,7 +111,7 @@ function Squad({ game, view, onPlayer }: P) {
   const bench = squad.filter((p) => !ids.includes(p.id) && !subs.includes(p.id)).sort((a, b) => overall(b) - overall(a));
   const move = (i: number, d: number) => { const n = [...ids]; [n[i], n[i + d]] = [n[i + d]!, n[i]!]; setDraft(n); };
   const os = xi.filter((p) => p.overseas).length, bowl = xi.filter((p) => p.role === 'AR' || p.role === 'PACE' || p.role === 'SPIN').length;
-  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{p.injury && date && date <= p.injury.until ? `, injured: ${p.injury.what}, back after ${niceDate(p.injury.until)}` : unavailableWhy(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
+  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{p.injury ? `, injured: ${p.injury.what}, misses ${p.injury.left} more` : unavailableWhy(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
   return (
     <>
       <TeamFacts state={{ purse: l.teams[l.userTeam]!.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={{ maxSquad: r.squad.max, maxOverseas: r.squad.maxOverseas }} />

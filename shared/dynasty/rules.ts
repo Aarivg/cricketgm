@@ -103,7 +103,13 @@ export const rulesSchema = z.object({
   }),
   development: z.object({
     curve: z.array(z.object({ maxAge: z.number(), drift: z.number() })).min(1), fullPlayingTimeMatches: z.number().positive(),
-    spread: z.number(), maxStep: z.number().positive(), minRating: z.number().int(), maxRating: z.number().int().max(99), formCarry: frac,
+    spread: z.number(), minRating: z.number().int(), maxRating: z.number().int().max(99), formCarry: frac,
+    /** How much of a season's performance above or below a player's rating carries into the rating, and how many balls make a fair sample. */
+    perfWeight: z.number().min(0), perfShrinkBalls: z.number().positive(),
+    /** By rating: how far performance moves him (the best move slowly), the most he can move in a season, and how wide his season-long swing is. */
+    sensitivity: z.array(z.object({ from: z.number(), k: z.number().min(0) })).min(1),
+    maxStepBy: z.array(z.object({ from: z.number(), step: z.number().positive() })).min(1),
+    seasonForm: z.array(z.object({ from: z.number(), sd: z.number().min(0) })).min(1),
   }),
   retirement: z.object({
     byAge: z.array(z.object({ minAge: z.number(), chance: frac })), unusedBonus: frac,

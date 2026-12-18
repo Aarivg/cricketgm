@@ -226,6 +226,9 @@ kbd { display: none; }
 .lots li:first-child h3 { margin-top: 0; }
 .lots li > div, .roster li { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgb(255 255 255 / 0.07); }
 .r-rating { font: 700 1.15rem/1 var(--display); min-width: 1.4em; color: var(--haze); }
+.r-rating.move { min-width: 2em; text-align: right; }
+.r-rating.move.up { color: var(--sold); }
+.r-rating.move.down { color: var(--unsold); }
 .r-name { flex: 1; min-width: 0; line-height: 1.25; }
 .r-name abbr { display: inline-block; line-height: 1.35; font-size: 0.76rem; font-weight: 700; background: var(--chalk); color: var(--night); border-radius: 3px; padding: 0 4px; margin-left: 5px; }
 .r-xi { font-size: 0.76rem; font-weight: 700; border: 1px solid var(--flood); color: var(--flood); border-radius: 3px; padding: 0 4px; margin-left: 5px; }

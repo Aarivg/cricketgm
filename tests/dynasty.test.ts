@@ -316,16 +316,24 @@ describe('offseason', () => {
     const ready = lockDecisions(off);
     for (const p of Object.values(end27.players)) expect(ready.players[p.id]!.age).toBe(p.age + 1);
   });
-  it('moves ratings modestly, within the caps, and cools form', () => {
+  it('moves ratings modestly when the season closes, within the caps, and cools form in the offseason', () => {
+    const cap = (from: number) => [...end27.rules.development.maxStepBy].sort((a, b) => b.from - a.from).find((x) => from >= x.from)!.step;
     for (const p of Object.values(end27.players)) {
+      if (p.retired !== null) continue;
+      const c = p.progress.find((x) => x.season === 2027)!;
+      expect(c.from).toBe(p.ratings.find((x) => x[0] === 2027)![1]);
+      expect(c.to).toBe(overall(p));
+      // The overall can round one point past the batting or bowling cap.
+      expect(Math.abs(c.to - c.from)).toBeLessThanOrEqual(cap(c.from) + 1);
+      expect(p.bat).toBeLessThanOrEqual(95); expect(p.bowl).toBeLessThanOrEqual(95);
       const n = off.players[p.id]!;
-      expect(Math.abs(n.bat - p.bat)).toBeLessThanOrEqual(4.1); expect(Math.abs(n.bowl - p.bowl)).toBeLessThanOrEqual(4.1);
-      expect(n.bat).toBeLessThanOrEqual(95); expect(n.bowl).toBeLessThanOrEqual(95);
+      // The offseason only ages players and cools their form; ratings already moved.
+      expect([n.bat, n.bowl]).toEqual([p.bat, p.bowl]);
       expect(Math.abs(n.form)).toBeLessThanOrEqual(Math.abs(p.form) * 0.25 + 0.01);
     }
-    const change = (lo: number, hi: number) => { const x = Object.values(end27.players).filter((p) => p.age >= lo && p.age <= hi); return x.reduce((s, p) => s + overall(off.players[p.id]!) - overall(p), 0) / x.length; };
-    expect(change(17, 22)).toBeGreaterThan(0.8);
-    expect(change(34, 45)).toBeLessThan(-0.8);
+    const change = (lo: number, hi: number) => { const x = Object.values(end27.players).filter((p) => p.retired === null && p.age + 1 >= lo && p.age + 1 <= hi); return x.reduce((s, p) => { const c = p.progress.at(-1)!; return s + c.to - c.from; }, 0) / x.length; };
+    expect(change(17, 22)).toBeGreaterThan(0.5);
+    expect(change(34, 45)).toBeLessThan(-0.6);
   });
   it('brings in real newcomers only, the same ones for the same seed', () => {
     const fresh = Object.values(off.players).filter((p) => p.joined === 2028);

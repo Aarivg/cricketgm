@@ -74,8 +74,14 @@ There is no rubber-banding: the model never looks at who the user is, the table 
 
 ## Players over time
 
-- Ratings move once a year by an age curve: rising to the mid-20s, flat to about 29, then falling. The most a rating can move is 4 points a year, and no rating can rise above 95.
-- Young players need matches and headroom to grow. Regulars decline a little more slowly.
+Ratings move once a year, when the season closes, on how each player actually played. The code is in `shared/dynasty/progression.ts`.
+
+- **Performance against expectation.** Batting is measured per ball faced: runs above the league's rate, less seven runs for each dismissal above the league's rate, so it does not depend on where he bats. Bowling is measured per ball bowled: runs saved against the league's rate, plus seven runs for each wicket above it. Each season the league's own numbers fix what a rating is worth (a straight-line fit of performance on rating, weighted by balls), so a player rises if he did better than others of his rating that year and falls if he did worse. The result is trusted more the more he played. All-rounders are judged on both, and a player's second skill moves half as much.
+- **The best move slowly; the rest are volatile.** Performance moves a player rated 80 or more 45% as much as one under 70, and 70 to 79 by 75%. The most a rating can move in a season is 2.5 points at 80 or more, 4 at 70 to 79 and 6 below 70. No rating rises above 95.
+- **Season-long form.** Each player also carries a seeded lift or dip through a whole season's matches: about ±0.8 skill points for 80 or more, ±2 for 70 to 79 and ±3.5 below 70, leaning upward for players 27 or younger with room to grow. The best play close to their rating most weeks; a lesser player can have a breakout season, and his rating then follows what he did.
+- **Age.** On top of performance, the age curve applies: rising to the mid-20s, a little growth to 29, flat to 32, then falling. Young players need matches and headroom to grow; benched players improve slowly. Regulars decline a little more slowly.
+- **Reasons.** Every change is recorded with a reason, such as "+3 after 480 runs at SR 158, avg 40 (beat what his rating promised)", and shown on the player page and in the season recap, which lists your whole squad and the league's biggest risers and fallers.
+- **Checked.** `npm run data:progression` plays whole dynasties and reports results by rating band, how next season's rating follows performance, move sizes and caps, and low-rated players who rose.
 - Form runs from -10 to 10, drifts back towards zero every match, and keeps only a quarter of its value over the winter.
 - Retirement is possible from 34 and gets likelier with age and lack of use. Unsigned players stay available, because the supply of real players is finite.
 
@@ -140,7 +146,7 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 
 ## Saves
 
-- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
+- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries; version 6 moves ratings on performance at the close of each season. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
 - A save from a newer version, or one that fails a check, is never reset or deleted. You get the reason and can export the raw data.
 - Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
 - The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.
