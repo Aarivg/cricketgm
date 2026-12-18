@@ -1,0 +1,118 @@
+import type { ReactNode } from 'react';
+import { brand } from '../../../shared/data.ts';
+import { formatCr } from '../../../shared/money.ts';
+import { overall } from '../../../shared/dynasty/lineup.ts';
+import type { DPlayer, Fixture, Innings, League, MatchResult, SeasonStats, Transaction } from '../../../shared/dynasty/types.ts';
+import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
+import { Dialog, Paddle } from '../ui.tsx';
+import { basisText } from './game.ts';
+
+/** Says whether something on screen came from the supplied file or from the game. */
+export const Src = ({ kind, children }: { kind: 'real' | 'sim' | 'est'; children?: ReactNode }) => (
+  <span className={`src src-${kind}`}>{children ?? { real: 'Supplied 2027 data', sim: 'Simulated', est: 'Game estimate' }[kind]}</span>
+);
+export const teamName = (id: TeamId) => brand(id).name;
+export const overs = (balls: number) => `${Math.trunc(balls / 6)}.${balls % 6}`;
+export const niceDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+export const rate = (a: number, b: number, k: number) => (b ? ((a / b) * k).toFixed(k === 100 ? 1 : 2) : '-');
+export const formWord = (f: number) => (f >= 3 ? 'Hot' : f >= 1 ? 'Good' : f > -1 ? 'Steady' : f > -3 ? 'Dipping' : 'Cold');
+
+export function PName({ p, onOpen }: { p: DPlayer; onOpen: (id: string) => void }) {
+  return <button className="pname" onClick={() => onOpen(p.id)}>{p.name}{p.overseas && <abbr title={`Overseas${p.country ? `, ${p.country}` : ''}`}>OS</abbr>}{p.origin === 'prospect' && <abbr className="fic" title="Fictional prospect">Fictional</abbr>}</button>;
+}
+
+const TX: Record<Transaction['type'], string> = {
+  drafted: 'Expansion draft pick', opening: 'Retained for 2027', bought: 'Bought at auction', retained: 'Retained', released: 'Released', expired: 'Deal ended', retired: 'Retired (simulated)', signed: 'Signed at base price', newcomer: 'Joined the auction pool', prospect: 'Entered the game', left: 'Left the game',
+};
+export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}`;
+
+export function PlayerDialog({ l, id, onClose, children }: { l: League; id: string; onClose: () => void; children?: ReactNode }) {
+  const p = l.players[id]!;
+  const sum = (k: keyof SeasonStats) => p.seasons.reduce((n, s) => n + (s[k] as number), 0);
+  const moves = l.transactions.filter((t) => t.playerId === id);
+  const start = p.ratings[0]?.[1];
+  return (
+    <Dialog wide title={p.name} onClose={onClose}>
+      <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${p.country ? `, ${p.country}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
+      <div className="split">
+        <section>
+          <h3>{p.origin === 'prospect' ? 'Identity' : p.origin === 'newcomer' ? 'Real player' : 'From the 2027 file'} {p.origin === 'prospect' ? <Src kind="sim">Fictional</Src> : p.origin === 'newcomer' ? <Src kind="real">IPL 2026 auction list</Src> : <Src kind="real" />}</h3>
+          <dl className="kv">
+            {p.origin === 'prospect'
+              ? <div><dt>Source</dt><dd>Invented for this game in {p.joined}</dd></div>
+              : <><div><dt>Role</dt><dd>{p.sourcedRole}</dd></div><div><dt>2027 status</dt><dd>{p.origin === 'retained-2027' ? 'Retained' : p.origin === 'late-2027' ? 'Late auction entry' : 'In the auction pool'}</dd></div></>}
+            {p.contract && <div><dt>Deal</dt><dd>{formatCr(p.contract.salary)} a season to {p.contract.until} {p.contract.via !== 'opening' && '(simulated)'}</dd></div>}
+          </dl>
+        </section>
+        <section>
+          <h3>In this game <Src kind="est">{basisText[p.ratingBasis]}</Src></h3>
+          <dl className="kv">
+            <div><dt>Rating</dt><dd>{overall(p)}{start !== undefined && p.ratings.length > 1 ? ` (${start} in ${p.ratings[0]![0]})` : ''}</dd></div>
+            <div><dt>Batting, bowling</dt><dd>{Math.round(p.bat)}, {p.bowl ? `${Math.round(p.bowl)} ${p.bowlStyle ?? ''}` : 'does not bowl'}</dd></div>
+            <div><dt>Age</dt><dd>{p.age}{p.origin !== 'prospect' && ' (estimate)'}</dd></div>
+            <div><dt>Form</dt><dd>{formWord(p.form)}</dd></div>
+          </dl>
+        </section>
+      </div>
+      {children}
+      <h3>Seasons <Src kind="sim" /></h3>
+      {p.seasons.length ? (
+        <div className="scroll"><table className="stats"><thead><tr><th>Season</th><th>Team</th><th>M</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th><th>Wkts</th><th>Econ</th><th>Best</th></tr></thead>
+          <tbody>
+            {[...p.seasons].reverse().map((s) => <tr key={s.season}><td>{s.season}</td><td>{s.teamId}</td><StatCells s={s} /></tr>)}
+            {p.seasons.length > 1 && <tr className="total"><td>Career</td><td /><StatCells s={{ m: sum('m'), runs: sum('runs'), outs: sum('outs'), balls: sum('balls'), wkts: sum('wkts'), conceded: sum('conceded'), bowlBalls: sum('bowlBalls'), hs: Math.max(...p.seasons.map((x) => x.hs)), ...bestOf(p.seasons) }} /></tr>}
+          </tbody></table></div>
+      ) : <p className="muted">No matches yet.</p>}
+      <h3>Moves</h3>
+      {moves.length ? <ul className="plain">{[...moves].reverse().map((t, i) => <li key={i}><strong>{t.season}</strong> {txText(t)}</li>)}</ul> : <p className="muted">No moves yet.</p>}
+    </Dialog>
+  );
+}
+function bestOf(ss: SeasonStats[]) { const b = [...ss].sort((x, y) => y.bestW - x.bestW || x.bestR - y.bestR)[0]!; return { bestW: b.bestW, bestR: b.bestR }; }
+function StatCells({ s }: { s: Pick<SeasonStats, 'm' | 'runs' | 'outs' | 'balls' | 'wkts' | 'conceded' | 'bowlBalls' | 'hs' | 'bestW' | 'bestR'> }) {
+  return <><td>{s.m}</td><td>{s.runs}</td><td>{s.hs}</td><td>{s.outs ? (s.runs / s.outs).toFixed(1) : '-'}</td><td>{rate(s.runs, s.balls, 100)}</td><td>{s.wkts}</td><td>{rate(s.conceded, s.bowlBalls, 6)}</td><td>{s.bestW ? `${s.bestW}/${s.bestR}` : '-'}</td></>;
+}
+
+export const stageName = (l: League, f: Pick<Fixture, 'stage' | 'round'>) => (f.stage === 'league' ? `Round ${f.round}` : l.rules.season.playoffs.find((p) => p.id === f.stage)?.name ?? f.stage);
+export const inningsScore = (i: Innings) => `${i.runs}${i.wkts === 10 ? '' : `/${i.wkts}`}`;
+
+export function MatchLine({ l, f, onOpen }: { l: League; f: Fixture; onOpen: (f: Fixture) => void }) {
+  const mine = f.home === l.userTeam || f.away === l.userTeam;
+  const inn = (id: TeamId) => f.result?.innings.find((i) => i.teamId === id);
+  return (
+    <li className={mine ? 'fx mine' : 'fx'}>
+      <button disabled={!f.result} onClick={() => onOpen(f)} aria-label={f.result ? `Scorecard: ${f.home} v ${f.away}, ${f.result.winner} won by ${f.result.margin}` : undefined}>
+        <span className="fx-when">{niceDate(f.date)}<small>{stageName(l, f)}</small></span>
+        {[f.home, f.away].map((id, n) => (
+          <span key={id} className={f.result?.winner === id ? 'fx-team won' : 'fx-team'}><Paddle id={id} size="s" /><span>{inn(id) ? inningsScore(inn(id)!) : n ? 'Away' : 'Home'}<small>{inn(id) ? `(${overs(inn(id)!.balls)})` : ''}</small></span></span>
+        ))}
+        <span className="fx-note">{f.result ? `${f.result.winner} won${f.result.superOver ? ' the super over' : ` by ${f.result.margin.split(',')[0]}`}` : mine ? 'Your match' : ''}</span>
+      </button>
+    </li>
+  );
+}
+
+export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: () => void }) {
+  const m: MatchResult = f.result!;
+  const name = (id: string) => l.players[id]?.name ?? id;
+  return (
+    <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
+      <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {f.stage === 'league' ? l.rules.venues[f.home]?.name : 'playoff venue'}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
+      {m.innings.map((i) => (
+        <section key={i.teamId} className="inn">
+          <h3><Paddle id={i.teamId} size="s" /> {inningsScore(i)} <span className="muted">in {overs(i.balls)} overs</span></h3>
+          <p className="muted">{i.phases.map((p, k) => (p.balls ? `${l.rules.match.phases[k]!.name} ${p.runs}/${p.wkts}` : '')).filter(Boolean).join(', ')}. Extras {i.extras}.</p>
+          <div className="split">
+            <table className="stats card"><thead><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
+              {i.bat.map((b) => <tr key={b.id}><td>{name(b.id)}<small>{b.how ? (b.by ? `${b.how}, b ${name(b.by)}` : b.how) : 'not out'}</small></td><td>{b.r}</td><td>{b.b}</td><td>{b.f}</td><td>{b.s}</td></tr>)}
+            </tbody></table>
+            <table className="stats card"><thead><tr><th>Bowling</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
+              {i.bowl.map((b) => <tr key={b.id}><td>{name(b.id)}</td><td>{overs(b.b)}</td><td>{b.r}</td><td>{b.w}</td></tr>)}
+            </tbody></table>
+          </div>
+        </section>
+      ))}
+    </Dialog>
+  );
+}
+export const signed = (n: number) => `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(3)}`;

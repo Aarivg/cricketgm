@@ -1,0 +1,32 @@
+{
+  "version": "rules.v1",
+  "note": "Game rules for this simulator. All money is in whole lakhs (100 lakh = 1 crore). Defaults chosen for playability, not official regulations.",
+  "totalPurse": 13000,
+  "maxSquad": 25,
+  "maxOverseas": 8,
+  "xiOverseasLimit": 4,
+  "bidIncrements": [
+    { "below": 100, "step": 10 },
+    { "below": 200, "step": 20 },
+    { "below": 500, "step": 25 },
+    { "below": null, "step": 50 }
+  ],
+  "goingOnceMs": 4000,
+  "goingTwiceMs": 2000,
+  "paces": {
+    "relaxed": { "label": "Relaxed", "openMs": 16000, "extendWindowMs": 7000, "extendToMs": 9000, "settleMs": 4000, "quietMs": 5000, "aiMinMs": 1400, "aiMaxMs": 3600 },
+    "standard": { "label": "Standard", "openMs": 10000, "extendWindowMs": 4500, "extendToMs": 6000, "settleMs": 2600, "quietMs": 3000, "aiMinMs": 700, "aiMaxMs": 2100 },
+    "quick": { "label": "Quick", "openMs": 6000, "extendWindowMs": 3000, "extendToMs": 4000, "settleMs": 1500, "quietMs": 1800, "aiMinMs": 450, "aiMaxMs": 1300 }
+  },
+  "fastForward": { "openMs": 900, "extendWindowMs": 900, "extendToMs": 900, "settleMs": 900, "aiMinMs": 70, "aiMaxMs": 190 },
+  "room": { "seatGraceMs": 60000, "hostGraceMs": 20000, "emptyRoomTtlMs": 900000, "maxRooms": 500 },
+  "scoring": {
+    "weights": { "quality": 38, "gain": 18, "balance": 17, "depth": 17, "value": 10 },
+    "quality": { "floor": 66, "ceiling": 86 },
+    "depth": { "benchSize": 7, "floor": 50, "ceiling": 76 },
+    "gain": { "players": 15, "full": 5, "emptyRating": 55 },
+    "value": { "mid": 80, "level": 0.67 },
+    "balanceTargets": { "BAT": 6, "WK": 2, "AR": 5, "PACE": 6, "SPIN": 3 },
+    "xiRoles": { "BAT": [3, 6], "WK": [1, 2], "AR": [1, 4], "PACE": [2, 5], "SPIN": [1, 3] }
+  }
+}

@@ -1,0 +1,19 @@
+# Dependencies and builds
+node_modules/
+dist/
+
+# Test output (screenshots from the browser runs)
+e2e/output/
+
+# Dynasty save exports downloaded while testing
+*.dynasty.json
+*backup.json
+saves/
+
+# Local settings and logs
+.env
+.env.*
+*.log
+.DS_Store
+.vscode/
+.idea/

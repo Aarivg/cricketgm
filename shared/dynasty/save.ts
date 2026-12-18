@@ -1,0 +1,214 @@
+/** Reading saves back in: shape check, schema upgrades, then a check that the league itself is lawful. */
+import { z } from 'zod';
+import { RECALL_SET } from '../engine.ts';
+import type { AuctionState, LotEntry } from '../types.ts';
+import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
+import { lineupProblems } from './lineup.ts';
+import { RECALL_NAME, SCHEMA, recallList, teamIds } from './league.ts';
+import { DEFAULT_RULES, capFor, rulesProblems, rulesSchema } from './rules.ts';
+import type { League } from './types.ts';
+
+export type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
+/** MIGRATIONS[n] upgrades a schema-n save to n+1. Add one whenever SCHEMA goes up; never delete old ones. */
+export const MIGRATIONS: Record<number, Migration> = {
+  // 1 to 2: AI owners gained pacing rules. Older saves take the defaults from their next lot on.
+  1: (old) => ({ ...old, rules: { ...(old.rules as object), pacing: structuredClone(DEFAULT_RULES.pacing) } }),
+  // 2 to 3: pricing rules, unsold players coming back in an accelerated round (including in an auction already planned),
+  // and expansion teams. A dynasty already past 2028 gets its first new teams at its next mega auction.
+  2: (old) => {
+    const was = old.rules as League['rules'], now = structuredClone(DEFAULT_RULES);
+    const rules: League['rules'] = {
+      ...was, pricing: now.pricing, expansion: now.expansion, finalSeason: now.finalSeason,
+      // No more invented players: later classes are real, and since there are only so many, nobody leaves for lack of a contract.
+      newcomers: now.newcomers, retirement: { ...was.retirement, leaveChance: 0 },
+      venues: { ...now.venues, ...was.venues }, teamStyles: { ...now.teamStyles, ...was.teamStyles },
+    };
+    const a = old.auction as League['auction'];
+    old = { ...old, draft: null };
+    if (!a) return { ...old, rules };
+    const setup = { ...a.setup, limits: { ...a.setup.limits, maxRecall: rules.pricing.recallMax }, recall: recallList(old.players as League['players'], a.setup.order, rules) };
+    return { ...old, rules, auction: { ...a, setup, setNames: { ...a.setNames, [RECALL_SET]: RECALL_NAME } } };
+  },
+};
+
+const int = z.number().int(), money = int.nonnegative(), num = z.number();
+const teamId = z.string().refine((s) => TEAM_IDS.includes(s) || EXPANSION_IDS.includes(s), 'Unknown franchise');
+const role = z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']);
+const stats = z.object({ season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
+const player = z.object({
+  id: z.string(), name: z.string(), role, overseas: z.boolean(), country: z.string().nullable(), sourcedRole: z.string().nullable(),
+  origin: z.enum(['retained-2027', 'pool-2027', 'late-2027', 'newcomer', 'prospect']), ratingBasis: z.enum(['game-estimate', 'role-based', 'prospect']), joined: int,
+  age: int, bat: num, bowl: num, bowlStyle: z.enum(['pace', 'spin']).nullable(), potential: num, form: num, basePrice: money, availableAfter: z.string().nullable(),
+  contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'draft']) }).nullable(),
+  retired: int.nullable(), unsigned: int, ratings: z.array(z.tuple([int, num])), seasons: z.array(stats),
+});
+const innings = z.object({
+  teamId, runs: int, wkts: int.max(10), balls: int, extras: int, phases: z.array(z.object({ runs: int, wkts: int, balls: int })),
+  bat: z.array(z.object({ id: z.string(), r: int, b: int, f: int, s: int, how: z.string().nullable(), by: z.string().nullable() })),
+  bowl: z.array(z.object({ id: z.string(), b: int, r: int, w: int })),
+});
+const row = z.object({ teamId, rank: int, played: int, wins: int, losses: int, points: int, runsFor: int, ballsFor: int, runsAgainst: int, ballsAgainst: int, nrr: num });
+const lot = z.object({ playerId: z.string(), setId: z.string(), basePrice: money, overseas: z.boolean() });
+const limits = z.object({ maxSquad: int, maxOverseas: int, minSquad: int, minFillCost: money, maxRecall: int.optional() });
+const leader = z.object({ playerId: z.string(), teamId, value: int }).nullable();
+const record = z.object({ value: int, text: z.string(), playerId: z.string().nullable(), teamId, season: int }).optional();
+
+const leagueSchema = z.object({
+  app: z.literal('paddle-up-dynasty'), schema: z.literal(SCHEMA), id: z.string().min(1).max(80), name: z.string().min(1).max(40), revision: int,
+  seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2027),
+  phase: z.enum(['auction', 'season', 'playoffs', 'recap', 'offseason', 'draft']),
+  players: z.record(z.string(), player),
+  teams: z.record(z.string(), z.object({ id: teamId, style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable() })),
+  fixtures: z.array(z.object({
+    id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
+    result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), conditions: z.string() }).nullable(),
+  })),
+  auction: z.object({
+    id: z.string(), kind: z.enum(['mini', 'mega']), season: int, seed: z.string(), setNames: z.record(z.string(), z.string()),
+    setup: z.object({ datasetId: z.string(), limits, order: z.array(lot), teams: z.array(z.object({ id: teamId, purse: money, squadCount: int, overseasCount: int })), recall: z.array(z.string()).optional() }),
+  }).nullable(),
+  draft: z.object({
+    teams: z.array(teamId), order: z.array(teamId), pool: z.array(z.object({ playerId: z.string(), from: teamId })),
+    picks: z.array(z.object({ teamId, playerId: z.string().nullable(), from: teamId.nullable(), cost: money, why: z.string() })),
+  }).nullable(),
+  agedFor: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
+  notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
+  history: z.array(z.object({
+    season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
+    playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
+    topBat: leader, topBowl: leader, user: z.object({ rank: int, note: z.string() }),
+  })),
+  transactions: z.array(z.object({
+    season: int, type: z.enum(['opening', 'bought', 'retained', 'released', 'expired', 'retired', 'signed', 'newcomer', 'prospect', 'left', 'drafted']),
+    playerId: z.string(), teamId: teamId.nullable(), amount: int.nullable(), note: z.string().optional(),
+  })),
+  records: z.object({ teamTotal: record, lowTotal: record, innings: record, bowling: record, seasonRuns: record, seasonWickets: record }),
+});
+
+/** Everything unlawful about a league, in plain words. Used on import, on load and throughout the tests. */
+export function leagueProblems(l: League): string[] {
+  const out: string[] = [];
+  const r = l.rules;
+  out.push(...rulesProblems(r));
+  if (!TEAM_IDS.every((id) => id in l.teams)) out.push('The ten original franchises are not all present.');
+  // Expansion waves join whole and in order.
+  const joined = teamIds(l).slice(TEAM_IDS.length).sort().join();
+  if (Object.keys(l.teams).length !== teamIds(l).length || ![0, ...r.expansion.waves.map((_, i) => i + 1)].some((n) => r.expansion.waves.slice(0, n).flatMap((w) => w.teams).sort().join() === joined)) out.push('The expansion franchises are not the ones this league expects.');
+  if (!(l.userTeam in l.teams)) out.push('Your franchise is not in the league.');
+  for (const [id, p] of Object.entries(l.players)) {
+    if (p.id !== id) out.push(`Player ${id} is stored under the wrong id.`);
+    if (p.retired !== null && p.contract) out.push(`${p.name} is retired but still has a contract.`);
+    if (p.bat > r.development.maxRating || p.bowl > r.development.maxRating) out.push(`${p.name} has a rating above the cap.`);
+  }
+  const known = (id: string) => id in l.players;
+  for (const id of teamIds(l)) {
+    const squad = Object.values(l.players).filter((p) => p.contract?.teamId === id);
+    const t = l.teams[id];
+    if (!t) continue;
+    if (squad.length > r.squad.max) out.push(`${id} has ${squad.length} players.`);
+    if (squad.filter((p) => p.overseas).length > r.squad.maxOverseas) out.push(`${id} has too many overseas players.`);
+    const paid = squad.reduce((s, p) => s + p.contract!.salary, 0);
+    if (l.phase !== 'offseason' && paid + t.purse > (l.season === 2027 ? 13000 : capFor(r, l.season))) out.push(`${id} has more salary and purse than the cap allows.`);
+    if (l.phase === 'season' || l.phase === 'playoffs') {
+      if (squad.length < r.squad.min) out.push(`${id} is below the minimum squad.`);
+      if (t.lineup) out.push(...lineupProblems(t.lineup, squad, r, null).map((x) => `${id} lineup: ${x}`));
+    }
+  }
+  if ((l.phase === 'auction') !== (l.auction !== null)) out.push('The auction does not match the stage of the season.');
+  if ((l.phase === 'draft') !== (l.draft !== null)) out.push('The expansion draft does not match the stage of the season.');
+  if (l.draft) {
+    const got = l.draft.picks.filter((p) => p.playerId);
+    if (l.draft.picks.some((p, i) => p.teamId !== l.draft!.order[i])) out.push('The expansion draft is out of order.');
+    if (new Set(got.map((p) => p.playerId)).size !== got.length || got.some((p) => l.players[p.playerId!]?.contract?.teamId !== p.teamId)) out.push('The expansion draft picks do not match the squads.');
+  }
+  if (l.auction) {
+    const ids = l.auction.setup.order.map((o) => o.playerId);
+    if (new Set(ids).size !== ids.length) out.push('A player is in the auction pool twice.');
+    for (const id of ids) {
+      const p = l.players[id];
+      if (!p) out.push(`The auction pool has an unknown player (${id}).`);
+      else if (p.contract) out.push(`${p.name} is in the auction pool but already has a team.`);
+      else if (p.retired !== null) out.push(`${p.name} is in the auction pool but has retired.`);
+    }
+    for (const t of l.auction.setup.teams) if (t.purse !== l.teams[t.id]?.purse) out.push(`${t.id}'s auction purse does not match its books.`);
+  }
+  const fx = l.fixtures.map((f) => f.id);
+  if (new Set(fx).size !== fx.length) out.push('A fixture appears twice.');
+  for (const f of l.fixtures) if (f.result) for (const i of f.result.innings) {
+    if (i.bat.reduce((s, b) => s + b.r, 0) + i.extras !== i.runs || i.bowl.reduce((s, b) => s + b.r, 0) !== i.runs) out.push(`Scorecard ${f.id} does not add up.`);
+    if (![...i.bat, ...i.bowl].every((x) => known(x.id))) out.push(`Scorecard ${f.id} has an unknown player.`);
+  }
+  if (!l.transactions.every((t) => known(t.playerId))) out.push('The transaction list has an unknown player.');
+  if (l.agedFor !== l.season) out.push('Player ages do not match the season.');
+  return out;
+}
+
+export type OpenResult = { ok: true; league: League; upgraded: boolean } | { ok: false; reason: 'newer' | 'damaged'; message: string };
+
+/** Never throws and never alters the input, so a save that can't be opened is always still there to export. */
+export function openSave(raw: unknown, migrations: Record<number, Migration> = MIGRATIONS, target = SCHEMA): OpenResult {
+  const bad = (message: string): OpenResult => ({ ok: false, reason: 'damaged', message });
+  if (!raw || typeof raw !== 'object' || (raw as { app?: unknown }).app !== 'paddle-up-dynasty') return bad('This is not a Paddle Up dynasty save.');
+  let data = structuredClone(raw) as Record<string, unknown>;
+  const from = data.schema;
+  if (typeof from !== 'number' || !Number.isInteger(from)) return bad('This save has no version number.');
+  if (from > target) return { ok: false, reason: 'newer', message: `This save was made by a newer version of the game (save version ${from}, this game reads up to ${target}). Update the game to open it.` };
+  for (let v = from; v < target; v++) {
+    const step = migrations[v];
+    if (!step) return bad(`This game no longer knows how to upgrade save version ${v}.`);
+    try { data = { ...step(data), schema: v + 1 }; } catch { return bad(`Upgrading this save from version ${v} failed.`); }
+  }
+  const parsed = leagueSchema.safeParse(data);
+  if (!parsed.success) { const i = parsed.error.issues[0]!; return bad(`The save is damaged at ${i.path.join('.') || 'the top level'}: ${i.message}`); }
+  const league = parsed.data as League;
+  const problems = leagueProblems(league);
+  if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
+  return { ok: true, league, upgraded: from !== target };
+}
+
+const liveSchema = z.object({
+  version: int, datasetId: z.string(), rulesVersion: z.string(), seed: z.string(), pace: z.enum(['relaxed', 'standard', 'quick']), breaks: z.boolean(),
+  phase: z.enum(['live', 'break', 'complete']), pausedRemaining: num.nullable(), limits, order: z.array(lot),
+  lot: lot.extend({
+    id: z.string(), index: int, status: z.enum(['open', 'sold', 'unsold']), openedAt: num, deadline: num,
+    bids: z.array(z.object({ teamId, amount: money, at: num })), passes: z.array(teamId), extensions: int, fast: z.boolean(), quiet: z.boolean().optional(),
+  }).nullable(),
+  teams: z.record(z.string(), z.object({ id: teamId, purse: money, bought: z.array(z.object({ playerId: z.string(), price: money })), squadCount: int, overseasCount: int })),
+  history: z.array(z.object({ lotIndex: int, playerId: z.string(), setId: z.string(), status: z.enum(['sold', 'unsold']), teamId: teamId.nullable(), price: money.nullable(), bidCount: int })),
+  processed: z.record(z.string(), z.any()), recall: z.array(z.string()).optional(),
+});
+
+/** A live auction is only resumed into the league and season it came from, and only if its money adds up. */
+export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
+  const p = liveSchema.safeParse(raw);
+  if (!p.success || !l.auction) return null;
+  const s = p.data as AuctionState;
+  const { setup } = l.auction;
+  const same = (a: LotEntry[], b: LotEntry[]) => a.length === b.length && a.every((x, i) => x.playerId === b[i]!.playerId && x.basePrice === b[i]!.basePrice);
+  if (s.datasetId !== setup.datasetId || s.seed !== l.auction.seed || !same(s.order.slice(0, setup.order.length), setup.order)) return null;
+  const again = s.order.slice(setup.order.length).map((o) => o.playerId);
+  const unsold = new Set(s.history.filter((h) => h.status === 'unsold').map((h) => h.playerId));
+  if (again.length > (setup.limits.maxRecall ?? 0) || new Set(again).size !== again.length || !again.every((id) => unsold.has(id)) || !again.every((id) => setup.recall?.includes(id))) return null;
+  // An auction saved before there was an accelerated round gains one, unless it is already over.
+  if (!s.recall && s.phase !== 'complete' && setup.recall) { s.recall = setup.recall; s.limits = setup.limits; }
+  for (const t of setup.teams) {
+    const now = s.teams[t.id];
+    const won = s.history.filter((h) => h.teamId === t.id);
+    if (!now || now.purse + won.reduce((n, h) => n + h.price!, 0) !== t.purse || now.squadCount !== t.squadCount + won.length || now.bought.length !== won.length) return null;
+  }
+  return s;
+}
+export interface ExportFile { app: 'paddle-up-dynasty-export'; exportedAt: string; league: League; live: AuctionState | null }
+export const makeExport = (league: League, live: AuctionState | null, at: string): string =>
+  JSON.stringify({ app: 'paddle-up-dynasty-export', exportedAt: at, league, live } satisfies ExportFile);
+export function readExport(text: string): { ok: true; league: League; live: AuctionState | null } | { ok: false; message: string } {
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch { return { ok: false, message: 'That file is not valid JSON.' }; }
+  const file = raw as Partial<ExportFile> | null;
+  if (file?.app !== 'paddle-up-dynasty-export') return { ok: false, message: 'That file is not a Paddle Up dynasty export.' };
+  const opened = openSave(file.league);
+  if (!opened.ok) return { ok: false, message: opened.message };
+  const live = file.live ? openLiveAuction(opened.league, file.live) : null;
+  if (file.live && !live) return { ok: false, message: 'The live auction inside this file does not match its league.' };
+  return { ok: true, league: opened.league, live };
+}

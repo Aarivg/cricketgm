@@ -1,0 +1,66 @@
+{
+ "id": "franchises.v1",
+ "note": "Names and display colours of the ten franchises. Colours are chosen for legibility and are not official brand assets.",
+ "teams": [
+  {
+   "id": "CSK",
+   "name": "Chennai Super Kings",
+   "color": "#F7C325",
+   "ink": "#10162F"
+  },
+  {
+   "id": "DC",
+   "name": "Delhi Capitals",
+   "color": "#2F6BE0",
+   "ink": "#FFFFFF"
+  },
+  {
+   "id": "GT",
+   "name": "Gujarat Titans",
+   "color": "#8FB7D9",
+   "ink": "#10162F"
+  },
+  {
+   "id": "KKR",
+   "name": "Kolkata Knight Riders",
+   "color": "#6D4BA8",
+   "ink": "#FFFFFF"
+  },
+  {
+   "id": "LSG",
+   "name": "Lucknow Super Giants",
+   "color": "#2FB5C9",
+   "ink": "#10162F"
+  },
+  {
+   "id": "MI",
+   "name": "Mumbai Indians",
+   "color": "#1873C9",
+   "ink": "#FFFFFF"
+  },
+  {
+   "id": "PBKS",
+   "name": "Punjab Kings",
+   "color": "#D62B36",
+   "ink": "#FFFFFF"
+  },
+  {
+   "id": "RR",
+   "name": "Rajasthan Royals",
+   "color": "#EE5FA7",
+   "ink": "#10162F"
+  },
+  {
+   "id": "RCB",
+   "name": "Royal Challengers Bengaluru",
+   "color": "#C92A36",
+   "ink": "#FFFFFF"
+  },
+  {
+   "id": "SRH",
+   "name": "Sunrisers Hyderabad",
+   "color": "#F26A22",
+   "ink": "#10162F"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+{
+  "version": "dynasty-rules.v1.2",
+  "note": "House rules for this game. Only the 2027 squad limits and opening purses come from the supplied data file. Nothing here predicts real IPL regulations after 2027.",
+  "squad": { "max": 25, "maxOverseas": 8, "min": 18, "minFillCostLakh": 30 },
+  "lineup": { "size": 11, "maxOverseas": 4, "minKeepers": 1, "minBowlingOptions": 5 },
+  "purse": { "capLakh2028": 13500, "growthPerSeasonLakh": 500 },
+  "auctionCycle": { "firstMegaSeason": 2028, "megaEverySeasons": 3 },
+  "retention": { "maxPlayers": 6, "costsLakh": [1800, 1400, 1100, 900, 600, 400], "rightToMatch": false },
+  "expansion": {
+    "waves": [{ "season": 2028, "teams": ["GUW", "IDR"] }, { "season": 2031, "teams": ["RNC", "VZG"] }],
+    "picks": 6, "minPicks": 3, "maxFromOneTeam": 2, "maxOverseas": 4, "costsLakh": [1500, 1100, 700, 500, 300, 200]
+  },
+  "finalSeason": 2035,
+  "contracts": {
+    "megaRetained": 3,
+    "mega": { "cheapBelowLakh": 100, "cheapSeasons": 2, "seasons": 3 },
+    "mini": { "cheapBelowLakh": 100, "cheapSeasons": 1, "seasons": 2 }
+  },
+  "season": {
+    "start": "03-20", "roundDays": 5, "matchesPerDay": [1, 1, 1, 1, 1], "playoffGapDays": 2,
+    "weekDays": 7, "pointsForWin": 2, "maxOvers": 20, "maxOversPerBowler": 4,
+    "tieBreakers": ["points", "wins", "netRunRate", "headToHead", "teamId"],
+    "playoffs": [
+      { "id": "Q1", "name": "Qualifier 1", "home": "seed:1", "away": "seed:2" },
+      { "id": "EL", "name": "Eliminator", "home": "seed:3", "away": "seed:4" },
+      { "id": "Q2", "name": "Qualifier 2", "home": "loser:Q1", "away": "winner:EL" },
+      { "id": "F", "name": "Final", "home": "winner:Q1", "away": "winner:Q2" }
+    ]
+  },
+  "development": {
+    "curve": [
+      { "maxAge": 19, "drift": 3.2 }, { "maxAge": 22, "drift": 3.0 }, { "maxAge": 25, "drift": 2.3 }, { "maxAge": 29, "drift": 1.0 },
+      { "maxAge": 32, "drift": -0.4 }, { "maxAge": 35, "drift": -1.3 }, { "maxAge": 38, "drift": -2.4 }, { "maxAge": 99, "drift": -3.6 }
+    ],
+    "fullPlayingTimeMatches": 10, "spread": 1.5, "maxStep": 4, "minRating": 25, "maxRating": 95, "formCarry": 0.25
+  },
+  "retirement": {
+    "byAge": [
+      { "minAge": 34, "chance": 0.03 }, { "minAge": 36, "chance": 0.12 }, { "minAge": 38, "chance": 0.28 }, { "minAge": 40, "chance": 0.55 }, { "minAge": 42, "chance": 0.9 }
+    ],
+    "unusedBonus": 0.15, "unsignedSeasonsToLeave": 3, "leaveChance": 0, "unsignedMinAge": 27
+  },
+  "newcomers": { "perSeason": 19 },
+  "styles": {
+    "win-now": { "label": "Win now", "blurb": "Pays for proven players and recent form.", "peakAge": 30, "youth": -0.015, "form": 1.3, "spend": 1.08, "maxShare": 0.22, "thrift": 1.0 },
+    "youth": { "label": "Youth rebuild", "blurb": "Pays extra for players under 25 with room to grow.", "peakAge": 23, "youth": 0.03, "form": 0.7, "spend": 0.97, "maxShare": 0.19, "thrift": 1.0 },
+    "value": { "label": "Value hunting", "blurb": "Waits for prices below its own estimate and spreads money around.", "peakAge": 27, "youth": 0.008, "form": 1.0, "spend": 0.97, "maxShare": 0.17, "thrift": 1.1 },
+    "stars": { "label": "Star chasing", "blurb": "Puts big money into a few top players and fills in cheaply.", "peakAge": 28, "youth": 0.0, "form": 1.1, "spend": 1.05, "maxShare": 0.26, "thrift": 0.95 }
+  },
+  "pacing": {
+    "holdSpots": 2, "holdFromOpenSpots": 4, "holdPurse": 0.3, "releaseFrom": 0.55, "releaseTo": 0.92,
+    "shortlistPerSpot": 1.9, "widenLate": 1.0, "replacementRank": 275, "spread": 0.12,
+    "byStyle": {
+      "win-now": { "spots": 0, "purse": -0.04, "release": -0.06, "reach": 0.2 },
+      "youth": { "spots": 0, "purse": 0, "release": 0, "reach": 0.1 },
+      "value": { "spots": 1, "purse": 0.08, "release": 0.06, "reach": -0.2 },
+      "stars": { "spots": 0, "purse": 0.04, "release": 0.02, "reach": -0.3 }
+    }
+  },
+  "pricing": {
+    "topLakh": 3100, "steepness": 2.5, "softCapLakh": 1900, "softCapSlope": 0.3, "midFrom": 75.5, "midTo": 87, "spendTarget": 1.8,
+    "qualityRating": 77, "starShare": 0.5, "teamSwing": 0.14, "playerSwing": 0.13, "warChance": 0.12, "warLift": 1.4,
+    "lastOfKind": 1.3, "waitingTeams": 4, "waitingShare": 0.85, "recallFrom": 70, "recallMax": 20, "recallDiscount": 0.5
+  },
+  "teamStyles": { "CSK": "win-now", "DC": "youth", "GT": "value", "KKR": "stars", "LSG": "stars", "MI": "win-now", "PBKS": "value", "RR": "youth", "RCB": "win-now", "SRH": "value", "GUW": "youth", "IDR": "stars", "RNC": "value", "VZG": "win-now" },
+  "venues": {
+    "CSK": { "name": "Chennai", "runs": -0.04, "spin": 3, "pace": 0 }, "DC": { "name": "Delhi", "runs": 0.05, "spin": 0, "pace": 0 },
+    "GT": { "name": "Ahmedabad", "runs": 0.02, "spin": 0, "pace": 2 }, "KKR": { "name": "Kolkata", "runs": 0.05, "spin": 1, "pace": 0 },
+    "LSG": { "name": "Lucknow", "runs": -0.05, "spin": 2, "pace": 1 }, "MI": { "name": "Mumbai", "runs": 0.05, "spin": -1, "pace": 2 },
+    "PBKS": { "name": "Mullanpur", "runs": 0.0, "spin": 0, "pace": 2 }, "RR": { "name": "Jaipur", "runs": 0.0, "spin": 1, "pace": 0 },
+    "RCB": { "name": "Bengaluru", "runs": 0.08, "spin": -2, "pace": 0 }, "SRH": { "name": "Hyderabad", "runs": 0.04, "spin": 0, "pace": 0 },
+    "GUW": { "name": "Guwahati", "runs": 0.03, "spin": 0, "pace": 1 }, "IDR": { "name": "Indore", "runs": 0.06, "spin": 0, "pace": 0 },
+    "RNC": { "name": "Ranchi", "runs": -0.03, "spin": 2, "pace": 0 }, "VZG": { "name": "Visakhapatnam", "runs": 0.01, "spin": 1, "pace": 0 }
+  },
+  "match": {
+    "homeSkill": 1.2, "pitchSwing": 0.06, "formWeight": 0.35, "maxForm": 10,
+    "phases": [
+      { "id": "powerplay", "name": "Powerplay", "fromOver": 1, "toOver": 6, "wicket": 0.039, "dot": 0.40, "one": 0.31, "two": 0.05, "three": 0.004, "four": 0.14, "six": 0.052, "wide": 0.032 },
+      { "id": "middle", "name": "Middle overs", "fromOver": 7, "toOver": 15, "wicket": 0.043, "dot": 0.30, "one": 0.44, "two": 0.065, "three": 0.003, "four": 0.093, "six": 0.052, "wide": 0.028 },
+      { "id": "death", "name": "Death overs", "fromOver": 16, "toOver": 20, "wicket": 0.078, "dot": 0.25, "one": 0.39, "two": 0.085, "three": 0.003, "four": 0.115, "six": 0.095, "wide": 0.045 }
+    ],
+    "superOverMaxRounds": 5
+  }
+}

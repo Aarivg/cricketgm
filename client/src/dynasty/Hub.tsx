@@ -1,0 +1,250 @@
+import { useState } from 'react';
+import { formatCr } from '../../../shared/money.ts';
+import { autoPick, battingOrder, isAvailable, lineupProblems, overall } from '../../../shared/dynasty/lineup.ts';
+import { leaders, lineupFor, nextFixture, nextUserFixture, table } from '../../../shared/dynasty/league.ts';
+import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
+import { nextMegaAfter } from '../../../shared/dynasty/rules.ts';
+import type { DPlayer, Fixture, League, RecordKey, TableRow, Transaction } from '../../../shared/dynasty/types.ts';
+import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
+import { Paddle, TeamFacts } from '../ui.tsx';
+import type { DynastyGame, DynastyView } from './game.ts';
+import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
+
+export type HubTab = 'home' | 'squad' | 'fixtures' | 'table' | 'stats' | 'history';
+const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['history', 'History']];
+interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void }
+
+export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
+  return (
+    <div className="dyn-page">
+      <nav className="hub-tabs" aria-label="Franchise hub">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }}>{label}</button>)}</nav>
+      {tab === 'home' ? <Season {...p} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : <History {...p} />}
+    </div>
+  );
+}
+
+function Season({ game, view, onPlayer, onMatch }: P) {
+  const l = view.league, me = l.userTeam;
+  const rows = table(l);
+  const mine = rows.find((r) => r.teamId === me)!;
+  const next = nextFixture(l), nextMine = nextUserFixture(l);
+  const played = l.fixtures.filter((f) => f.result);
+  const last = played[played.length - 1];
+  const inPlayoffs = l.phase === 'playoffs';
+  const xi = lineupFor(l, me, nextMine?.date ?? null);
+  const recent = [...played].reverse().slice(0, 4);
+  return (
+    <>
+      <section className="next">
+        {inPlayoffs && next ? (
+          <>
+            <p className="next-when">{stageName(l, next)}, {niceDate(next.date)}</p>
+            <Versus l={l} f={next} rows={rows} />
+            <div className="sim-row">
+              <button className="btn btn-main" disabled={view.busy} onClick={() => void game.sim('match')}>Play {stageName(l, next)}</button>
+            </div>
+            {next.home !== me && next.away !== me && <p className="muted">{stillIn(l, me, rows) ? 'You are still in it. Your next match depends on this one.' : 'You are out, but the title is still to be won.'}</p>}
+          </>
+        ) : nextMine ? (
+          <>
+            <p className="next-when">Your next match, {niceDate(nextMine.date)}, {l.rules.venues[nextMine.home]?.name}</p>
+            <Versus l={l} f={nextMine} rows={rows} />
+          </>
+        ) : <p className="next-when">Your league matches are done. {l.fixtures.filter((f) => !f.result).length} left to play elsewhere.</p>}
+        {!inPlayoffs && (
+          <div className="sim-row">
+            {nextMine && <button className="btn btn-main" disabled={view.busy} onClick={() => void game.sim('match')}>Sim next match</button>}
+            {nextMine && <button className="btn btn-line" disabled={view.busy} onClick={() => void game.sim('week')}>Sim week</button>}
+            {!nextMine && !view.busy ? <button className="btn btn-main" onClick={() => void game.sim('playoffs')}>Finish the league stage</button> : view.busy ? <button className="btn btn-line" onClick={game.stopSim}>Stop</button> : <button className="btn btn-line" onClick={() => void game.sim('playoffs')}>Sim to playoffs</button>}
+          </div>
+        )}
+        {xi.problems.length > 0 && <p className="dock-hint" role="alert">{xi.problems.join(' ')} Fix it under Squad and XI.</p>}
+      </section>
+      <div className="pre">
+        <section>
+          <h2>Where you stand</h2>
+          {mine.played > 0 && <p><strong className="big">{ordinal(mine.rank)}</strong> {mine.points} points from {mine.played}, net run rate {signed(mine.nrr)}</p>}
+          <MiniTable rows={rows} me={me} cut={4} />
+        </section>
+        <section>
+          <h2>Latest results</h2>
+          {recent.length ? <ul className="fxs">{recent.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul> : <p className="muted">The season starts {niceDate(l.fixtures[0]!.date)}. Check your XI, then sim your first match.</p>}
+          {last && <p className="muted">Player of the last match: <PName p={l.players[last.result!.best]!} onOpen={onPlayer} /></p>}
+        </section>
+      </div>
+      {l.notes.length > 0 && played.length === 0 && <section><h2>Late signings</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><Paddle id={n.teamId} size="s" /><span>{n.text}</span></li>)}</ul></section>}
+    </>
+  );
+}
+/** In the top four, and not yet beaten in a match that ends your run. */
+function stillIn(l: League, id: TeamId, rows: TableRow[]): boolean {
+  const second = new Set(l.rules.season.playoffs.flatMap((p) => [p.home, p.away]).filter((x) => x.startsWith('loser:')).map((x) => x.slice(6)));
+  return rows.findIndex((r) => r.teamId === id) < 4 && !l.fixtures.some((f) => f.stage !== 'league' && f.result && (f.home === id || f.away === id) && f.result.winner !== id && !second.has(f.stage));
+}
+const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
+function Versus({ l, f, rows }: { l: League; f: Fixture; rows: TableRow[] }) {
+  const side = (id: TeamId) => { const r = rows.find((x) => x.teamId === id)!; return <div className={id === l.userTeam ? 'vs-side mine' : 'vs-side'}><Paddle id={id} size="m" /><span>{teamName(id)}<small>{r.wins} won, {r.losses} lost</small></span></div>; };
+  return <div className="vs">{side(f.home)}<span className="vs-v">v</span>{side(f.away)}</div>;
+}
+function MiniTable({ rows, me, cut }: { rows: TableRow[]; me: TeamId; cut: number }) {
+  return (
+    <table className="stats ladder"><thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><span className="ladder-team"><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /></span></td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
+  );
+}
+
+function Squad({ game, view, onPlayer }: P) {
+  const l = view.league, squad = squadOf(l, l.userTeam), r = l.rules;
+  const next = nextUserFixture(l), date = next?.date ?? null;
+  const locked = l.phase !== 'season' && l.phase !== 'playoffs';
+  const current = lineupFor(l, l.userTeam, date).ids;
+  const own = l.teams[l.userTeam]!.lineup !== null;
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const ids = draft ?? current;
+  const by = new Map(squad.map((p) => [p.id, p]));
+  const problems = draft ? lineupProblems(draft, squad, r, date) : lineupFor(l, l.userTeam, date).problems;
+  const xi = ids.map((id) => by.get(id)).filter((p): p is DPlayer => !!p);
+  const bench = squad.filter((p) => !ids.includes(p.id)).sort((a, b) => overall(b) - overall(a));
+  const move = (i: number, d: number) => { const n = [...ids]; [n[i], n[i + d]] = [n[i + d]!, n[i]!]; setDraft(n); };
+  const os = xi.filter((p) => p.overseas).length, bowl = xi.filter((p) => p.role === 'AR' || p.role === 'PACE' || p.role === 'SPIN').length;
+  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{!isAvailable(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
+  return (
+    <>
+      <TeamFacts state={{ purse: l.teams[l.userTeam]!.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={{ maxSquad: r.squad.max, maxOverseas: r.squad.maxOverseas }} />
+      <div className="pre">
+        <section>
+          <h2>{draft ? 'Editing your XI' : own ? 'Your XI' : 'Auto-picked XI'}</h2>
+          <ul className="checks" aria-label="XI rules">
+            <Check ok={xi.length === 11}>{xi.length} of 11</Check><Check ok={os <= r.lineup.maxOverseas}>{os} of {r.lineup.maxOverseas} overseas</Check>
+            <Check ok={xi.some((p) => p.role === 'WK')}>Keeper</Check><Check ok={bowl >= r.lineup.minBowlingOptions}>{bowl} bowling options</Check>
+          </ul>
+          {problems.length > 0 && <p className="dock-hint" role="alert">{problems.join(' ')}</p>}
+          {!locked && <div className="row xi-actions">
+            {draft && <button className="btn btn-main" disabled={problems.length > 0} onClick={() => { if (game.lineup(draft)) setDraft(null); }}>Save XI</button>}
+            {draft && <button className="btn btn-line" onClick={() => setDraft(null)}>Undo changes</button>}
+            {(own || draft) && <button className="btn btn-line" onClick={() => { const a = autoPick(squad, r, date); if (a) { setDraft(null); game.lineup(null); } }}>Auto pick every match</button>}
+            {!draft && !own && <span className="muted">Picks the strongest lawful side before each match. Change anything below to take over.</span>}
+          </div>}
+          <ol className="rows xi">
+            {xi.map((p, i) => (
+              <li key={p.id}><span className="rank">{i + 1}</span><Info p={p} />
+                {!locked && <span className="xi-btns"><button aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => move(i, -1)}>▲</button><button aria-label={`Move ${p.name} down`} disabled={i === xi.length - 1} onClick={() => move(i, 1)}>▼</button><button className="wide" aria-label={`Drop ${p.name}`} onClick={() => setDraft(ids.filter((x) => x !== p.id))}>Drop</button></span>}</li>
+            ))}
+          </ol>
+        </section>
+        <section>
+          <h2>Bench <span className="count">{bench.length}</span></h2>
+          <p className="muted">{needsSummary(squad)}.</p>
+          <ul className="rows">{bench.map((p) => (
+            <li key={p.id}><Info p={p} />{!locked && <span className="xi-btns"><button className="wide" aria-label={`Pick ${p.name}`} disabled={ids.length >= 11 || !isAvailable(p, date)} onClick={() => { const n = [...ids, p.id]; setDraft(n.length === 11 && !own ? battingOrder(n.map((x) => by.get(x)!)) : n); }}>Pick</button></span>}</li>
+          ))}</ul>
+          {!locked && ids.length >= 11 && <p className="muted">Drop someone first to bring a player in.</p>}
+        </section>
+      </div>
+      <section><h2>Deals</h2><div className="scroll"><table className="stats card"><thead><tr><th>Player</th><th>Salary</th><th>Until</th><th>Via</th></tr></thead><tbody>
+        {[...squad].sort((a, b) => b.contract!.salary - a.contract!.salary).map((p) => <tr key={p.id}><td><PName p={p} onOpen={onPlayer} /></td><td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td><td>{{ opening: 'Retained 2027', auction: 'Auction', retained: 'Retained', draft: 'Expansion draft', signing: 'Base price' }[p.contract!.via]}</td></tr>)}
+      </tbody></table></div></section>
+    </>
+  );
+}
+const Check = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => <li className={ok ? 'ok' : 'no'}><span aria-hidden="true">{ok ? '✓' : '✕'}</span> {children}<span className="sr">{ok ? ', fine' : ', not met'}</span></li>;
+
+function Fixtures({ view, onMatch }: P) {
+  const l = view.league;
+  const [only, setOnly] = useState(true);
+  const list = l.fixtures.filter((f) => !only || f.home === l.userTeam || f.away === l.userTeam || f.stage !== 'league');
+  return (
+    <section>
+      <div className="mini-tabs two-up" role="group" aria-label="Show fixtures"><button aria-pressed={only} onClick={() => setOnly(true)}>My matches</button><button aria-pressed={!only} onClick={() => setOnly(false)}>All {l.fixtures.length}</button></div>
+      <p className="muted">The schedule is generated for this dynasty. <Src kind="sim" /></p>
+      <ul className="fxs fxs-wide">{list.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
+    </section>
+  );
+}
+
+function Table({ view }: P) {
+  const l = view.league, rows = table(l);
+  return (
+    <section>
+      <h2>{l.season} table <Src kind="sim" /></h2>
+      <MiniTable rows={rows} me={l.userTeam} cut={4} />
+      <p className="muted">The top four reach the playoffs. First and second get two chances at the final. Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
+      <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
+    </section>
+  );
+}
+
+function Stats({ view, onPlayer }: P) {
+  const l = view.league;
+  const seasons = [...new Set([...l.history.map((h) => h.season), ...(l.fixtures.some((f) => f.result) ? [l.season] : [])])].sort((a, b) => b - a);
+  const [season, setSeason] = useState(seasons[0] ?? l.season);
+  const [mine, setMine] = useState(false);
+  const pick = (k: 'runs' | 'wkts') => leaders(l, season, k).filter((x) => !mine || x.s.teamId === l.userTeam).slice(0, 15);
+  if (!seasons.length) return <p className="muted">Player stats appear after the first match.</p>;
+  return (
+    <>
+      <div className="filters"><label className="field"><span>Season</span><select value={season} onChange={(e) => setSeason(Number(e.target.value))}>{seasons.map((s) => <option key={s}>{s}</option>)}</select></label>
+        <label className="check"><input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /><span>My players only</span></label></div>
+      <div className="pre">
+        <section><h2>Most runs</h2><table className="stats card"><thead><tr><th>Player</th><th>M</th><th>Runs</th><th>HS</th><th>SR</th></tr></thead><tbody>{pick('runs').map(({ p, s }) => <tr key={p.id} className={s.teamId === l.userTeam ? 'mine' : ''}><td><PName p={p} onOpen={onPlayer} /><small>{s.teamId}</small></td><td>{s.m}</td><td><strong>{s.runs}</strong></td><td>{s.hs}</td><td>{rate(s.runs, s.balls, 100)}</td></tr>)}</tbody></table></section>
+        <section><h2>Most wickets</h2><table className="stats card"><thead><tr><th>Player</th><th>M</th><th>Wkts</th><th>Best</th><th>Econ</th></tr></thead><tbody>{pick('wkts').map(({ p, s }) => <tr key={p.id} className={s.teamId === l.userTeam ? 'mine' : ''}><td><PName p={p} onOpen={onPlayer} /><small>{s.teamId}</small></td><td>{s.m}</td><td><strong>{s.wkts}</strong></td><td>{s.bestW}/{s.bestR}</td><td>{rate(s.conceded, s.bowlBalls, 6)}</td></tr>)}</tbody></table></section>
+      </div>
+    </>
+  );
+}
+
+const RECORDS: [RecordKey, string][] = [['teamTotal', 'Highest total'], ['lowTotal', 'Lowest all-out total'], ['innings', 'Highest score'], ['bowling', 'Best bowling'], ['seasonRuns', 'Most runs in a season'], ['seasonWickets', 'Most wickets in a season']];
+export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
+  const l = view.league;
+  const seasons = [...new Set(l.transactions.map((t) => t.season))].sort((a, b) => b - a);
+  const [season, setSeason] = useState(l.season);
+  const [team, setTeam] = useState<TeamId>(l.userTeam);
+  const moves = l.transactions.filter((t) => t.season === season && t.teamId === team);
+  const order: Transaction['type'][] = ['retained', 'drafted', 'bought', 'signed', 'released', 'expired', 'retired', 'opening'];
+  const titles = Object.keys(l.teams).map((id) => [id, l.history.filter((h) => h.champion === id).length] as const).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+  const megaText = `Next mega auction: ${nextMegaAfter(l.rules, l.season)}`;
+  return (
+    <>
+      <section>
+        <h2>Season timeline <Src kind="sim" /></h2>
+        <ol className="timeline">
+          {[...l.history].reverse().map((h) => (
+            <li key={h.season}><strong className="big">{h.season}</strong><span><Paddle id={h.champion} size="s" /> {teamName(h.champion)} beat {h.runnerUp} in the final<small>You: {h.user.note.toLowerCase()}, {ordinal(h.user.rank)} in the league. {h.topBat && <>Runs: {l.players[h.topBat.playerId]!.name} {h.topBat.value}. </>}{h.topBowl && <>Wickets: {l.players[h.topBowl.playerId]!.name} {h.topBowl.value}.</>}</small></span></li>
+          ))}
+          <li><strong className="big">{l.season}</strong><span>In progress<small>{megaText}</small></span></li>
+        </ol>
+        {titles.length > 0 && <p>Titles: {titles.map(([id, n]) => `${id} ${n}`).join(', ')}</p>}
+      </section>
+      <section><h2>Records</h2>
+        <dl className="kv">{RECORDS.map(([k, label]) => { const r = l.records[k]; return <div key={k}><dt>{label}</dt><dd>{r ? <>{r.playerId ? <PName p={l.players[r.playerId]!} onOpen={onPlayer} /> : r.teamId} {r.text}, {r.season}</> : 'Not set yet'}</dd></div>; })}</dl>
+      </section>
+      <section><h2>Moves</h2>
+        <div className="filters">
+          <label className="field"><span>Season</span><select value={season} onChange={(e) => setSeason(Number(e.target.value))}>{seasons.map((s) => <option key={s}>{s}</option>)}</select></label>
+          <label className="field"><span>Team</span><select value={team} onChange={(e) => setTeam(e.target.value)}>{Object.keys(l.teams).map((id) => <option key={id}>{id}</option>)}</select></label>
+        </div>
+        <ul className="rows">{[...moves].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (b.amount ?? 0) - (a.amount ?? 0)).map((t, i) => <li key={i}><span className="r-name"><PName p={l.players[t.playerId]!} onOpen={onPlayer} /><small>{txText(t)}</small></span></li>)}{!moves.length && <li className="muted">No moves for {team} in {season}.</li>}</ul>
+      </section>
+      <section><h2>House rules</h2><RulesSummary l={l} /></section>
+    </>
+  );
+}
+
+export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
+  const r = l.rules;
+  return (
+    <>
+      <p className="muted">These are this game's rules after 2027, not official IPL regulations.</p>
+      <dl className="kv">
+        <div><dt>Squad</dt><dd>{r.squad.min} to {r.squad.max} players, {r.squad.maxOverseas} overseas at most</dd></div>
+        <div><dt>Mega auctions</dt><dd>{r.auctionCycle.firstMegaSeason}, then every {r.auctionCycle.megaEverySeasons} seasons</dd></div>
+        <div><dt>Retention</dt><dd>Up to {r.retention.maxPlayers}{r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</dd></div>
+        <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
+        <div><dt>Right to match</dt><dd>Off. Not available in this version.</dd></div>
+        <div><dt>Purse</dt><dd>{formatCr(r.purse.capLakh2028)} in 2028, rising {formatCr(r.purse.growthPerSeasonLakh)} a season</dd></div>
+        <div><dt>Auction deals</dt><dd>Mega: {r.contracts.mega.seasons} seasons, or {r.contracts.mega.cheapSeasons} under {formatCr(r.contracts.mega.cheapBelowLakh)}. Mini: {r.contracts.mini.seasons}, or {r.contracts.mini.cheapSeasons}. All end by the next mega auction.</dd></div>
+        <div><dt>Seed</dt><dd><code>{l.seed}</code></dd></div>
+      </dl>
+    </>
+  );
+}

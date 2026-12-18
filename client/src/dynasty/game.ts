@@ -1,0 +1,219 @@
+import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
+import { AuctionRunner } from '../../../shared/runner.ts';
+import {
+  RuleError, beginOffseason, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setWatch, simulate, type SimMode,
+  draftDone, draftNext, finishDraft,
+} from '../../../shared/dynasty/league.ts';
+import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
+import { overall } from '../../../shared/dynasty/lineup.ts';
+import type { League } from '../../../shared/dynasty/types.ts';
+import type { AuctionState, PaceId } from '../../../shared/types.ts';
+import type { GameView, Notice } from '../game.ts';
+import type { GameData } from '../ui.tsx';
+import { randomId } from '../util.ts';
+import { ConflictError, writeLeague, writeLive } from './db.ts';
+
+export const basisText = { 'game-estimate': 'Game estimate', 'role-based': 'Role-based start', prospect: 'Fictional prospect' } as const;
+
+export interface DynastyView {
+  league: League;
+  live: AuctionState | null;
+  auction: GameView | null;
+  busy: boolean;
+  /** Last message from a simulation stop or a refused action. */
+  message: Notice | null;
+  save: { state: 'saved' | 'saving' | 'failed' | 'conflict'; text: string };
+}
+
+/** One open dynasty: applies decisions, plays matches, runs auctions, and saves after each of them. */
+export class DynastyGame {
+  view: DynastyView;
+  private listeners = new Set<() => void>();
+  private runner: AuctionRunner | null = null;
+  private lastRevision: number | null;
+  private queue: Promise<void> = Promise.resolve();
+  private liveQueued = false;
+  private stopping = false;
+  private closed = false;
+  private reason: { lot: string; text: string | null } = { lot: '', text: null };
+
+  constructor(league: League, live: AuctionState | null, isNew: boolean) {
+    this.lastRevision = isNew ? null : league.revision;
+    this.view = { league, live, auction: null, busy: false, message: null, save: { state: 'saved', text: 'Saved' } };
+    if (live) { this.startRunner(live); }
+    if (isNew) this.saveLeague();
+  }
+  subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
+  getView = () => this.view;
+  private set(patch: Partial<DynastyView>): void { if (this.closed) return; this.view = { ...this.view, ...patch }; this.listeners.forEach((f) => f()); }
+  hush = () => { if (this.view.message) this.set({ message: null }); };
+  say(text: string, tone: Notice['tone'] = 'good'): void { this.set({ message: { id: Date.now() + Math.random(), text, tone } }); }
+
+  // ---- saving ----
+
+  private enqueue(job: () => Promise<void>): Promise<void> {
+    if (this.view.save.state !== 'conflict') this.set({ save: { state: 'saving', text: 'Saving' } });
+    this.queue = this.queue.then(async () => {
+      if (this.view.save.state === 'conflict') return;
+      try { await job(); this.set({ save: { state: 'saved', text: 'Saved' } }); }
+      catch (e) {
+        if (e instanceof ConflictError) { this.runner?.stop(); this.set({ save: { state: 'conflict', text: `${e.message} Reload to carry on from there.` } }); }
+        else this.set({ save: { state: 'failed', text: 'This browser did not save your last step. Export the dynasty to keep it.' } });
+      }
+    });
+    return this.queue;
+  }
+  private saveLeague(): Promise<void> {
+    const { league } = this.view, live = this.paused();
+    return this.enqueue(async () => { await writeLeague(league, this.lastRevision, live); this.lastRevision = league.revision; });
+  }
+  /** Bids come fast, so only the newest auction state waits in the queue. */
+  private saveLive(): void {
+    if (this.liveQueued) return;
+    this.liveQueued = true;
+    void this.enqueue(async () => { this.liveQueued = false; const s = this.paused(); if (s && this.lastRevision !== null) await writeLive(this.view.league.id, s, this.lastRevision); });
+  }
+  private paused(): AuctionState | null { const s = this.view.live; return s && pause(s, Date.now()); }
+  settled = () => this.queue;
+  private conflicted = (): boolean => this.view.save.state === 'conflict';
+
+  private apply(fn: (l: League) => League): boolean {
+    if (this.view.save.state === 'conflict' || this.view.busy) return false;
+    try { this.set({ league: fn(this.view.league), message: null }); } catch (e) {
+      if (!(e instanceof RuleError)) throw e;
+      this.say(e.message, 'bad');
+      return false;
+    }
+    void this.saveLeague();
+    return true;
+  }
+
+  // ---- auction ----
+
+  openAuction(pace: PaceId, breaks: boolean): void {
+    const plan = this.view.league.auction;
+    if (!plan || this.view.live) return;
+    this.startRunner(createAuction({ seed: plan.seed, pace, breaks, now: Date.now() }, plan.setup));
+    this.runner!.start();
+  }
+  private onAuto = false;
+  private startRunner(state: AuctionState): void {
+    // While the AI bids for you, your team plans like any other.
+    const value = ownerValuation(this.view.league, () => (this.onAuto ? [] : [this.view.league.userTeam]));
+    const me = this.view.league.userTeam;
+    this.runner = new AuctionRunner(state, {
+      now: () => Date.now(), humans: () => [me], limitOf: (s, t) => value(s, t).limit,
+      // Players nobody wants go by quickly. Your starred targets always get the full clock.
+      mayHurry: (s) => !this.view.league.watch.includes(s.lot!.playerId),
+      onChange: (s) => {
+        if (s.phase === 'complete') this.runner?.stop();
+        this.set({ live: s, auction: this.auctionView(s) });
+        this.saveLive();
+      },
+    });
+    this.view = { ...this.view, live: state, auction: this.auctionView(state) };
+  }
+  private auctionView(s: AuctionState, notice: Notice | null = null): GameView {
+    const l = this.view.league, me = l.userTeam, watch = new Set(l.watch);
+    const all = Object.keys(l.teams), others = all.filter((t) => t !== me);
+    if (s.lot && s.lot.status !== 'open' && this.reason.lot !== s.lot.id) this.reason = { lot: s.lot.id, text: s.lot.bids.at(-1)?.teamId === me ? null : explainWin(l, s) };
+    const at = s.lot?.index ?? -1;
+    return {
+      mode: 'solo', auction: toPublic(s), me, owners: { [me]: 'You' }, away: [], isHost: true, hostName: 'You', clockOffset: 0,
+      notice, bidPending: false, online: true, resultDigest: null,
+      dynasty: {
+        watch, reason: s.lot && s.lot.status !== 'open' ? this.reason.text : null,
+        targetsLeft: s.order.slice(at + 1).filter((o) => watch.has(o.playerId)).length,
+        toggleWatch: (id) => this.toggleWatch(id),
+        skip: (to) => {
+          const set = s.lot?.setId;
+          this.onAuto = to === 'auto';
+          this.runner?.skip(to === 'auto' ? all : others, (x) => (to === 'target' ? watch.has(x.lot!.playerId) : to === 'set' ? x.lot!.setId !== set : false));
+        },
+      },
+      bid: (amount) => {
+        const lot = this.runner?.state.lot;
+        if (!lot) return;
+        const o = this.runner!.bid({ teamId: me, lotId: lot.id, amount, requestId: randomId() });
+        if (!o.ok) this.set({ auction: this.auctionView(this.runner!.state, { id: Date.now(), text: o.message, tone: 'bad' }) });
+      },
+      pass: () => { const lot = this.runner?.state.lot; if (lot) this.runner!.pass(me, lot.id); },
+      resume: () => this.runner?.resume(),
+      togglePause: () => (this.runner?.state.pausedRemaining === null ? this.runner.pause() : this.runner?.unpause()),
+      leave: () => undefined, playAgain: () => undefined,
+    };
+  }
+  toggleWatch(id: string): void {
+    const w = this.view.league.watch;
+    this.apply((l) => setWatch(l, w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));
+    if (this.view.live) this.set({ auction: this.auctionView(this.runner?.state ?? this.view.live) });
+  }
+  /** Squads are charged here and nowhere else. The finished auction is cleared in the same save. */
+  closeAuction(): void {
+    const s = this.view.live;
+    if (!s || s.phase !== 'complete') return;
+    const live = this.view.live;
+    this.view = { ...this.view, live: null, auction: null };
+    if (!this.apply((l) => finishAuction(l, s))) this.view = { ...this.view, live };
+    else { this.runner = null; }
+  }
+
+  // ---- season ----
+
+  async sim(mode: SimMode): Promise<void> {
+    if (this.view.busy || this.view.save.state === 'conflict') return;
+    this.stopping = false;
+    this.set({ busy: true, message: null });
+    let note = 'Stopped.', tone: Notice['tone'] = 'good';
+    try {
+      const run = simulate(this.view.league, mode);
+      for (;;) {
+        const step = run.next();
+        if (step.done) { note = step.value; break; }
+        this.set({ league: step.value });
+        await this.saveLeague();
+        if (this.conflicted()) break;
+        if (this.stopping || this.closed) break;
+      }
+    } catch (e) { if (!(e instanceof RuleError)) throw e; note = e.message; tone = 'bad'; } finally { this.set({ busy: false }); }
+    if (!this.conflicted()) this.say(note, tone);
+  }
+  stopSim = () => { this.stopping = true; };
+  playOne = () => this.apply(playMatch);
+  lineup = (ids: string[] | null) => this.apply((l) => setLineup(l, ids));
+
+  // ---- offseason ----
+
+  startOffseason = () => this.apply(beginOffseason);
+  decide = (d: League['decisions']) => this.apply((l) => setDecisions(l, d));
+  lock = () => this.apply(lockDecisions);
+  draftPick = () => this.apply(draftNext);
+  draftRest = () => this.apply((l) => { let n = l; while (!draftDone(n)) n = draftNext(n); return n; });
+  closeDraft = () => this.apply(finishDraft);
+
+  next = () => nextFixture(this.view.league);
+  close(): void { if (this.runner && this.view.live?.phase !== 'complete') this.runner.pause(); this.runner?.stop(); this.closed = true; this.listeners.clear(); }
+
+  /** Names, squads and labels for the shared auction screens. */
+  gameData(): GameData {
+    const l = this.view.league;
+    const opening = l.season === 2027;
+    return {
+      label: opening ? 'Real 2027 pool' : `${l.season}, simulated`, note: opening ? ', simulated bidding' : '',
+      player: (id) => {
+        const p = l.players[id]!;
+        return {
+          id, name: p.name, role: p.role, overseas: p.overseas, country: p.country ?? 'Overseas', rating: overall(p),
+          tags: p.origin === 'prospect' ? ['Fictional prospect'] : [], facts: [['Age', String(p.age)], [p.country ?? 'Overseas', basisText[p.ratingBasis]]],
+        };
+      },
+      setName: (id) => l.auction?.setNames[id] ?? id,
+      roster: (t) => [
+        ...squadOf(l, t.id).map((p) => ({ playerId: p.id, price: p.contract!.salary, retained: true })),
+        ...t.bought.map((b) => ({ ...b, retained: false })),
+      ],
+      ownerNote: (id) => `${l.rules.styles[l.teams[id]!.style].label.toLowerCase()}. ${l.rules.styles[l.teams[id]!.style].blurb}`,
+      targets: IDEAL,
+    };
+  }
+}

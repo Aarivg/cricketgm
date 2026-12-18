@@ -1,0 +1,202 @@
+/**
+ * T20 match model. Each innings runs through powerplay, middle and death phases. Within a phase every delivery is one
+ * seeded draw from outcome odds set by: batter skill, bowler skill, pitch and home edge, wickets in hand, and the chase.
+ * Both sides always play under the same odds. Nothing looks at who the user is, the table, or past results.
+ */
+import { hash, mulberry32 } from '../rng.ts';
+import type { TeamId } from '../types.ts';
+import type { DynastyRules } from './rules.ts';
+import { isBowler } from './rules.ts';
+import type { BatLine, BowlLine, DPlayer, Innings, MatchResult } from './types.ts';
+
+export interface Side { teamId: TeamId; xi: DPlayer[] }
+export interface MatchInput { seed: string; home: Side; away: Side; venue: TeamId; neutral: boolean; rules: DynastyRules }
+
+const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
+
+/** Overs per bowler, in order, obeying the per-bowler cap and no back-to-back overs. */
+export function bowlingPlan(xi: DPlayer[], r: DynastyRules, spinEdge: number): DPlayer[] {
+  const { maxOvers, maxOversPerBowler: cap } = r.season;
+  const rate = (p: DPlayer) => p.bowl + p.form * r.match.formWeight + (p.bowlStyle === 'spin' ? spinEdge : 0);
+  const options = xi.filter((p) => isBowler(p.role)).sort((a, b) => rate(b) - rate(a) || (a.id < b.id ? -1 : 1));
+  const left = new Map<string, number>();
+  // Best bowlers get full quotas; the last places share what remains.
+  let todo = maxOvers;
+  options.forEach((p, i) => {
+    const behind = options.length - i - 1;
+    const weak = i >= 4 && behind > 0 ? Math.ceil(todo / (behind + 1)) : cap;
+    const n = Math.min(cap, todo, weak);
+    left.set(p.id, n);
+    todo -= n;
+  });
+  const plan: DPlayer[] = [];
+  for (let over = 1; over <= maxOvers; over++) {
+    const last = plan[plan.length - 1]?.id;
+    const remaining = maxOvers - over + 1;
+    const fits = (p: DPlayer) => {
+      // After this over, every bowler's remaining overs must still fit without bowling twice in a row.
+      const after = remaining - 1;
+      return options.every((q) => {
+        const n = left.get(q.id)! - (q === p ? 1 : 0);
+        return n <= (q === p ? Math.floor(after / 2) : Math.ceil(after / 2));
+      });
+    };
+    const want = (p: DPlayer) => {
+      const n = left.get(p.id)!;
+      const death = over >= 16, power = over <= 6;
+      return rate(p) * (death ? 1 : 0.35) + (p.bowlStyle === 'pace' ? (death ? 9 : power ? 12 : -8) : power ? -10 : death ? -12 : 10) + n * 4 - (power && n <= 2 ? 10 : 0);
+    };
+    const can = options.filter((p) => left.get(p.id)! > 0 && p.id !== last);
+    const pickFrom = can.filter(fits);
+    const next = (pickFrom.length ? pickFrom : can).sort((a, b) => want(b) - want(a) || (a.id < b.id ? -1 : 1))[0]!;
+    left.set(next.id, left.get(next.id)! - 1);
+    plan.push(next);
+  }
+  return plan;
+}
+
+interface Conditions { runs: number; spin: number; pace: number }
+
+function playInnings(o: {
+  rnd: () => number; bat: Side; bowl: Side; batEdge: number; bowlEdge: number; cond: Conditions; target: number | null; r: DynastyRules;
+}): Innings {
+  const { rnd, r, cond, target } = o;
+  const overs = r.season.maxOvers;
+  const plan = bowlingPlan(o.bowl.xi, r, cond.spin);
+  const bat: BatLine[] = o.bat.xi.map((p) => ({ id: p.id, r: 0, b: 0, f: 0, s: 0, how: null, by: null }));
+  const bowl = new Map<string, BowlLine>();
+  const phases = r.match.phases.map(() => ({ runs: 0, wkts: 0, balls: 0 }));
+  let runs = 0, wkts = 0, balls = 0, extras = 0, striker = 0, other = 1, nextIn = 2;
+
+  const done = () => wkts >= 10 || (target !== null && runs >= target);
+  for (let over = 1; over <= overs && !done(); over++) {
+    const b = plan[over - 1]!;
+    const line = bowl.get(b.id) ?? { id: b.id, b: 0, r: 0, w: 0 };
+    bowl.set(b.id, line);
+    const pi = r.match.phases.findIndex((x) => over >= x.fromOver && over <= x.toOver);
+    const odds = r.match.phases[pi]!, ph = phases[pi]!;
+    const bowlSkill = b.bowl + b.form * r.match.formWeight + o.bowlEdge + (b.bowlStyle === 'spin' ? cond.spin : cond.pace);
+
+    for (let legal = 0; legal < 6 && !done();) {
+      if (rnd() < odds.wide) { runs++; extras++; line.r++; ph.runs++; continue; }
+      const me = bat[striker]!, p = o.bat.xi[striker]!;
+      // Batters take a few balls to settle, and tailenders' raw skill shows.
+      const settle = Math.min(4, me.b * 0.22) - 2;
+      const skill = p.bat + p.form * r.match.formWeight + o.batEdge + settle;
+      const edge = clamp((skill - bowlSkill) / 10, -4.5, 3);
+
+      const left = overs * 6 - balls, inHand = 10 - wkts;
+      // How hard to swing: wickets in hand early, the required rate when chasing.
+      const resources = inHand - 1.5 - (left / (overs * 6)) * 6.5;
+      let push = clamp(resources * 0.05, -0.22, 0.2);
+      if (target !== null) {
+        const need = ((target - runs) / left) * 6;
+        const par = 8.4 + (over > 15 ? 1.4 : over > 6 ? 0 : 0.2);
+        push = clamp(push * 0.6 + (need - par) * 0.055, -0.3, 0.55);
+      }
+      const boundary = Math.exp(0.125 * edge + push * 1.15 + cond.runs);
+      const single = Math.exp(0.035 * edge + push * 0.1 + cond.runs * 0.4);
+      const out = Math.exp(-0.17 * edge + push * 0.95 - cond.runs * 0.3);
+      const w = [
+        odds.wicket * out, odds.one * single, odds.two * single, odds.three, odds.four * boundary, odds.six * boundary * Math.exp(0.05 * edge), odds.dot,
+      ];
+      let x = rnd() * w.reduce((a, c) => a + c, 0), k = 0;
+      while (k < w.length - 1 && x >= w[k]!) { x -= w[k]!; k++; }
+
+      legal++; balls++; me.b++; line.b++; ph.balls++;
+      if (k === 0) {
+        wkts++; ph.wkts++;
+        const d = rnd();
+        me.how = d < 0.06 ? 'run out' : d < 0.24 ? 'bowled' : d < 0.34 ? 'lbw' : 'caught';
+        if (me.how !== 'run out') { me.by = b.id; line.w++; }
+        if (nextIn < 11) striker = nextIn++;
+        continue;
+      }
+      const scored = k === 6 ? 0 : [0, 1, 2, 3, 4, 6][k]!;
+      runs += scored; me.r += scored; line.r += scored; ph.runs += scored;
+      if (scored === 4) me.f++;
+      if (scored === 6) me.s++;
+      if (scored % 2) [striker, other] = [other, striker];
+    }
+    [striker, other] = [other, striker];
+  }
+  return { teamId: o.bat.teamId, runs, wkts, balls, extras, phases, bat: bat.filter((_, i) => i < Math.max(2, nextIn)), bowl: [...bowl.values()] };
+}
+
+/** One over a side, two wickets, best hitters against the best bowler. Repeats if level, then a seeded draw decides. */
+function superOver(rnd: () => number, sides: [Side, Side], r: DynastyRules): { winner: 0 | 1; runs: [number, number]; note: string } {
+  const bats = (s: Side) => [...s.xi].sort((a, b) => b.bat - a.bat || (a.id < b.id ? -1 : 1)).slice(0, 3).reduce((t, p) => t + p.bat, 0) / 3;
+  const ball = (s: Side) => Math.max(...s.xi.filter((p) => isBowler(p.role)).map((p) => p.bowl));
+  const over = (bat: Side, bowl: Side, target: number | null) => {
+    const edge = clamp((bats(bat) - ball(bowl)) / 10, -3, 3);
+    let runs = 0, out = 0;
+    for (let i = 0; i < 6 && out < 2 && (target === null || runs < target); i++) {
+      const x = rnd(), w = 0.1 * Math.exp(-0.17 * edge), hit = 0.36 * Math.exp(0.125 * edge);
+      if (x < w) out++;
+      else if (x < w + hit) runs += rnd() < 0.5 ? 4 : 6;
+      else runs += rnd() < 0.62 ? 1 : rnd() < 0.4 ? 2 : 0;
+    }
+    return runs;
+  };
+  let runs: [number, number] = [0, 0];
+  for (let n = 1; n <= r.match.superOverMaxRounds; n++) {
+    // The side that batted second bats first in the super over.
+    const b = over(sides[1], sides[0], null);
+    const a = over(sides[0], sides[1], b + 1);
+    runs = [a, b];
+    if (a !== b) return { winner: a > b ? 0 : 1, runs, note: n > 1 ? `after ${n} super overs` : '' };
+  }
+  return { winner: rnd() < 0.5 ? 0 : 1, runs, note: 'level after every super over, decided by draw' };
+}
+
+export function simulateMatch(m: MatchInput): MatchResult {
+  const { rules: r } = m;
+  const rnd = mulberry32(hash(m.seed));
+  const v = r.venues[m.venue] ?? { name: m.venue, runs: 0, spin: 0, pace: 0 };
+  const swing = (rnd() + rnd() - 1) * 2 * r.match.pitchSwing;
+  const turn = Math.round((rnd() - 0.5) * 3);
+  const cond: Conditions = { runs: v.runs + swing, spin: v.spin + turn, pace: v.pace - turn };
+  const homeWinsToss = rnd() < 0.5;
+  const chase = rnd() < 0.62;
+  const homeBatsFirst = homeWinsToss !== chase;
+  const [first, second] = homeBatsFirst ? [m.home, m.away] : [m.away, m.home];
+  const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill : 0);
+
+  const a = playInnings({ rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r });
+  const b = playInnings({ rnd, bat: second, bowl: first, batEdge: edge(second), bowlEdge: edge(first), cond, target: a.runs + 1, r });
+
+  let winner: TeamId, margin: string, so: MatchResult['superOver'] = null;
+  const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  if (b.runs > a.runs) { winner = second.teamId; margin = `${plural(10 - b.wkts, 'wicket')}, ${plural(r.season.maxOvers * 6 - b.balls, 'ball')} left`; }
+  else if (a.runs > b.runs) { winner = first.teamId; margin = plural(a.runs - b.runs, 'run'); }
+  else {
+    const s = superOver(rnd, [first, second], r);
+    winner = s.winner === 0 ? first.teamId : second.teamId;
+    margin = `super over${s.note ? `, ${s.note}` : ''}`;
+    so = { runs: s.runs, note: s.note };
+  }
+  const tags = [cond.runs > 0.06 ? 'Batting pitch' : cond.runs < -0.05 ? 'Slow pitch' : 'Even pitch'];
+  if (cond.spin >= 3) tags.push('turning'); else if (cond.pace >= 3) tags.push('seam movement');
+  const result: MatchResult = { innings: [a, b], winner, margin, superOver: so, best: '', conditions: tags.join(', ') };
+  result.best = bestPlayer(result);
+  return result;
+}
+
+/** Runs and wickets on one scale, used for player of the match and form. */
+export function impacts(m: MatchResult): Map<string, number> {
+  const out = new Map<string, number>();
+  const add = (id: string, n: number) => out.set(id, (out.get(id) ?? 0) + n);
+  const [a, b] = m.innings;
+  const rpb = (a.runs + b.runs) / Math.max(1, a.balls + b.balls);
+  for (const i of m.innings) {
+    for (const x of i.bat) if (x.b || x.how) add(x.id, x.r + (x.r - x.b * rpb) * 0.6 - (x.how && x.r < 10 ? 4 : 0));
+    for (const x of i.bowl) add(x.id, x.w * 21 + (x.b * rpb - x.r) * 0.9);
+  }
+  return out;
+}
+function bestPlayer(m: MatchResult): string {
+  const score = impacts(m);
+  const winners = m.innings.find((i) => i.teamId === m.winner)!, losers = m.innings.find((i) => i.teamId !== m.winner)!;
+  const onWinningSide = new Set([...winners.bat.map((x) => x.id), ...losers.bowl.map((x) => x.id)]);
+  return [...score].map(([id, s]) => [id, s + (onWinningSide.has(id) ? 15 : 0)] as const).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0]![0];
+}

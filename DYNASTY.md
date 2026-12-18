@@ -1,0 +1,136 @@
+# Dynasty
+
+Pick a franchise, redo the real 2027 mini-auction, play the season with the squad you actually build, then keep going: retentions, mega auctions, two waves of expansion teams, and a new season every year to 2035.
+
+## Start or resume
+
+1. Run the game (`npm install && npm run dev`) and choose **Play dynasty**.
+2. **New dynasty** picks your team, name, seed and house rules. **Resume** opens a saved one at the exact step you left.
+3. It saves by itself after every decision, bid and match. You can close the tab at any point, including mid-auction.
+
+Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a file** makes a backup. In the single-file build, where downloads may be blocked, use **Copy export** instead. **Import a save** always creates a new slot and never overwrites one.
+
+## What is real and what is simulated
+
+| | Source |
+| --- | --- |
+| 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, set order, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
+| Ratings, ages, bowling styles, potential, form | **Game only.** 321 known players have an estimate written for this game in `data/dynasty-estimates-2027.v1.json`. The other 156 get a role-based start from their base price plus a fixed per-player roll. None of these are official ratings. |
+| Every bid, squad, fixture, score, stat, retirement and transfer | **Simulated.** Alternate history, not a forecast. |
+| New players from 2028 on | **Real people.** 152 cricketers from the published December 2025 IPL auction list who are not in the 2027 file (`data/real-newcomers.v1.json`). Their names, countries, roles and ages are real. When they join and how good they become is simulated. No player is ever invented. |
+| Expansion franchises | **Fictional.** Guwahati Monsoon, Indore Arrows, Ranchi Cascades and Vizag Mariners are made up for this game. |
+| Rules after 2027 | **House rules.** Not official IPL regulations. |
+
+The real winning bids are not in the game. The file's `historicalOutcome` totals are not used.
+
+Player pages keep the two apart: "From the 2027 file" on one side, "In this game" on the other.
+
+## The loop
+
+**Auction, season, playoffs, recap, offseason, auction.** In 2028 and 2031 an expansion draft comes between the offseason and the mega auction. 2035 is the last season and ends with a summary of your dynasty.
+
+- **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
+- **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
+- **Playoffs.** Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final.
+- **Offseason.** Everyone ages once. Some retire, expired deals end, new players arrive. You retain (mega) or release (mini), and see the exact purse before you lock.
+
+### Expansion draft
+
+| | Teams join | League |
+| --- | --- | --- |
+| 2028 | Guwahati Monsoon (youth rebuild), Indore Arrows (star chasing) | 12 |
+| 2031 | Ranchi Cascades (value hunting), Vizag Mariners (win now) | 14 |
+
+1. Every existing team locks its retentions. Everyone else is let go.
+2. The new teams take turns picking from those players, in snake order: up to six each, at most two from any one team, at most four overseas. Picks cost ₹15, 11, 7, 5, 3 and 2 Cr. After three picks a team may pass to save money.
+3. Anyone not picked goes into the mega auction, where the new teams bid with the rest of their purse.
+
+Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion can be switched off on the New dynasty screen. A dynasty saved before expansion existed gets its first new teams at its next mega auction.
+
+### Your XI
+
+Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. The Impact Player rule, injuries and in-season trades are not modelled.
+
+## Match engine
+
+Each innings runs through a powerplay (overs 1 to 6), middle (7 to 15) and death (16 to 20). Each phase sets base odds for dots, runs, boundaries, wickets and wides. For every delivery those odds shift with:
+
+- batter skill against bowler skill, each with a little form
+- how settled the batter is
+- the ground and the day's pitch, including help for pace or spin, and a small home edge
+- wickets in hand, and in a chase the rate required
+
+An innings stops at 20 overs, 10 wickets, or when the target is passed. Bowlers bowl at most four overs and never two in a row. Ties go to a seeded super over. It does not count towards stats or run rate.
+
+There is no rubber-banding: the model never looks at who the user is, the table or earlier results. Over 5,400 test matches at opening strength, first innings averaged about 170, chasing sides won 51% and home sides 54%.
+
+**Net run rate** is runs per over scored minus runs per over conceded, from whole runs and balls. A side bowled out is charged its full 20 overs. **Level teams** are split by points, wins, net run rate, results against each other, then team code.
+
+**Repeatable.** Results come from the seed, the season and match ids, and the two XIs. The same seed and decisions give the same dynasty, with or without reloads. Nothing uses the clock or `Math.random`.
+
+## Players over time
+
+- Ratings move once a year by an age curve: rising to the mid-20s, flat to about 29, then falling. The most a rating can move is 4 points a year, and no rating can rise above 95.
+- Young players need matches and headroom to grow. Regulars decline a little more slowly.
+- Form runs from -10 to 10, drifts back towards zero every match, and keeps only a quarter of its value over the winter.
+- Retirement is possible from 34 and gets likelier with age and lack of use. Unsigned players stay available, because the supply of real players is finite.
+
+## Default house rules
+
+All in `data/dynasty-rules.v1.json`. The main ones can be changed on the New dynasty screen. Each save keeps its own copy, so later edits to the file never change a running dynasty.
+
+| Rule | Default |
+| --- | --- |
+| Squad | 18 to 25 players, at most 8 overseas |
+| Minimum squad | A bid must leave ₹0.30 Cr for each place still needed to reach 18. Any shortfall after the auction is filled at base price. If a full squad can't field a lawful XI, one surplus player is swapped out. |
+| Mega auctions | 2028, then every three seasons (2031, 2034) |
+| Mega retention | Up to 6, costing ₹18, 14, 11, 9, 6 and 4 Cr. Costs go to your kept players in rating order. Everyone else active goes into the pool. |
+| Right to match | Off, and cannot be turned on. It is not implemented. |
+| Purse | ₹135 Cr in 2028, rising ₹5 Cr a season, less retention costs or kept salaries. Unspent money does not carry over. |
+| Deals | Mega buys: 3 seasons, or 2 under ₹1 Cr. Mini buys: 2 seasons, or 1 under ₹1 Cr. All end by the next mega auction. |
+| Mini years | You keep your squad except for releases, retirements and expired deals |
+| New players | 19 a year from 2028 to 2035, oldest first, which uses the whole list |
+| Expansion | Two teams in 2028, two in 2031 |
+
+## AI owners
+
+Each team has a lasting style: win now, youth rebuild, value hunting or star chasing. It sets how much age, potential, form and price matter to them.
+
+### What they will pay
+
+- **One price curve.** Each auction has a single curve from rating to price. It is nearly flat for squad players, climbs fast, then levels off for the very best. It is set at the start so that buying the best available players would use up the room's money, so the same stars are dear every time.
+- **Each owner's number.** The going rate is then adjusted for role gap, whether the player would start, age and form (a little), purse per open place, and overseas places left.
+- **Scarcity.** The last good player in a role carries a premium of up to 30%. A player with several equals still to come goes for slightly less.
+- **Temperament.** A seeded roll makes each team bolder or meaner in each auction. Now and then a star sparks a bidding war. Above ₹19 Cr enthusiasm turns into money more slowly, so prices past ₹20 Cr stay rare.
+- **Saving for stars.** Four owners keep money and an overseas place back for each star still to come.
+- **Overseas places.** In 2027 there are 28 left in the league and 25 overseas players rated 77 or more. Owners count both, and do not spend a scarce place on a lesser player.
+- **Nobody good goes unsold by mistake.** If no rival would open the bidding on a player rated 77 or more, the three owners he would help most look again and offer a bargain price.
+- **Accelerated round.** Up to 20 unsold players rated 70 or more, whom some team could still sign, come back at the end and go for less.
+
+The numbers are under `pricing` in `data/dynasty-rules.v1.json`. `npm run data:prices 40` shows their effect. All of it is worked out again after every sale, and bids go through the same checks as yours, so owners cannot break money or squad rules.
+
+In the real 2027 pool the best players are rated 80 to 82, because everyone rated 85 or more was retained. In later seasons the same rating costs more: teams have bigger purses and there are fewer good players free.
+
+### Who they bid on, and when
+
+- **Shortlist.** Each owner ranks the players still to come by how much they would help that squad: empty roles, upgrades on a current starter, overseas places left, and how good the freely available replacements are. The list is a little longer than the places left and widens late on. Owners pass on everyone else, including players in a role they have already covered.
+- **Reserve.** A team that starts with four or more open places holds about two of them and roughly 30% of its purse for later sets. Teams with fewer openings hold one, or none if they have a single place to fill.
+- **Pace.** The reserve is released by sets called and good players already gone, not by lot count. Timing and size differ by style and by a seeded roll per team.
+- **Breaking it.** An owner spends reserved places and money on an unusually good fit, or on the last usable player for a role it is short in.
+- **No filler.** Squads can finish under 25. Only a team below the 18-player minimum buys to make up numbers.
+
+The numbers are under `pacing` in `data/dynasty-rules.v1.json`. `npm run data:pacing 40` shows their effect.
+
+When no rival wants a player, the clock drops to a few seconds. If you bid, it returns to normal. Players you starred always get the full clock.
+
+After 2027, the sets still run in role order but mix strong and weaker players, so later sets are worth waiting for.
+
+You see the reasons after each sale, in the auction summary, and for retentions and releases on the next auction's entry screen.
+
+## Saves
+
+- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
+- A save from a newer version, or one that fails a check, is never reset or deleted. You get the reason and can export the raw data.
+- Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
+- The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.
+- If the same dynasty is open in two tabs, the one that is behind stops and asks you to reload.

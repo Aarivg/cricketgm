@@ -1,0 +1,42 @@
+/**
+ * Each year's new faces. Every one is a real cricketer from a published IPL auction list who is not in the 2027 file.
+ * The game decides when they join and how good they are; it never invents a person.
+ */
+import { z } from 'zod';
+import raw from '../../data/real-newcomers.v1.json' with { type: 'json' };
+import { roll } from '../rng.ts';
+import type { DPlayer } from './types.ts';
+
+export const NEWCOMERS = z.object({
+  id: z.string(), note: z.string(), source: z.string(), sourceUrl: z.url(), retrieved: z.iso.date(),
+  players: z.array(z.object({ id: z.string(), name: z.string(), country: z.string(), overseas: z.boolean(), role: z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']), born: z.number().int(), basePriceLakh: z.number().int() })),
+}).parse(raw);
+
+const clean = (name: string) => name.toLowerCase().replace(/[^a-z]/g, '');
+
+/**
+ * The next `size` real players to join, oldest first so that nobody arrives past his prime and younger men have time to grow.
+ * Returns fewer, then none, once the list runs out.
+ */
+export function newcomersFor(season: number, size: number, known: readonly DPlayer[], seed: string): DPlayer[] {
+  const ids = new Set(known.map((p) => p.id)), names = new Set(known.map((p) => clean(p.name)));
+  return NEWCOMERS.players.filter((p) => !ids.has(p.id) && !names.has(clean(p.name)))
+    .map((p) => ({ p, at: p.born + 4 * roll(`${seed}|${p.id}|joins`) })).sort((a, b) => a.at - b.at || (a.p.id < b.p.id ? -1 : 1))
+    .slice(0, size).map(({ p }): DPlayer => {
+      const x = (what: string) => roll(`${seed}|${p.id}|${what}`);
+      const age = season - p.born;
+      // Reserve price sets the level, then a seeded roll: the same man can turn out a regular in one dynasty and a star in another.
+      const level = p.basePriceLakh >= 150 ? 73 : p.basePriceLakh >= 75 ? 69 : 61;
+      const peak = Math.round(level + x('level') * 10 + (x('gem') < 0.22 ? 9 : 0));
+      const main = Math.round(peak - Math.max(0, 26 - age) * 1.4);
+      const potential = Math.min(94, Math.max(main, peak + Math.round(Math.max(0, 30 - age) * (0.5 + x('potential')))));
+      const side = Math.round(8 + x('side') * 18);
+      const bowler = p.role === 'PACE' || p.role === 'SPIN';
+      return {
+        id: p.id, name: p.name, role: p.role, overseas: p.overseas, country: p.country, sourcedRole: null, origin: 'newcomer', ratingBasis: 'role-based', joined: season,
+        age, bat: bowler ? side : main, bowl: bowler ? main : p.role === 'AR' ? Math.round(main - 2 + x('tilt') * 4) : 0,
+        bowlStyle: p.role === 'PACE' ? 'pace' : p.role === 'SPIN' ? 'spin' : p.role === 'AR' ? (x('style') < 0.5 ? 'pace' : 'spin') : null,
+        potential, form: 0, basePrice: p.basePriceLakh, availableAfter: null, contract: null, retired: null, unsigned: 0, ratings: [], seasons: [],
+      };
+    });
+}
