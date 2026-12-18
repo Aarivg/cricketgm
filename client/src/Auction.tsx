@@ -6,6 +6,7 @@ import type { AuctionState, TeamId } from '../../shared/types.ts';
 import { ROLES, ROLE_LABEL, ROLE_PLURAL } from '../../shared/types.ts';
 import type { GameView } from './game.ts';
 import { Dialog, Origin, Paddle, Roster, TeamFacts, teamStyle, useGameData } from './ui.tsx';
+import { SaleNote, StrengthBoard, StrengthLine, useStrengths, type Strengths } from './Strength.tsx';
 
 type Call = 'open' | 'once' | 'twice' | 'closing' | 'sold' | 'unsold' | 'paused';
 const Cr = ({ v }: { v: number }) => <><small>₹</small>{croreDigits(v)}<small> Cr</small></>;
@@ -25,6 +26,8 @@ export function Auction({ g }: { g: GameView }) {
   const [leaving, setLeaving] = useState(false);
   const [tab, setTab] = useState<'bids' | 'squad' | 'teams' | 'lots'>('bids');
   const mine = g.me ? a.teams[g.me]! : null;
+  const st = useStrengths(a);
+  const nTeams = Object.keys(a.teams).length;
   const ownerOf = (id: TeamId) => brand(id).name + (g.owners[id] ? ` (${g.owners[id]})` : '');
   const leaveText = g.dynasty ? 'Your dynasty is saved. Come back any time to this player and this bid.' : g.mode === 'solo'
     ? 'This ends your solo auction. You will not be able to come back to it.'
@@ -40,7 +43,7 @@ export function Auction({ g }: { g: GameView }) {
       </header>
       {!g.online && <p className="banner banner-warn" role="alert">Connection lost. Reconnecting, and your seat is held.</p>}
 
-      {a.phase === 'break' ? <SetBreak g={g} onInspect={setInspect} /> : <Stage g={g} onInspect={setInspect} shortcuts={!inspect && !leaving} />}
+      {a.phase === 'break' ? <SetBreak g={g} onInspect={setInspect} st={st} /> : <Stage g={g} onInspect={setInspect} shortcuts={!inspect && !leaving} st={st} />}
 
       <div className="tabs" role="tablist" aria-label="Auction details">
         {([['bids', 'Bids'], ['squad', 'My squad'], ['teams', 'Teams'], ['lots', 'Lots']] as const).map(([id, label]) => (
@@ -51,10 +54,12 @@ export function Auction({ g }: { g: GameView }) {
         <section className="panel p-bids" id="panel-bids" aria-label="Recent bids"><h2>Recent bids</h2><RecentBids g={g} ownerOf={ownerOf} /></section>
         <section className="panel p-lots" id="panel-lots" aria-label="Lots"><Lots a={a} d={g.dynasty} /></section>
         <section className="panel p-squad" id="panel-squad" aria-label="My squad">
-          <h2>My squad</h2>{mine ? <><TeamFacts state={mine} limits={a.limits} /><Roster state={mine} /></> : <p>You are watching without a franchise.</p>}
+          <h2>My squad</h2>{mine ? <><TeamFacts state={mine} limits={a.limits} /><StrengthLine s={st.strengths[mine.id]!} rank={st.ranks[mine.id]!} of={nTeams} /><Roster state={mine} /></> : <p>You are watching without a franchise.</p>}
         </section>
         <section className="panel p-teams" id="panel-teams" aria-label="Teams">
-          <h2>Teams</h2>
+          <h2>Team overalls</h2>
+          <StrengthBoard st={st} me={g.me} onTeam={setInspect} name={(id) => data.player(id).name} />
+          <h2>Purses</h2>
           <ul className="team-rows">
             {Object.keys(a.teams).sort((x, y) => a.teams[y]!.purse - a.teams[x]!.purse).map((id) => (
               <li key={id}><button onClick={() => setInspect(id)} className={id === g.me ? 'mine' : ''}>
@@ -70,7 +75,7 @@ export function Auction({ g }: { g: GameView }) {
       {inspect && (
         <Dialog wide title={brand(inspect).name} onClose={() => setInspect(null)}>
           <p className="muted">{g.owners[inspect] ? `Run by ${g.owners[inspect] === 'You' ? 'you' : g.owners[inspect]}` : `AI: ${data.ownerNote(inspect)}`}</p>
-          <TeamFacts state={a.teams[inspect]!} limits={a.limits} /><Roster state={a.teams[inspect]!} />
+          <TeamFacts state={a.teams[inspect]!} limits={a.limits} /><StrengthLine s={st.strengths[inspect]!} rank={st.ranks[inspect]!} of={nTeams} /><Roster state={a.teams[inspect]!} />
         </Dialog>
       )}
       {leaving && (
@@ -83,7 +88,7 @@ export function Auction({ g }: { g: GameView }) {
   );
 }
 
-function Stage({ g, onInspect, shortcuts }: { g: GameView; onInspect: (id: TeamId) => void; shortcuts: boolean }) {
+function Stage({ g, onInspect, shortcuts, st }: { g: GameView; onInspect: (id: TeamId) => void; shortcuts: boolean; st: Strengths }) {
   const a = g.auction;
   const lot = a.lot!;
   const data = useGameData();
@@ -164,6 +169,8 @@ function Stage({ g, onInspect, shortcuts }: { g: GameView; onInspect: (id: TeamI
           <span className="pips" aria-hidden="true">{Array.from({ length: span }, (_, i) => <i key={i} className={open && i < secs ? 'on' : ''} />)}</span>
         </div>
       </div>
+
+      {lot.status === 'sold' && st.last?.playerId === lot.playerId && <SaleNote e={st.last} name={p.name} />}
 
       <ul className="floor" data-teams={Object.keys(a.teams).length} aria-label="Franchise paddles">
         {Object.keys(a.teams).map((id) => {
@@ -267,7 +274,7 @@ function Lots({ a, d }: { a: GameView['auction']; d: GameView['dynasty'] }) {
   );
 }
 
-function SetBreak({ g, onInspect }: { g: GameView; onInspect: (id: TeamId) => void }) {
+function SetBreak({ g, onInspect, st }: { g: GameView; onInspect: (id: TeamId) => void; st: Strengths }) {
   const a = g.auction;
   const { player, setName, roster, targets } = useGameData();
   const done = a.lot!.setId;
@@ -283,6 +290,7 @@ function SetBreak({ g, onInspect }: { g: GameView; onInspect: (id: TeamId) => vo
       {mine && (
         <>
           <TeamFacts state={mine} limits={a.limits} />
+          <StrengthLine s={st.strengths[mine.id]!} rank={st.ranks[mine.id]!} of={Object.keys(a.teams).length} />
           <ul className="need">{ROLES.map((r) => {
             const have = roster(mine).filter((x) => player(x.playerId).role === r).length;
             const want = targets[r];

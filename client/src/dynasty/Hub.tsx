@@ -7,12 +7,14 @@ import { nextMegaAfter } from '../../../shared/dynasty/rules.ts';
 import type { DPlayer, Fixture, League, RecordKey, TableRow, Transaction } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
 import { Paddle, TeamFacts } from '../ui.tsx';
+import { StrengthBoard, StrengthLine } from '../Strength.tsx';
+import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
 export type HubTab = 'home' | 'squad' | 'fixtures' | 'table' | 'stats' | 'history';
 const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['history', 'History']];
-interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void }
+interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
   return (
@@ -23,7 +25,7 @@ export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab
   );
 }
 
-function Season({ game, view, onPlayer, onMatch }: P) {
+function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
   const l = view.league, me = l.userTeam;
   const rows = table(l);
   const mine = rows.find((r) => r.teamId === me)!;
@@ -65,7 +67,7 @@ function Season({ game, view, onPlayer, onMatch }: P) {
         <section>
           <h2>Where you stand</h2>
           {mine.played > 0 && <p><strong className="big">{ordinal(mine.rank)}</strong> {mine.points} points from {mine.played}, net run rate {signed(mine.nrr)}</p>}
-          <MiniTable rows={rows} me={me} cut={4} />
+          <MiniTable l={l} rows={rows} me={me} cut={4} onTeam={onTeam} />
         </section>
         <section>
           <h2>Latest results</h2>
@@ -87,14 +89,16 @@ function Versus({ l, f, rows }: { l: League; f: Fixture; rows: TableRow[] }) {
   const side = (id: TeamId) => { const r = rows.find((x) => x.teamId === id)!; return <div className={id === l.userTeam ? 'vs-side mine' : 'vs-side'}><Paddle id={id} size="m" /><span>{teamName(id)}<small>{r.wins} won, {r.losses} lost</small></span></div>; };
   return <div className="vs">{side(f.home)}<span className="vs-v">v</span>{side(f.away)}</div>;
 }
-function MiniTable({ rows, me, cut }: { rows: TableRow[]; me: TeamId; cut: number }) {
+function MiniTable({ l, rows, me, cut, onTeam }: { l: League; rows: TableRow[]; me: TeamId; cut: number; onTeam: (id: TeamId) => void }) {
+  const { strengths } = leagueStrengths(l);
   return (
-    <table className="stats ladder"><thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><span className="ladder-team"><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /></span></td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
+    <table className="stats ladder"><thead><tr><th>Team</th><th title="Team overall: average rating of the best lawful XI">Ovr</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><button className="linkish ladder-team" aria-label={`${teamName(r.teamId)} team page`} onClick={() => onTeam(r.teamId)}><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /></button></td><td>{strengths[r.teamId]!.overall.toFixed(1)}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
   );
 }
 
 function Squad({ game, view, onPlayer }: P) {
+  const st = leagueStrengths(view.league);
   const l = view.league, squad = squadOf(l, l.userTeam), r = l.rules;
   const next = nextUserFixture(l), date = next?.date ?? null;
   const locked = l.phase !== 'season' && l.phase !== 'playoffs';
@@ -115,6 +119,7 @@ function Squad({ game, view, onPlayer }: P) {
   return (
     <>
       <TeamFacts state={{ purse: l.teams[l.userTeam]!.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={{ maxSquad: r.squad.max, maxOverseas: r.squad.maxOverseas }} />
+      <StrengthLine s={st.strengths[l.userTeam]!} rank={st.ranks[l.userTeam]!} of={Object.keys(st.strengths).length} />
       <div className="pre">
         <section>
           <h2>{draft ? 'Editing your XI' : own ? 'Your XI' : 'Auto-picked XI'}</h2>
@@ -174,14 +179,17 @@ function Fixtures({ view, onMatch }: P) {
   );
 }
 
-function Table({ view }: P) {
+function Table({ view, onTeam }: P) {
   const l = view.league, rows = table(l);
   return (
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
-      <MiniTable rows={rows} me={l.userTeam} cut={4} />
+      <MiniTable l={l} rows={rows} me={l.userTeam} cut={4} onTeam={onTeam} />
       <p className="muted">The top four reach the playoffs. First and second get two chances at the final. Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
+      <h2>Team overalls <Src kind="sim" /></h2>
+      <StrengthBoard st={leagueStrengths(l)} me={l.userTeam} onTeam={onTeam} />
+      <p className="muted">Overall is the average rating of each squad's best lawful XI (four overseas at most, a keeper, five bowling options). Batting is the XI's top seven batters, bowling its top five bowlers, depth the best five players outside it. Pick a team to see its page.</p>
     </section>
   );
 }

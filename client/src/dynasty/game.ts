@@ -209,6 +209,7 @@ export class DynastyGame {
         };
       },
       setName: (id) => l.auction?.setNames[id] ?? id,
+      skills: (id) => ({ bat: l.players[id]!.bat, bowl: l.players[id]!.bowl }),
       roster: (t) => [
         ...squadOf(l, t.id).map((p) => ({ playerId: p.id, price: p.contract!.salary, retained: true })),
         ...t.bought.map((b) => ({ ...b, retained: false })),

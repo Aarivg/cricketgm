@@ -127,8 +127,8 @@ function reason(p: DPlayer, s: SeasonStats | undefined, delta: number, parts: { 
   const line = statLine(s, show);
   const notes: string[] = [];
   if (Math.abs(parts.perf) >= 0.6) notes.push(parts.perf > 0 ? 'beat what his rating promised' : 'below what his rating promised');
-  if (parts.age <= -0.8) notes.push(`age ${age}`);
-  else if (parts.age >= 1 && time >= 0.5) notes.push(`age ${age}, a regular, still improving`);
+  if (parts.age <= -0.8) notes.push(delta > 0 ? `despite turning ${age}` : `age ${age}`);
+  else if (parts.age >= 1 && time >= 0.5) notes.push(delta < 0 ? `despite being ${age} and a regular` : `age ${age}, a regular, still improving`);
   else if (parts.age > 0 && time < 0.3) notes.push('too few games to improve much');
   if (!s?.m) return `${sign}: did not play${notes.length ? `, ${notes.join(', ')}` : ''}`;
   return `${sign} after ${line}${notes.length ? ` (${notes.join('; ')})` : ''}`;

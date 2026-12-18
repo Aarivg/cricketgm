@@ -3,15 +3,18 @@ import { formatCr } from '../../../shared/money.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
 import { joiningIn, purseEffect, suggestDecisions } from '../../../shared/dynasty/league.ts';
 import { squadOf } from '../../../shared/dynasty/owners.ts';
+import { leagueStrengths, strengthsDuring } from '../../../shared/dynasty/strength.ts';
+import { strengthRanks } from '../../../shared/strength.ts';
+import { ordinal } from '../Strength.tsx';
 import { isMegaSeason } from '../../../shared/dynasty/rules.ts';
 import type { DPlayer, Fixture } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL } from '../../../shared/types.ts';
-import { Dialog, Paddle } from '../ui.tsx';
+import { Dialog, Paddle, teamStyle } from '../ui.tsx';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { joinNames } from './Draft.tsx';
 import { MatchLine, PName, Src, teamName } from './parts.tsx';
 
-export function Recap({ game, view, onPlayer, onMatch, onHistory }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onHistory: () => void }) {
+export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: string) => void; onHistory: () => void }) {
   const l = view.league, h = l.history[l.history.length - 1]!;
   const mega = isMegaSeason(l.rules, l.season + 1);
   const best = squadOf(l, l.userTeam).map((p) => ({ p, s: p.seasons.find((x) => x.season === l.season) })).filter((x) => x.s).sort((a, b) => (b.s!.runs + b.s!.wkts * 22) - (a.s!.runs + a.s!.wkts * 22)).slice(0, 3);
@@ -42,8 +45,41 @@ export function Recap({ game, view, onPlayer, onMatch, onHistory }: { game: Dyna
           <button className="btn btn-line" onClick={onHistory}>See history and records</button>
         </section>
       </div>
+      <TeamOveralls l={l} onTeam={onTeam} />
       <RatingChanges l={l} onPlayer={onPlayer} />
     </div>
+  );
+}
+
+/** Every franchise's overall as the season was played, and after the end-of-season rating changes. */
+function TeamOveralls({ l, onTeam }: { l: DynastyView['league']; onTeam: (id: string) => void }) {
+  const now = leagueStrengths(l), during = strengthsDuring(l, l.season), table = l.history.at(-1)!.table;
+  const before = strengthRanks(during);
+  const order = Object.keys(now.strengths).sort((a, b) => now.ranks[a]! - now.ranks[b]!);
+  const finish = (id: string) => table.find((r) => r.teamId === id)?.rank;
+  const me = l.userTeam, n = order.length;
+  return (
+    <section>
+      <h2>Team overalls <Src kind="sim" /></h2>
+      <p>You played the season as the {ordinal(before[me]!)} strongest of {n} ({during[me]!.overall.toFixed(1)}) and finished {ordinal(finish(me)!)} in the league. After the rating changes you are {ordinal(now.ranks[me]!)} ({now.strengths[me]!.overall.toFixed(1)}).</p>
+      <div className="scroll"><table className="stats card strength-table">
+        <thead><tr><th>#</th><th>Team</th><th>Overall</th><th>Bat</th><th>Bowl</th><th>Depth</th><th>In {l.season}</th><th>Change</th><th>Finished</th></tr></thead>
+        <tbody>{order.map((id) => {
+          const s = now.strengths[id]!, d = s.overall - during[id]!.overall;
+          return (
+            <tr key={id} className={id === me ? 'mine' : ''}>
+              <td>{now.ranks[id]}</td>
+              <td><button className="linkish team-code" style={teamStyle(id)} onClick={() => onTeam(id)}>{id}</button></td>
+              <td><strong>{s.overall.toFixed(1)}</strong></td><td>{s.batting.toFixed(1)}</td><td>{s.bowling.toFixed(1)}</td><td>{s.depth.toFixed(1)}</td>
+              <td>{during[id]!.overall.toFixed(1)} <small className="muted">{ordinal(before[id]!)}</small></td>
+              <td><span className={d > 0.05 ? 'delta up' : d < -0.05 ? 'delta down' : 'delta'}>{d > 0 ? '+' : d < 0 ? '−' : ''}{Math.abs(d).toFixed(1)}</span></td>
+              <td>{finish(id) ? ordinal(finish(id)!) : '-'}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div>
+      <p className="muted">Overall is the average rating of the best lawful XI. "In {l.season}" uses the ratings the season was played at.</p>
+    </section>
   );
 }
 

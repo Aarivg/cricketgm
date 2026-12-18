@@ -15,6 +15,8 @@ export interface GameData {
   roster(t: TeamState): { playerId: string; price: number; retained: boolean }[];
   ownerNote(id: TeamId): string;
   targets: Record<Role, number>;
+  /** Batting and bowling skill, where the game knows them. Otherwise team strength estimates them from role and rating. */
+  skills?(id: string): { bat: number; bowl: number };
 }
 export const STANDALONE: GameData = {
   label: DATASET.label, note: ', simulated bidding',
