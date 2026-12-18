@@ -53,7 +53,12 @@ export interface Dataset {
 }
 
 export interface Bid { teamId: TeamId; amount: number; at: number }
+export interface MatchRights {
+  cards: Record<TeamId, number>;
+  options: Record<string, { teamId: TeamId; limit: number; capped?: boolean; quota?: number }>;
+}
 export interface LotResult {
+  matched?: boolean;
   lotIndex: number; playerId: string; setId: string;
   status: 'sold' | 'unsold'; teamId: TeamId | null; price: number | null; bidCount: number;
 }
@@ -86,6 +91,7 @@ export interface TeamState {
   squadCount: number; overseasCount: number;
 }
 export interface AuctionState {
+  rtm?: 'offer' | 'raise' | 'confirm';
   version: number;
   datasetId: string;
   rulesVersion: string;
@@ -102,6 +108,7 @@ export interface AuctionState {
   history: LotResult[];
   /** Players who get a second call at the end if they went unsold, best first. Empty once they have been called back. */
   recall?: string[];
+  rights?: MatchRights;
   /** requestId -> outcome, so a repeated request is answered but never re-applied. */
   processed: Record<string, BidOutcome>;
 }

@@ -24,6 +24,7 @@ export interface AuctionSetup {
   teams: { id: TeamId; purse: number; squadCount: number; overseasCount: number }[];
   /** Who may come back in the accelerated round if unsold, best first. `limits.maxRecall` caps how many do. */
   recall?: string[];
+  rights?: AuctionState['rights'];
 }
 /** Set id of players called back after going unsold. */
 export const RECALL_SET = 'RECALL';
@@ -53,6 +54,7 @@ export function createAuction(
     pace: opts.pace, breaks: opts.breaks, phase: 'live', pausedRemaining: null,
     limits: setup.limits, order: setup.order,
     lot: null, teams, history: [], processed: {},
+    ...(setup.rights ? { rights: setup.rights } : {}),
     ...(setup.recall ? { recall: setup.recall } : {}),
   };
   return setup.order.length ? { ...base, lot: openLot(base, 0, opts.now) } : { ...base, phase: 'complete' };
@@ -126,7 +128,7 @@ export function placeBid(s: AuctionState, b: BidInput, now: number): { state: Au
 function checkBid(s: AuctionState, b: BidInput, now: number): BidOutcome {
   const lot = s.lot;
   if (lot && b.lotId !== lot.id) return no('OLD_LOT', 'That bid was for an earlier player. Bidding has moved on.');
-  if (s.phase !== 'live' || !lot) return no('NOT_LIVE', 'The auction is not taking bids right now.');
+  if (s.rtm || s.phase !== 'live' || !lot) return no('NOT_LIVE', 'The auction is not taking bids right now.');
   if (s.pausedRemaining !== null) return no('PAUSED', 'The auction is paused.');
   if (lot.status !== 'open' || now >= lot.deadline) return no('LOT_CLOSED', 'Too late: bidding on this player has closed.');
   if (!isMoney(b.amount)) return no('BAD_AMOUNT', 'Bids must be a whole number of lakhs.');
@@ -178,13 +180,66 @@ export function quieten(s: AuctionState, now: number): AuctionState {
 }
 
 /** Closes the lot once its deadline has passed. Calling it early or twice changes nothing. */
-export function settle(s: AuctionState, now: number): AuctionState {
+export function canMatch(s: AuctionState, playerId: string) {
+  const right = s.rights?.options[playerId];
+  if (!right || !s.rights!.cards[right.teamId]) return false;
+  return right.quota === undefined || s.history.filter(h => h.matched && h.teamId === right.teamId &&
+    s.rights!.options[h.playerId]?.capped === right.capped).length < right.quota;
+}
+
+type Ceiling = (s: AuctionState, id: TeamId) => number;
+function raiseFinal(s: AuctionState, now: number, amount: number) {
+  const lot = s.lot!, bid = leadingBid(lot)!;
+  if (amount <= bid.amount || !isMoney(amount) || teamBlock(s,bid.teamId,amount)) return s;
+  return bump(s,{lot:{ ...lot, bids:[...lot.bids,{...bid,at:now,amount}] }});
+}
+function aiRaise(s: AuctionState, now: number, ceiling?: Ceiling) {
+  const win = leadingBid(s.lot!)!;
+  const amount = Math.min(ceiling?.(s,win.teamId) ?? win.amount, Math.ceil(win.amount*1.18));
+  return raiseFinal(s,now,Math.floor(amount));
+}
+
+export function answerMatch(s: AuctionState, now: number, answer: boolean | number, ceiling?: Ceiling) {
+  if (!s.rtm || !s.lot || !s.rights) return s;
+  const option = s.rights.options[s.lot.playerId]!;
+  const ready = { ...s, pausedRemaining:null, rtm:undefined };
+  if (s.rtm === 'raise') {
+    const raised = typeof answer === 'number' ? raiseFinal(ready,now,answer) : ready;
+    return completeSale(raised,now,leadingBid(raised.lot!)!.amount <= option.limit);
+  }
+  if (!answer) return completeSale(ready,now,false);
+  if (s.rtm === 'offer') return bump(aiRaise(ready,now,ceiling),{rtm:'confirm'});
+  if (teamBlock(ready,option.teamId,leadingBid(s.lot)!.amount)) return s;
+  return completeSale(ready,now,true);
+}
+
+export function settle(s: AuctionState, now: number, humans: readonly TeamId[] = [], ceiling?: Ceiling): AuctionState {
+  if (s.rtm) return s;
   const lot = s.lot;
   if (s.phase !== 'live' || !lot || lot.status !== 'open' || s.pausedRemaining !== null || now < lot.deadline) return s;
-  const win = leadingBid(lot);
+  const win = leadingBid(lot), option = s.rights?.options[lot.playerId];
+  if (!option || !win || win.teamId === option.teamId || !canMatch(s,lot.playerId) || teamBlock(s,option.teamId,win.amount)) return completeSale(s,now,false);
+  if (humans.includes(option.teamId)) return bump(s,{rtm:'offer'});
+  if (option.limit < win.amount) return completeSale(s,now,false);
+  if (humans.includes(win.teamId)) return bump(s,{rtm:'raise'});
+  const raised = aiRaise(s,now,ceiling);
+  return completeSale(raised,now,leadingBid(raised.lot!)!.amount <= option.limit);
+}
+
+function completeSale(s: AuctionState, now: number, matched: boolean) {
+  const lot = s.lot!;
+  let win = leadingBid(lot);
+  const option = s.rights?.options[lot.playerId];
+  const cards = option ? s.rights!.cards[option.teamId] ?? 0 : 0;
+  if (matched && option && win && s.rights) {
+    win = { ...win, teamId: option.teamId, at: now };
+    s = { ...s, rights: { ...s.rights, cards: { ...s.rights.cards, [option.teamId]: cards - 1 } } };
+  }
+  const bids = matched && win ? [...lot.bids, win] : lot.bids;
   const result: LotResult = {
+    ...(matched ? { matched: true } : {}),
     lotIndex: lot.index, playerId: lot.playerId, setId: lot.setId, status: win ? 'sold' : 'unsold',
-    teamId: win?.teamId ?? null, price: win?.amount ?? null, bidCount: lot.bids.length,
+    teamId: win?.teamId ?? null, price: win?.amount ?? null, bidCount: bids.length,
   };
   let teams = s.teams;
   if (win) {
@@ -199,7 +254,7 @@ export function settle(s: AuctionState, now: number): AuctionState {
   }
   return bump(s, {
     teams, history: [...s.history, result],
-    lot: { ...lot, status: result.status, deadline: now + (lot.quiet && !win ? RULES.fastForward : timing(s)).settleMs },
+    lot: { ...lot, bids, status: result.status, deadline: now + (lot.quiet && !win ? RULES.fastForward : timing(s)).settleMs },
   });
 }
 

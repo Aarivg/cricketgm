@@ -16,7 +16,7 @@ export interface Strengths { strengths: Record<TeamId, TeamStrength>; ranks: Rec
  * latest buy, also its overall without him, so the screen can show what each buy changed.
  */
 export function useStrengths(a: PublicAuction): Strengths {
-  const { roster, player, skills } = useGameData();
+  const { roster, player, skills, lineup } = useGameData();
   const sold = a.history.filter((h) => h.status === 'sold').length;
   return useMemo(() => {
     const ids = Object.keys(a.teams);
@@ -24,13 +24,13 @@ export function useStrengths(a: PublicAuction): Strengths {
       const p = player(x.playerId), s = skills?.(x.playerId);
       return { id: p.id, role: p.role, overseas: p.overseas, rating: p.rating, ...(s ?? {}) };
     });
-    const strengths = Object.fromEntries(ids.map((t) => [t, teamStrength(squadOf(t))]));
+    const strengths = Object.fromEntries(ids.map((t) => [t, teamStrength(squadOf(t), lineup)]));
     const ranks = strengthRanks(strengths);
     const lastByTeam: Record<TeamId, SaleEffect> = {};
     let last: SaleEffect | null = null;
     for (const h of [...a.history].reverse()) {
       if (h.status !== 'sold' || !h.teamId || lastByTeam[h.teamId] || !(h.teamId in a.teams)) continue;
-      const before = teamStrength(squadOf(h.teamId, h.playerId));
+      const before = teamStrength(squadOf(h.teamId, h.playerId), lineup);
       const rankBefore = strengthRanks({ ...strengths, [h.teamId]: before })[h.teamId]!;
       const e = { teamId: h.teamId, playerId: h.playerId, before, after: strengths[h.teamId]!, rankBefore, rankAfter: ranks[h.teamId]! };
       lastByTeam[h.teamId] = e;

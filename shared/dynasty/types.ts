@@ -9,14 +9,42 @@ export type Phase = 'auction' | 'season' | 'playoffs' | 'recap' | 'offseason' | 
 export type Origin = 'retained-2027' | 'pool-2027' | 'late-2027' | 'newcomer' | 'prospect'; // 'prospect' only in saves from before the game stopped inventing players
 export type RatingBasis = 'game-estimate' | 'role-based' | 'prospect';
 
+export type Split = [balls: number, runs: number, outs: number, dots: number, boundaries: number];
+export type Splits = Record<string, Split>;
+export interface Stand { pair: [string,string]; runs: number; teamId: TeamId }
 export interface SeasonStats {
+  splits?: Splits; catches?: number; salary?: number;
   season: number; teamId: TeamId;
   m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;
   bowlBalls: number; conceded: number; wkts: number; bestW: number; bestR: number;
 }
-export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'draft' }
+export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'draft' | 'renewal' | 'transfer' }
+
+export interface Skills { powerplay: number; death: number; spin: number; pace: number }
+export interface Profile {
+  talent: { bat: number; bowl: number };
+  skills: Skills;
+  practice: Skills;
+  clutch: boolean;
+  confidence: number;
+  streak: number;
+  recovery: number;
+  injuries: Omit<Injury, 'left'>[];
+}
+export interface Career {
+  academy: number;
+  budget: number;
+  spent: number;
+  fans: number;
+  scouts: string[];
+  agreements?: Record<string,number>;
+  offers: Record<string, number>;
+  toss: 'auto' | 'bat' | 'field';
+}
 
 export interface DPlayer {
+  domestic?: import('./development.ts').DomesticLine[];
+  profile: Profile;
   id: string; name: string; role: Role; overseas: boolean; country: string | null;
   /** The role exactly as the supplied file has it. Null for newcomers. */
   sourcedRole: string | null;
@@ -44,12 +72,15 @@ export interface BatLine { id: string; r: number; b: number; f: number; s: numbe
 export interface BowlLine { id: string; b: number; r: number; w: number }
 export interface Innings {
   teamId: TeamId; runs: number; wkts: number; balls: number; extras: number;
+  analysis?: Record<string, Splits>; catches?: Record<string, number>; stand?: Stand;
+  practice?: Record<string, Skills>;
   phases: { runs: number; wkts: number; balls: number }[];
   bat: BatLine[]; bowl: BowlLine[];
 }
 export interface MatchResult {
   innings: [Innings, Innings]; winner: TeamId; margin: string;
   superOver: { runs: [number, number]; note: string } | null;
+  recap?: string;
   best: string; conditions: string;
   /** Impact Player swaps, at most one a side. Missing in results from before the rule. */
   impact?: ImpactSwap[];
@@ -64,6 +95,7 @@ export interface TableRow {
 }
 
 export interface TeamSeason {
+  coach?: string;
   id: TeamId; style: StyleId; purse: number;
   /** Ordered XI for the user. AI teams always pick automatically. */
   lineup: string[] | null;
@@ -71,14 +103,18 @@ export interface TeamSeason {
   subs: string[] | null;
 }
 export interface Transaction {
-  season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted';
+  season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted' | 'renewed' | 'transferred';
   playerId: string; teamId: TeamId | null; amount: number | null; note?: string;
 }
 export interface SeasonRecord {
+  payroll?: Record<string,[string,number]>;
+  games?: [string,string,string][];
+  stand?: Stand;
   season: number; champion: TeamId; runnerUp: TeamId; table: TableRow[];
   playoffs: { id: string; home: TeamId; away: TeamId; winner: TeamId; score: string }[];
   topBat: { playerId: string; teamId: TeamId; value: number } | null;
   topBowl: { playerId: string; teamId: TeamId; value: number } | null;
+  board?: { profit: number; fans: number; bonus: number };
   user: { rank: number; note: string };
 }
 export interface RecordEntry { value: number; text: string; playerId: string | null; teamId: TeamId; season: number }
@@ -91,6 +127,7 @@ export interface ExpansionDraft { teams: TeamId[]; order: TeamId[]; pool: { play
 export interface OwnerNote { teamId: TeamId; text: string }
 
 export interface League {
+  career: Career;
   app: 'paddle-up-dynasty'; schema: number; id: string; name: string; revision: number;
   seed: string; dataId: string; rules: DynastyRules;
   userTeam: TeamId; season: number; phase: Phase;

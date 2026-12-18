@@ -4,6 +4,7 @@ import raw from '../../data/ipl-2027-auction-data.json' with { type: 'json' };
 import estimates from '../../data/dynasty-estimates-2027.v1.json' with { type: 'json' };
 import type { LotEntry, Role, TeamId } from '../types.ts';
 import { roll } from '../rng.ts';
+import { profileFor } from './profile.ts';
 import type { DPlayer } from './types.ts';
 
 const money = z.number().int().nonnegative();
@@ -58,7 +59,7 @@ function gameRole(role: z.infer<typeof sourcedRole>, style: 'pace' | 'spin' | nu
 
 type SourcePlayer = { id: string; name: string; overseas: boolean; role: z.infer<typeof sourcedRole>; country?: string; basePriceLakh?: number; setCode?: string | null; availableAfterDate?: string };
 
-function openingPlayer(p: SourcePlayer, origin: DPlayer['origin']): DPlayer {
+function openingPlayer(p: SourcePlayer, origin: DPlayer['origin'], seed: string): DPlayer {
   const e = ESTIMATES[p.id];
   // The official set codes say pace (FA) or spin (SP). Elsewhere the style is a game estimate.
   const bySet = p.setCode?.includes('SP') ? 'spin' : p.setCode?.includes('FA') ? 'pace' : null;
@@ -79,6 +80,7 @@ function openingPlayer(p: SourcePlayer, origin: DPlayer['origin']): DPlayer {
   const best = Math.max(bat, bowl);
   const role = gameRole(p.role, style);
   return {
+    profile: profileFor({ id: p.id, age, bat, bowl }, seed),
     id: p.id, name: p.name, role, overseas: p.overseas, country: p.country ?? (p.overseas ? null : 'India'), sourcedRole: p.role,
     origin, ratingBasis: e ? 'game-estimate' : 'role-based', joined: 2027,
     age, bat, bowl, bowlStyle: style, potential: Math.min(95, Math.max(best, best + Math.round((27 - age) * (0.8 + 1.8 * fixed(p.id, 'potential')) * (1 - Math.max(0, best - 60) / 45)))), form: 0,
@@ -87,13 +89,13 @@ function openingPlayer(p: SourcePlayer, origin: DPlayer['origin']): DPlayer {
   };
 }
 
-export function openingPlayers(): DPlayer[] {
+export function openingPlayers(seed = '2027'): DPlayer[] {
   return [
     ...SOURCE.teams.flatMap((t) => t.retainedPlayers.map((p): DPlayer => ({
-      ...openingPlayer(p, 'retained-2027'),
+      ...openingPlayer(p, 'retained-2027', seed),
       contract: { teamId: t.id, salary: p.salaryLakh, since: 2027, until: 2027, via: 'opening' },
     }))),
-    ...SOURCE.auctionPlayers.map((p) => openingPlayer(p, p.listedOrder === null ? 'late-2027' : 'pool-2027')),
+    ...SOURCE.auctionPlayers.map((p) => openingPlayer(p, p.listedOrder === null ? 'late-2027' : 'pool-2027', seed)),
   ];
 }
 

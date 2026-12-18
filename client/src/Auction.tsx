@@ -29,6 +29,12 @@ export function Auction({ g }: { g: GameView }) {
   const st = useStrengths(a);
   const nTeams = Object.keys(a.teams).length;
   const ownerOf = (id: TeamId) => brand(id).name + (g.owners[id] ? ` (${g.owners[id]})` : '');
+  const needs = (id: TeamId) => {
+    const roster = data.roster(a.teams[id]!).map(q => data.player(q.playerId).role);
+    const gaps = ROLES.map(role => ({ role, count: data.targets[role] - roster.filter(x => x === role).length }))
+      .filter(x => x.count > 0).sort((x, y) => y.count - x.count);
+    return gaps.length ? 'Needs ' + gaps.map(x => `${x.count} ${x.role}`).join(' · ') : 'All roles covered';
+  };
   const leaveText = g.dynasty ? 'Your dynasty is saved. Come back any time to this player and this bid.' : g.mode === 'solo'
     ? 'This ends your solo auction. You will not be able to come back to it.'
     : 'AI takes over your franchise and you cannot rejoin this auction. If you only need a moment, reload or close the tab and your seat is kept.';
@@ -59,12 +65,12 @@ export function Auction({ g }: { g: GameView }) {
         <section className="panel p-teams" id="panel-teams" aria-label="Teams">
           <h2>Team overalls</h2>
           <StrengthBoard st={st} me={g.me} onTeam={setInspect} name={(id) => data.player(id).name} />
-          <h2>Purses</h2>
+          <h2>Purses &amp; needs</h2>
           <ul className="team-rows">
             {Object.keys(a.teams).sort((x, y) => a.teams[y]!.purse - a.teams[x]!.purse).map((id) => (
               <li key={id}><button onClick={() => setInspect(id)} className={id === g.me ? 'mine' : ''}>
                 <Paddle id={id} size="s" />
-                <span className="tr-text">{ownerOf(id)}{g.away.includes(id) && ' (away)'}<small>{a.teams[id]!.squadCount} in squad, {a.teams[id]!.overseasCount} overseas</small></span>
+                <span className="tr-text">{ownerOf(id)}{g.away.includes(id) && ' (away)'}<small>{a.teams[id]!.squadCount} in squad, {a.teams[id]!.overseasCount} overseas{a.rights && ` · ${a.rights.cards[id] ?? 0} RTM`}</small><small>{needs(id)}</small></span>
                 <span className="tr-purse">{formatCr(a.teams[id]!.purse)}</span>
               </button></li>
             ))}
@@ -146,6 +152,8 @@ function Stage({ g, onInspect, shortcuts, st }: { g: GameView; onInspect: (id: T
 
       <div className="player" key={lot.id}>
         <h1>{p.name}</h1>
+        {lot.status === 'sold' && a.history.at(-1)?.matched && <strong>Right to Match · {a.history.at(-1)?.teamId}</strong>}
+        {lot.status === 'open' && g.me && a.rights?.options[p.id]?.teamId === g.me && !!a.rights.cards[g.me] && <span>RTM · {a.rights.options[p.id]!.limit ? formatCr(a.rights.options[p.id]!.limit) : 'Off'} · {a.rights.cards[g.me]} left</span>}
         <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><Origin p={p} />{p.tags.map((t) => <span key={t} className="tag">{t}</span>)}
           {g.dynasty && <button className="star" aria-pressed={g.dynasty.watch.has(p.id)} onClick={() => g.dynasty!.toggleWatch(p.id)}>{g.dynasty.watch.has(p.id) ? '★ Target' : '☆ Add target'}</button>}</p>
         <dl className="player-facts">

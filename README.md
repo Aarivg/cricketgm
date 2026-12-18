@@ -3,7 +3,7 @@
 Run an IPL franchise. Two ways to play:
 
 - **Single auction:** one quick 2027 mini-auction with the 99 strongest players on the real list, solo against nine AI teams or in a live room with friends.
-- **Dynasty:** redo the real 2027 mini-auction, play the season with the squad you build, then run retentions, mega auctions and mini-auctions to 2035 as the league grows from 10 teams to 14. Matches use the Impact Player rule and have injuries, ratings move each season on how players actually performed, and every team's overall (best lawful XI) shows live through the auction, the table and the recap. Solo only. See [DYNASTY.md](DYNASTY.md).
+- **Dynasty:** redo the real 2027 mini-auction, play the season with the squad you build, then run retentions, mega auctions and mini-auctions through the final real-player intake in 2039. Keep ten teams or expand to fourteen. Matches use the Impact Player rule and have injuries, ratings move each season on how players actually performed, and every team's overall (best lawful XI) shows live through the auction, the table and the recap. Solo only. See [DYNASTY.md](DYNASTY.md).
 
 No accounts and no payments. This project is not affiliated with the IPL, the BCCI or any team. Every player is a real cricketer. The four expansion franchises, all ratings, and everything after the 2027 opening state are made up by the game.
 
@@ -28,7 +28,7 @@ To check everything works: `npm test` (about a minute), then `npm run test:e2e:d
 | `npm run build` then `npm start` | Production build and server |
 | `npm test` | 168 engine, AI, pricing, scoring, data, live-socket, dynasty, Impact Player, progression, team-overall and newcomer tests (a couple of minutes) |
 | `npm run test:e2e` | Plays a full solo auction and a full two-browser room in real Chrome (about 7 minutes). Set `CHROME_PATH` if Chrome is not at `/usr/bin/google-chrome`. |
-| `npm run test:e2e:dynasty` | Plays a dynasty from the 2027 auction through both expansion drafts to the end of 2035 in real Chrome, with reloads, export and import (about 3 minutes) |
+| `npm run test:e2e:dynasty` | Plays a dynasty from the 2027 auction through both expansion drafts to the end of 2039 in real Chrome, with reloads, export and import (about 3 minutes) |
 | `npm run typecheck` | TypeScript check |
 | `npm run data:validate [file]` | Checks a dataset file and lists every problem |
 | `npm run data:balance [games]` | Simulates AI-only auctions and shows how often each team wins |
@@ -102,6 +102,7 @@ Ties go to the higher quality score, then the larger purse left, then team id. T
 | `data/real-2027-quick.v1.json` | The real squads and purses, and the 99 strongest of the 296 auction players | Built from the two files around it by `scripts/build-quick-data.ts` | 2026-12-17 |
 | `data/dynasty-estimates-2027.v1.json` | Game-only ratings, birth years and bowling styles | Written for this game. Not official and not statistics | 2026-12-17 |
 | `data/real-newcomers.v1.json` | 152 real cricketers who join Dynasty from 2028 to 2035. Names, countries, roles, ages and reserve prices are real; joining years and ratings are not. | The IPL auction list of December 2025, [as published by InsideSport](https://www.insidesport.in/?p=1184828) | 2026-12-17 |
+| `data/real-youth.v1.json` | 162 additional real players from BCCI and ICC youth squads, with sources and simulated auction debuts through 2039. |
 | `data/real-indian-additions.v1.json` | 63 more real Indian cricketers who join Dynasty from 2028 to 2035, eight a season | Uncapped players from the IPL 2025 auction list (via InsideSport and an ESPNcricinfo table) and capped or domestic regulars from public record; birth years approximate | 2026-12-18 |
 | `data/expansion-teams.v1.json` | Fictional franchises that join Dynasty in 2028 and 2031 | Invented for this game | 2026-12-17 |
 | `data/franchises.v1.json` | Team names and display colours | Colours chosen for legibility, not brand assets | 2026-12-17 |

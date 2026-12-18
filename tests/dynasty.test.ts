@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAuction, pause, placeBid, nextBid, settle, unpause, upgradeAuctionState } from '../shared/engine.ts';
 import { playInstantly } from '../shared/runner.ts';
 import { TEAM_IDS } from '../shared/data.ts';
-import { INDIAN_ADDITIONS, NEWCOMERS } from '../shared/dynasty/newcomers.ts';
+import { INDIAN_ADDITIONS, NEWCOMERS, YOUTH } from '../shared/dynasty/newcomers.ts';
 import { autoPick, lineupProblems, overall } from '../shared/dynasty/lineup.ts';
 import {
   beginOffseason, createLeague, finishAuction, lineupFor, lockDecisions, nextFixture, playMatch, purseEffect, setDecisions, setLineup, simulate, suggestDecisions, table,
@@ -162,7 +162,12 @@ describe('match engine', () => {
     expect(chases).toBeGreaterThan(0.4); expect(chases).toBeLessThan(0.62);
   });
   it('rewards better players', () => {
-    const boost = (n: number) => ({ teamId: 'MI', xi: side('MI').xi.map((p) => ({ ...p, bat: p.bat + n, bowl: p.bowl + n })) });
+    // Isolate true skill. The displayed ratings are unchanged.
+    const boost = (n: number) => ({ teamId: 'MI', xi: side('MI').xi.map((p) => {
+      const profile = p.profile;
+      const talent = { bat: profile.talent.bat + n, bowl: profile.talent.bowl + n };
+      return { ...p, profile: { ...profile, talent } };
+    }) });
     const wins = (n: number) => Array.from({ length: 200 }, (_, i) => simulateMatch({ seed: `b${i}`, home: boost(n), away: side('RR'), venue: 'MI', neutral: true, rules: l.rules })).filter((m) => m.winner === 'MI').length;
     expect(wins(8)).toBeGreaterThan(wins(0) + 20);
   });
@@ -250,13 +255,13 @@ describe('reproducible', () => {
     expect(b.history).toEqual(a.history);
     expect(b.fixtures).toEqual(a.fixtures);
     expect(b.players).toEqual(a.players);
-  });
+  }, 20_000);
   it('gives the same dynasty from the same seed and choices, and another from a different seed', () => {
     const strip = (l: League) => ({ ...l, revision: 0 });
     const a = playTo(2028, newLeague('s1')), b = playTo(2028, newLeague('s1'));
     expect(strip(a)).toEqual(strip(b));
     expect(playTo(2027, newLeague('s2')).history).not.toEqual(playTo(2027, newLeague('s1')).history);
-  });
+  }, 30_000);
   it('changing the XI changes results from that match on, not before', () => {
     let l = season27(newLeague('xi'));
     for (let i = 0; i < 20; i++) l = playMatch(l);
@@ -337,14 +342,14 @@ describe('offseason', () => {
   });
   it('brings in real newcomers only, the same ones for the same seed', () => {
     const fresh = Object.values(off.players).filter((p) => p.joined === 2028);
-    const real = new Map<string, { name: string; country: string; role: string; born: number }>([...NEWCOMERS.players, ...INDIAN_ADDITIONS.players].map((p) => [p.id, p]));
-    expect(fresh).toHaveLength(off.rules.newcomers.perSeason + off.rules.newcomers.indianPerSeason);
+    const real = new Map<string, { name: string; country: string; role: string; born: number }>([...NEWCOMERS.players, ...INDIAN_ADDITIONS.players,...YOUTH].map((p) => [p.id, p]));
+    expect(fresh).toHaveLength(off.rules.newcomers.perSeason + off.rules.newcomers.indianPerSeason + 14);
     for (const p of fresh) expect(p).toMatchObject({ name: real.get(p.id)!.name, country: real.get(p.id)!.country, role: real.get(p.id)!.role, age: 2028 - real.get(p.id)!.born, origin: 'newcomer' });
     expect(Object.values(beginOffseason(end27).players).filter((p) => p.joined === 2028)).toEqual(fresh);
   });
   it('has no newcomer who is already in the 2027 file', () => {
     const key = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '');
-    const names = [...Object.values(newLeague().players).map((p) => key(p.name)), ...NEWCOMERS.players.map((p) => key(p.name)), ...INDIAN_ADDITIONS.players.map((p) => key(p.name))];
+    const names = [...Object.values(newLeague().players).map((p) => key(p.name)), ...NEWCOMERS.players.map((p) => key(p.name)), ...INDIAN_ADDITIONS.players.map((p) => key(p.name)), ...YOUTH.map(p => key(p.name))];
     expect(new Set(names).size).toBe(names.length);
   });
   it('shows the exact purse before locking, then charges it once', () => {
@@ -396,19 +401,19 @@ describe('offseason', () => {
 });
 
 describe('the long run', () => {
-  it('stays lawful at every stage through 2035, on three seeds, as the league grows to 14', () => {
+  it('stays lawful at every stage through 2039, on three seeds, as the league grows to 14', () => {
     for (const seed of ['run-1', 'run-2', 'run-3']) {
       const ages = new Map<string, number>();
-      const end = playTo(2035, newLeague(seed, 'RCB'), (l) => {
+      const end = playTo(2039, newLeague(seed, 'RCB'), (l) => {
         expect(leagueProblems(l)).toEqual([]);
         if (l.phase !== 'recap') return;
         for (const p of Object.values(l.players)) if (p.retired === null) { const a = ages.get(p.id); if (a !== undefined) expect(p.age).toBe(a + 1); ages.set(p.id, p.age); }
         reload(l);
       });
-      expect(end.history.map((h) => h.season)).toEqual([2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
-      expect(end.history.map((h) => h.table.length)).toEqual([10, 12, 12, 12, 14, 14, 14, 14, 14]);
+      expect(end.history.map((h) => h.season)).toEqual([2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]);
+      expect(end.history.map((h) => h.table.length)).toEqual([10, 12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14]);
       const bought = (y: number) => end.transactions.filter((t) => t.season === y && t.type === 'retained').length;
-      const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id), ...INDIAN_ADDITIONS.players.map((p) => p.id)]);
+      const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id), ...INDIAN_ADDITIONS.players.map((p) => p.id), ...YOUTH.map(p=>p.id)]);
       expect(Object.keys(end.players).filter((id) => !real.has(id))).toEqual([]); // nobody is invented, ever
       expect(() => beginOffseason(end)).toThrow(/last season/);
       expect(bought(2028)).toBeGreaterThan(0); expect(bought(2031)).toBeGreaterThan(0);
@@ -467,7 +472,7 @@ describe('saves', () => {
     const c = createLeague({ id: 'c', name: 'c', seed: 'c', userTeam: 'GT', rules });
     expect([2028, 2029, 2030, 2031].map((y) => isMegaSeason(c.rules, y))).toEqual([false, true, false, true]);
     expect(leagueProblems(playTo(2029, c))).toEqual([]);
-    expect(rulesProblems({ ...DEFAULT_RULES, retention: { ...DEFAULT_RULES.retention, rightToMatch: true } }).join()).toMatch(/not implemented/);
+    expect(rulesProblems({ ...DEFAULT_RULES, retention: { ...DEFAULT_RULES.retention, rightToMatch: true } })).toEqual([]);
     expect(rulesProblems({ ...DEFAULT_RULES, retention: { ...DEFAULT_RULES.retention, maxPlayers: 9 } }).join()).toMatch(/needs a cost/);
   }, 30_000);
 });

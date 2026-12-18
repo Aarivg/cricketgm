@@ -504,3 +504,43 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
 .sale-effect strong { color: var(--flood); }
 .team-code { display: inline-block; min-width: 3.4em; padding: 3px 6px; border-radius: 6px; background: var(--team); color: var(--team-ink); font: 750 0.95rem/1 var(--display); text-align: center; text-decoration: none; }
 .strength-table td, .strength-table th { padding-left: 4px; padding-right: 4px; }
+
+/* Dynasty scouting, match preparation and awards */
+.club-card, .honours article, .skill-grid > div {
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--stand);
+}
+.club-card p, .transfer p { margin: 12px 0; }
+.match-plan { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid var(--rail); margin-top: 16px; padding-top: 12px; }
+.match-plan small { display: block; color: var(--haze); }
+.scout-note { border-left: 3px solid var(--flood); margin: 12px 0 18px; padding: 6px 12px; }
+.skill-grid, .honours { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 10px 0; }
+.skill-grid > div { background: var(--night); display: grid; align-items: center; grid-template-columns: 1fr auto; gap: 6px; padding: 10px; }
+.skill-grid strong { color: var(--flood); font-size: 1.2rem; }
+.skill-grid meter { width: 100%; grid-column: 1 / -1; }
+.honours article { display: grid; justify-items: start; gap: 5px; border-top: 3px solid var(--flood); }
+.honours article:first-child { border-color: #ff923e; }
+.honours .purple { border-color: #b48aff; }
+.honours strong { color: var(--haze); }
+.honours .pname { font-size: 1.15rem; }
+.adv .field, .transfer select { min-width: 0; max-width: 100%; }
+.adv .rows .field { width: 105px; }
+@media (min-width: 680px) {
+  .skill-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Keep names readable with both target and recall controls on small screens. */
+.auction-list .pname, .skill-grid span { overflow-wrap: anywhere; }
+.skill-grid > div { grid-template-columns: minmax(0, 1fr) auto; }
+.adv .scroll { max-width: 100%; overflow-x: auto; }
+@media (max-width: 550px) {
+  .auction-list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 5px 10px; }
+  .auction-list .r-rating, .auction-list .r-name { grid-row: span 2; }
+  .auction-list .r-price { text-align: center; }
+  .auction-list .star { grid-column: 4; grid-row: 1 / 3; }
+  .auction-list .recall-btn { grid-column: 3; padding: 5px 9px; min-height: 36px; }
+  .adv .filters { min-width: 0; }
+  .adv select { max-width: 100%; }
+}

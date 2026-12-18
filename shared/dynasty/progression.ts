@@ -7,8 +7,10 @@
  * Each season the league's own numbers fix what a rating is worth (a weighted straight-line fit of performance on rating),
  * so "beating expectations" means beating players of the same rating that year, and the league never drifts as a whole.
  */
+import { careerDrift, circuitForm } from './development.ts';
 import { hash, mulberry32 } from '../rng.ts';
 import type { DynastyRules } from './rules.ts';
+import { developSkills, rating } from './profile.ts';
 import { overall } from './lineup.ts';
 import type { DPlayer, Progress, SeasonStats } from './types.ts';
 
@@ -85,7 +87,7 @@ function statLine(s: SeasonStats | undefined, show: { bat: boolean; bowl: boolea
  * `season` is the season that was played; the player turns a year older in the offseason that follows, and the age curve
  * uses that age.
  */
-export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorms, r: DynastyRules): { bat: number; bowl: number; change: Progress } {
+export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorms, r: DynastyRules, academy = 0): { bat: number; bowl: number; change: Progress; profile: DPlayer['profile'] } {
   const d = r.development, ovr = overall(p);
   const s = p.seasons.find((x) => x.season === season);
   const age = p.age + 1;
@@ -97,19 +99,28 @@ export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorm
   const above = s ? aboveRating(p, s, n) : { bat: null, bowl: null };
   const batMain = p.role === 'BAT' || p.role === 'WK' || p.role === 'AR', bowlMain = p.role !== 'BAT' && p.role !== 'WK';
   const parts = { perf: 0, age: 0 };
+  const talent = { ...p.profile.talent };
+  const path = careerDrift(p, season, seed);
+  const domesticForm = !p.contract && p.domestic?.length ? circuitForm(p.domestic) : 0;
 
   const step = (now: number, key: 'bat' | 'bowl', main: boolean) => {
     if (!now) return { to: 0, perf: 0, age: 0 };
     const room = p.potential - Math.max(p.bat, p.bowl);
     // The age curve: growth needs games and headroom (benched players improve slowly); decline is a little slower for regulars.
-    let ageMove = drift > 0 ? drift * (0.3 + 0.7 * time) * (room > 0 ? Math.min(1.4, 0.5 + room / 10) : 0.1) : drift * (1.1 - 0.25 * time);
+    let ageMove = drift > 0 ? drift * (0.12 + 0.88 * time) * (room > 0 ? Math.min(1.4, 0.5 + room / 10) : 0.1) : drift * (1.1 - 0.25 * time);
     ageMove += (rnd(key) + rnd(`${key}2`) - 1) * d.spread;
     // Performance: rating points above or below his rating, trusted more the more he played.
     const sample = key === 'bat' ? (s?.balls ?? 0) : (s?.bowlBalls ?? 0);
     const x = above[key];
     let perf = x === null ? 0 : x * (sample / (sample + d.perfShrinkBalls)) * d.perfWeight * sens;
+    ageMove += (path + (room > 0 && !p.contract && age <= 28 ? .65 : 0)) * (p.contract ? .2 + .8 * time : .65);
+    if (main) perf += domesticForm;
     if (!main) { perf *= 0.5; ageMove *= 0.5; }
-    const move = Math.max(-cap, Math.min(cap, perf + ageMove));
+    if (main && p.age <= 25 && room > 0) ageMove += time * academy * 0.65;
+    // Observations update the estimate. Only training and aging change underlying ability.
+    const correction = (talent[key] - now) * 0.18 * sample / (sample + d.perfShrinkBalls);
+    talent[key] = Math.min(d.maxRating, rating(talent[key] + ageMove));
+    const move = Math.max(-cap, Math.min(cap, perf + correction + ageMove));
     const to = Math.round(Math.max(Math.min(now, main ? d.minRating : 5), Math.min(d.maxRating, now + move)) * 10) / 10;
     return { to, perf, age: ageMove };
   };
@@ -118,7 +129,7 @@ export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorm
   parts.perf = (b.perf * weight(batMain) + w.perf * weight(bowlMain)) / (weight(batMain) + weight(bowlMain));
   parts.age = (b.age * weight(batMain) + w.age * weight(bowlMain)) / (weight(batMain) + weight(bowlMain));
   const to = overall({ role: p.role, bat: b.to, bowl: w.to });
-  return { bat: b.to, bowl: w.to, change: { season, from: ovr, to, why: reason(p, s, to - ovr, parts, time, age) } };
+  return { bat: b.to, bowl: w.to, profile: developSkills(p, b.to, w.to, talent), change: { season, from: ovr, to, why: reason(p, s, to - ovr, parts, time, age) + (domesticForm ? (domesticForm > 0 ? ' Strong domestic season.' : ' Quiet domestic season.') : '') } };
 }
 
 function reason(p: DPlayer, s: SeasonStats | undefined, delta: number, parts: { perf: number; age: number }, time: number, age: number): string {
@@ -130,6 +141,6 @@ function reason(p: DPlayer, s: SeasonStats | undefined, delta: number, parts: { 
   if (parts.age <= -0.8) notes.push(delta > 0 ? `despite turning ${age}` : `age ${age}`);
   else if (parts.age >= 1 && time >= 0.5) notes.push(delta < 0 ? `despite being ${age} and a regular` : `age ${age}, a regular, still improving`);
   else if (parts.age > 0 && time < 0.3) notes.push('too few games to improve much');
-  if (!s?.m) return `${sign}: did not play${notes.length ? `, ${notes.join(', ')}` : ''}`;
+  if (!s?.m) return `${sign}: did not play in the IPL${notes.length ? `, ${notes.join(', ')}` : ''}`;
   return `${sign} after ${line}${notes.length ? ` (${notes.join('; ')})` : ''}`;
 }

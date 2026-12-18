@@ -1,6 +1,8 @@
 /** Reading saves back in: shape check, schema upgrades, then a check that the league itself is lawful. */
+import { newCareer } from './career.ts';
+import { profileFor } from './profile.ts';
 import { z } from 'zod';
-import { RECALL_SET } from '../engine.ts';
+import { canMatch, RECALL_SET } from '../engine.ts';
 import type { AuctionState, LotEntry } from '../types.ts';
 import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
 import { lineupProblems, subsProblems } from './lineup.ts';
@@ -59,22 +61,55 @@ export const MIGRATIONS: Record<number, Migration> = {
     const developed = (old.season as number) - 1;
     return { ...old, rules, players, developed };
   },
+  6: (old) => {
+    const l = old as unknown as League;
+    const players = Object.fromEntries(Object.entries(l.players).map(([id, p]) => {
+      const profile = profileFor(p, l.seed);
+      if (p.injury) {
+        const { what, since, matches, kind } = p.injury;
+        profile.injuries.push({ what, since, matches, kind });
+        profile.recovery = kind === 'long' ? 3 : 1;
+      }
+      return [id, { ...p, profile }];
+    }));
+    const rules = { ...l.rules, retention: { ...l.rules.retention, rightToMatch: true } };
+    return { ...old, rules, players, career: newCareer() };
+  },
+  7: old => {
+    const l = old as unknown as League;
+    const rules = { ...l.rules, ipl: false, finalSeason: l.rules.finalSeason === 2035 ? DEFAULT_RULES.finalSeason : l.rules.finalSeason,
+      lineup: { ...l.rules.lineup, maxOverseas: l.season >= 2028 ? 5 : 4 } };
+    return { ...old, rules };
+  },
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
 const teamId = z.string().refine((s) => TEAM_IDS.includes(s) || EXPANSION_IDS.includes(s), 'Unknown franchise');
 const role = z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']);
-const stats = z.object({ season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
+const stand = z.object({ pair: z.tuple([z.string(),z.string()]), runs: money, teamId }).optional();
+const stats = z.object({ salary: money.optional(), catches: money.optional(),
+  splits: z.record(z.string(),z.tuple([money,money,money,money,money])).optional(), season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
+const skills = z.object({ powerplay: num.nonnegative(), death: num.nonnegative(), spin: num.nonnegative(), pace: num.nonnegative() });
+const rights = z.object({
+  cards: z.record(teamId, money),
+  options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
+}).optional();
 const player = z.object({
+  domestic: z.array(z.object({ event: z.string(), games: int.positive(), runs: money, wickets: money, rate: money, economy: num })).optional(),
+  profile: z.object({
+    talent: z.object({ bat: num.min(0).max(95), bowl: num.min(0).max(95) }),
+    skills, practice: skills, clutch: z.boolean(), confidence: int.min(-10).max(10), streak: int, recovery: int.min(0).max(3),
+    injuries: z.array(z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.positive(), since: z.iso.date() })),
+  }),
   id: z.string(), name: z.string(), role, overseas: z.boolean(), country: z.string().nullable(), sourcedRole: z.string().nullable(),
   origin: z.enum(['retained-2027', 'pool-2027', 'late-2027', 'newcomer', 'prospect']), ratingBasis: z.enum(['game-estimate', 'role-based', 'prospect']), joined: int,
   age: int, bat: num, bowl: num, bowlStyle: z.enum(['pace', 'spin']).nullable(), potential: num, form: num, basePrice: money, availableAfter: z.string().nullable(),
-  contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'draft']) }).nullable(),
+  contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'draft', 'transfer', 'renewal']) }).nullable(),
   retired: int.nullable(), unsigned: int,
   injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), left: int.min(1), since: z.iso.date() }).nullable(),
   ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string() })), seasons: z.array(stats),
 });
-const innings = z.object({
+const innings = z.object({ stand,
   teamId, runs: int, wkts: int.max(10), balls: int, extras: int, phases: z.array(z.object({ runs: int, wkts: int, balls: int })),
   bat: z.array(z.object({ id: z.string(), r: int, b: int, f: int, s: int, how: z.string().nullable(), by: z.string().nullable() })),
   bowl: z.array(z.object({ id: z.string(), b: int, r: int, w: int })),
@@ -86,21 +121,25 @@ const leader = z.object({ playerId: z.string(), teamId, value: int }).nullable()
 const record = z.object({ value: int, text: z.string(), playerId: z.string().nullable(), teamId, season: int }).optional();
 
 const leagueSchema = z.object({
+  career: z.object({
+    academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
+    scouts: z.array(z.string()), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
+  }),
   app: z.literal('paddle-up-dynasty'), schema: z.literal(SCHEMA), id: z.string().min(1).max(80), name: z.string().min(1).max(40), revision: int,
   seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2027),
   phase: z.enum(['auction', 'season', 'playoffs', 'recap', 'offseason', 'draft']),
   players: z.record(z.string(), player),
-  teams: z.record(z.string(), z.object({ id: teamId, style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
+  teams: z.record(z.string(), z.object({ id: teamId, coach: z.string().optional(), style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
   fixtures: z.array(z.object({
     id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
-    result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), conditions: z.string(),
+    result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
       impact: z.array(z.object({ teamId, in: z.string(), out: z.string(), innings: z.union([z.literal(1), z.literal(2)]) })).optional(),
       injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
     }).nullable(),
   })),
   auction: z.object({
     id: z.string(), kind: z.enum(['mini', 'mega']), season: int, seed: z.string(), setNames: z.record(z.string(), z.string()),
-    setup: z.object({ datasetId: z.string(), limits, order: z.array(lot), teams: z.array(z.object({ id: teamId, purse: money, squadCount: int, overseasCount: int })), recall: z.array(z.string()).optional() }),
+    setup: z.object({ rights, datasetId: z.string(), limits, order: z.array(lot), teams: z.array(z.object({ id: teamId, purse: money, squadCount: int, overseasCount: int })), recall: z.array(z.string()).optional() }),
   }).nullable(),
   draft: z.object({
     teams: z.array(teamId), order: z.array(teamId), pool: z.array(z.object({ playerId: z.string(), from: teamId })),
@@ -109,12 +148,15 @@ const leagueSchema = z.object({
   agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
   history: z.array(z.object({
+    payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),
+    stand, games: z.array(z.tuple([teamId,teamId,teamId])).optional(),
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
     playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
+    board: z.object({ profit: int, fans: int, bonus: money }).optional(),
     topBat: leader, topBowl: leader, user: z.object({ rank: int, note: z.string() }),
   })),
   transactions: z.array(z.object({
-    season: int, type: z.enum(['opening', 'bought', 'retained', 'released', 'expired', 'retired', 'signed', 'newcomer', 'prospect', 'left', 'drafted']),
+    season: int, type: z.enum(['opening', 'bought', 'retained', 'released', 'expired', 'retired', 'signed', 'newcomer', 'prospect', 'left', 'drafted', 'transferred', 'renewed']),
     playerId: z.string(), teamId: teamId.nullable(), amount: int.nullable(), note: z.string().optional(),
   })),
   records: z.object({ teamTotal: record, lowTotal: record, innings: record, bowling: record, seasonRuns: record, seasonWickets: record }),
@@ -125,6 +167,7 @@ export function leagueProblems(l: League): string[] {
   const out: string[] = [];
   const r = l.rules;
   out.push(...rulesProblems(r));
+  if (r.lineup.maxOverseas !== (l.season >= 2028 ? 5 : 4)) out.push('The overseas XI limit does not match the season.');
   if (!TEAM_IDS.every((id) => id in l.teams)) out.push('The ten original franchises are not all present.');
   // Expansion waves join whole and in order.
   const joined = teamIds(l).slice(TEAM_IDS.length).sort().join();
@@ -166,6 +209,18 @@ export function leagueProblems(l: League): string[] {
       else if (p.contract) out.push(`${p.name} is in the auction pool but already has a team.`);
       else if (p.retired !== null) out.push(`${p.name} is in the auction pool but has retired.`);
     }
+    const rights = l.auction.setup.rights;
+    if (rights) {
+      if (!r.retention.rightToMatch || l.auction.kind !== 'mega') out.push('Match cards require a mega auction.');
+      for (const t of l.auction.setup.teams) {
+        const available = rights.cards[t.id] ?? 0;
+        if (available > Math.max(0, r.retention.maxPlayers - t.squadCount)) out.push(`${t.id} has too many match cards.`);
+      }
+      const former = new Map(l.transactions.filter(t => t.season === l.season && t.type === 'released').map(t => [t.playerId, t.teamId]));
+      for (const [id, option] of Object.entries(rights.options)) {
+        if (!ids.includes(id) || former.get(id) !== option.teamId || !rights.cards[option.teamId]) out.push('Invalid Right to Match option.');
+      }
+    }
     for (const t of l.auction.setup.teams) if (t.purse !== l.teams[t.id]?.purse) out.push(`${t.id}'s auction purse does not match its books.`);
   }
   const fx = l.fixtures.map((f) => f.id);
@@ -174,6 +229,7 @@ export function leagueProblems(l: League): string[] {
     if (i.bat.reduce((s, b) => s + b.r, 0) + i.extras !== i.runs || i.bowl.reduce((s, b) => s + b.r, 0) !== i.runs) out.push(`Scorecard ${f.id} does not add up.`);
     if (![...i.bat, ...i.bowl].every((x) => known(x.id))) out.push(`Scorecard ${f.id} has an unknown player.`);
   }
+  if (![...l.career.scouts, ...Object.keys(l.career.offers)].every(known)) out.push('Unknown player in career decisions.');
   if (!l.transactions.every((t) => known(t.playerId))) out.push('The transaction list has an unknown player.');
   if (l.agedFor !== l.season) out.push('Player ages do not match the season.');
   return out;
@@ -203,6 +259,8 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
 }
 
 const liveSchema = z.object({
+  rtm: z.enum(['offer','raise','confirm']).optional(),
+  rights,
   version: int, datasetId: z.string(), rulesVersion: z.string(), seed: z.string(), pace: z.enum(['relaxed', 'standard', 'quick']), breaks: z.boolean(),
   phase: z.enum(['live', 'break', 'complete']), pausedRemaining: num.nullable(), limits, order: z.array(lot),
   lot: lot.extend({
@@ -210,7 +268,7 @@ const liveSchema = z.object({
     bids: z.array(z.object({ teamId, amount: money, at: num })), passes: z.array(teamId), extensions: int, fast: z.boolean(), quiet: z.boolean().optional(),
   }).nullable(),
   teams: z.record(z.string(), z.object({ id: teamId, purse: money, bought: z.array(z.object({ playerId: z.string(), price: money })), squadCount: int, overseasCount: int })),
-  history: z.array(z.object({ lotIndex: int, playerId: z.string(), setId: z.string(), status: z.enum(['sold', 'unsold']), teamId: teamId.nullable(), price: money.nullable(), bidCount: int })),
+  history: z.array(z.object({ matched: z.boolean().optional(), lotIndex: int, playerId: z.string(), setId: z.string(), status: z.enum(['sold', 'unsold']), teamId: teamId.nullable(), price: money.nullable(), bidCount: int })),
   processed: z.record(z.string(), z.any()), recall: z.array(z.string()).optional(),
 });
 
@@ -222,6 +280,22 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
   const { setup } = l.auction;
   const same = (a: LotEntry[], b: LotEntry[]) => a.length === b.length && a.every((x, i) => x.playerId === b[i]!.playerId && x.basePrice === b[i]!.basePrice);
   if (s.datasetId !== setup.datasetId || s.seed !== l.auction.seed || !same(s.order.slice(0, setup.order.length), setup.order)) return null;
+  if (!!setup.rights !== !!s.rights) return null;
+  if (setup.rights && s.rights) {
+    const cards = { ...setup.rights.cards };
+    for (const sale of s.history.filter(h => h.matched)) {
+      const right = setup.rights.options[sale.playerId];
+      if (!right || right.teamId !== sale.teamId || !sale.price || (right.teamId !== l.userTeam && sale.price > right.limit) || !cards[right.teamId]) return null;
+      if (right.quota !== undefined && s.history.filter(h => h.matched && h.teamId === right.teamId && setup.rights!.options[h.playerId]?.capped === right.capped).length > right.quota) return null;
+      cards[right.teamId]!--;
+    }
+    s.rights = { ...setup.rights, cards };
+  }
+  if (s.rtm) {
+    const bid = s.lot?.bids.at(-1), option = s.lot && s.rights?.options[s.lot.playerId];
+    if (!s.lot || s.lot.status !== 'open' || !option || !bid || !canMatch(s,s.lot.playerId) || s.phase !== 'live' || bid.teamId === option.teamId ||
+      (s.rtm === 'raise' ? bid.teamId : option.teamId) !== l.userTeam || !s.rights?.cards[option.teamId]) return null;
+  }
   const again = s.order.slice(setup.order.length).map((o) => o.playerId);
   const unsold = new Set(s.history.filter((h) => h.status === 'unsold').map((h) => h.playerId));
   if (again.length > (setup.limits.maxRecall ?? 0) || new Set(again).size !== again.length || !again.every((id) => unsold.has(id)) || !again.every((id) => setup.recall?.includes(id))) return null;

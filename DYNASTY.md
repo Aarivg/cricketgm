@@ -1,6 +1,6 @@
 # Dynasty
 
-Pick a franchise, redo the real 2027 mini-auction, play the season with the squad you actually build, then keep going: retentions, mega auctions, two waves of expansion teams, and a new season every year to 2035.
+Run a ten-team franchise from the 2027 mini-auction to the last real player intake in 2039. You can enable two expansion drafts when creating a dynasty.
 
 ## Start or resume
 
@@ -17,7 +17,7 @@ Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a 
 | 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
 | Ratings, ages, bowling styles, potential, form | **Game only.** 321 known players have an estimate written for this game in `data/dynasty-estimates-2027.v1.json`. The other 156 get a role-based start from their base price plus a fixed per-player roll. None of these are official ratings. |
 | Every bid, squad, fixture, score, stat, retirement and transfer | **Simulated.** Alternate history, not a forecast. |
-| New players from 2028 on | **Real people.** 152 cricketers from the published December 2025 IPL auction list who are not in the 2027 file (`data/real-newcomers.v1.json`). Their names, countries, roles and ages are real. When they join and how good they become is simulated. No player is ever invented. |
+| New players from 2028 on | 152 names from the December 2025 auction list, 63 more Indian cricketers and 162 additional U19 squad members. The game simulates entry years, ratings, cap status where missing, roles for youth players and approximate ages. |
 | Expansion franchises | **Fictional.** Guwahati Monsoon, Indore Arrows, Ranchi Cascades and Vizag Mariners are made up for this game. |
 | Rules after 2027 | **House rules.** Not official IPL regulations. |
 
@@ -27,7 +27,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 
 ## The loop
 
-**Auction, season, playoffs, recap, offseason, auction.** In 2028 and 2031 an expansion draft comes between the offseason and the mega auction. 2035 is the last season and ends with a summary of your dynasty.
+**Auction, season, playoffs, recap, offseason, auction.** With expansion enabled, 2028 and 2031 add a draft before the mega auction. The 2039 recap closes the career.
 
 - **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
 - **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
@@ -47,17 +47,25 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 
 Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion can be switched off on the New dynasty screen. A dynasty saved before expansion existed gets its first new teams at its next mega auction.
 
+### Managing the club
+
+**Club** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
+
+**Transfers** open before mini-auctions and close when you confirm releases. Clubs protect their top eight. Other players with limited appearances can consent to a move. Offer an annual salary, cash to the selling club and up to two players in return. Squad and salary limits apply to both sides. The seller can counter, as can the agent. Rivals can swap players to fill each other’s gaps. Before mega auctions, select a retained player to negotiate wages. The purse charge is the higher of the agreed salary and the applicable slab.
+
+**Stats** shows the Orange and Purple Cap races, awards, head-to-head results, partnerships and points per crore. Player pages break performance down by batting position, bowling type, innings, phase, venue and playoffs. The table estimates qualification and title chances from 500 separate simulations, using current XI strength, remaining fixtures and an approximate tiebreak. The NRR calculator assumes two full innings. **History** includes a Hall of Fame, a balanced all-time XI chosen by runs and wickets, and retirement tributes.
+
 ### Your XI
 
-Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. In-season trades are not modelled.
+Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas in 2027 or five from 2028. The order is your batting order. Auto pick weighs the opposing attack, pitch, fitness and opportunities for prospects. During the match the captain can promote a batter for the matchup or required rate. Saving your own order keeps it fixed, subject to Impact Player substitutions.
 
-**Impact Player.** Each side also names up to five substitutes, picked automatically from the best bench bowlers and batters unless you name your own (the **Sub** button on the bench). At the innings break each side may make one swap: the side that batted first brings on a bowler for a specialist batter who has done his job, and the chasing side brings on a batter for the bowler who bats worst, slotting him into the order below the top three. A swap is only made if it helps, and never puts more than four overseas players on the field. The player who comes on gets the match in his stats; the one who went off keeps his.
+**Impact Player.** Each side also names up to five substitutes, picked automatically from the best bench bowlers and batters unless you name your own (the **Sub** button on the bench). At the innings break each side may make one swap: the side that batted first brings on a bowler for a specialist batter who has done his job, and the chasing side brings on a batter for the bowler who bats worst, slotting him into the order below the top three. A swap is only made if it helps, and never puts more than the season’s overseas limit on the field. The player who comes on gets the match in his stats; the one who went off keeps his.
 
 **Injuries.** Anyone who plays can be hurt: about 1 in 110 per match, more for pace bowlers and players 33 or older. Three in four are short (1 to 3 matches) and the rest long (4 to 10). An injured player cannot be picked until his team has played that many matches; every injury heals over the offseason. If one of your own picks is hurt, the game swaps in the best bench player who keeps the XI lawful, drops him from your substitutes, and stops the sim to tell you. AI teams simply leave injured players out. If injuries ever leave a squad with no lawful XI, injured players can be picked rather than the match being forfeited.
 
 ### Team overalls
 
-Every franchise has an overall: the average rating of its best lawful XI on current ratings (11 players, four overseas at most, a keeper, five bowling options), found exactly. Batting is the average batting skill of the XI's top seven, bowling the bowling skill of its top five bowlers, and depth the average of the best five players outside the XI. A squad that cannot field a lawful XI yet, early in a mega auction say, has its gaps filled with replacement players rated 55 and is marked incomplete. Form and injuries are left out: it measures the squad, not this week's side. The code is in `shared/strength.ts`.
+Every franchise has an overall: the average rating of its best lawful XI on current ratings (11 players, the season’s overseas limit, a keeper, five bowling options), found exactly. Batting is the average batting skill of the XI's top seven, bowling the bowling skill of its top five bowlers, and depth the average of the best five players outside the XI. A squad that cannot field a lawful XI yet, early in a mega auction say, has its gaps filled with replacement players rated 55 and is marked incomplete. Form and injuries are left out: it measures the squad, not this week's side. The code is in `shared/strength.ts`.
 
 - **Auction.** The Teams tab ranks every franchise, with each team's change from its latest buy. Your squad tab and the set breaks show your overall and rank. After every sale the stage says what the buy did, for example "Pathirana takes DC from 78.6 to 79.0 (+0.4), 8th to 7th."
 - **Season.** The table has an overall column, the Table tab has the full breakdown, and each team opens a team page with its overall, rank, best XI and squad. The recap shows each team's overall during the season and after the rating changes, next to where it finished.
@@ -73,7 +81,7 @@ Each innings runs through a powerplay (overs 1 to 6), middle (7 to 15) and death
 
 An innings stops at 20 overs, 10 wickets, or when the target is passed. Bowlers bowl at most four overs and never two in a row. Ties go to a seeded super over. It does not count towards stats or run rate.
 
-There is no rubber-banding: the model never looks at who the user is, the table or earlier results. Over 5,400 test matches at opening strength, first innings averaged about 170, chasing sides won 51% and home sides 54%.
+Set your toss preference on the Season page or let the captain read the pitch. Dew helps the chasing side and makes it harder for spinners to grip the ball. The bowling plan reacts to the striker, the score and specialist death skills. Playoff pressure affects confidence and form less for big-match performers.
 
 **Net run rate** is runs per over scored minus runs per over conceded, from whole runs and balls. A side bowled out is charged its full 20 overs. **Level teams** are split by points, wins, net run rate, results against each other, then team code.
 
@@ -81,11 +89,21 @@ There is no rubber-banding: the model never looks at who the user is, the table 
 
 ### More Indian players
 
-`data/real-indian-additions.v1.json` adds 63 real Indian cricketers who are in neither the 2027 file nor the December 2025 list. Twenty come from the IPL 2025 mega auction list (ages as given there, November 2024). The rest are capped or domestic regulars from public record, with approximate birth years. Eight join each season from 2028 to 2035, on top of the 19 from the 2025 list, oldest first. Ratings come from reserve price and a seeded roll, as for other newcomers. `npm run data:validate` checks both newcomer files: nobody twice, nobody already in the game, believable ages and prices, and a source for every addition.
+`data/real-indian-additions.v1.json` adds 63 real Indian cricketers who are in neither the 2027 file nor the December 2025 list. Twenty come from the IPL 2025 mega auction list (ages as given there, November 2024). The rest are capped or domestic regulars from public record, with approximate birth years. Up to eight join each season from 2028 to 2035, on top of the 19 from the 2025 list, oldest first. Ratings come from reserve price and a seeded roll, as for other newcomers. `npm run data:validate` checks all three newcomer files: nobody twice, nobody already in the game, believable ages and prices, and a source for every addition.
 
 ## Players over time
 
-Ratings move once a year, when the season closes, on how each player actually played. The code is in `shared/dynasty/progression.ts`.
+The [BCCI Challenger Trophy](https://www.bcci.tv/news/article/squads-for-men-s-u19-one-day-challenger-trophy-announced), [Asia Cup](https://www.bcci.tv/news/article/india-u19-squad-for-acc-mens-u19-asia-cup-announced), [Australia tour](https://www.bcci.tv/news/article/india-u19-squad-for-australia-u19-mens-tour-of-india-announced) and [ICC U19 World Cup](https://www.icc-cricket.com/news/all-the-squads-for-the-icc-u19-men-s-cricket-world-cup-2026) squad announcements supply the extra identities in `data/real-youth.v1.json`. Each entry links to a source. These are youth cohorts at the time of publication. Later entrants may have spent years in domestic cricket by the time they enter your auction. No generated replacements enter the game.
+
+The domestic scouting board ranks simulated tournament aggregates. Indian players can appear in the Syed Mushtaq Ali Trophy, Vijay Hazare Trophy, Ranji Trophy and state T20 cricket. Overseas players have T20 and first-class results. Age-eligible players also have U19 results. Outside performance feeds development and recruiting. These statistics are generated for the game.
+
+Player reports contain 26 specialist, technical, mental and physical grades. Underlying ability follows a seeded career curve. Work ethic, usage, injury recovery, age, early and late peaks and a possible brief breakout influence the curve. Experienced players can develop a specialty while other abilities fade.
+
+Each player has hidden batting and bowling talent. Open a profile to see powerplay hitting, batting against spin and pace, and death bowling. Balls faced or bowled in each situation build the corresponding specialty. Scout reports estimate how closely a player's rating reflects talent.
+
+Long injuries immediately cost two points and leave a three-appearance return dip. Short injuries affect one appearance on return. Player profiles retain the injury history.
+
+At season close, ratings partly follow performance. The code is in `shared/dynasty/progression.ts`.
 
 - **Performance against expectation.** Batting is measured per ball faced: runs above the league's rate, less seven runs for each dismissal above the league's rate, so it does not depend on where he bats. Bowling is measured per ball bowled: runs saved against the league's rate, plus seven runs for each wicket above it. Each season the league's own numbers fix what a rating is worth (a straight-line fit of performance on rating, weighted by balls), so a player rises if he did better than others of his rating that year and falls if he did worse. The result is trusted more the more he played. All-rounders are judged on both, and a player's second skill moves half as much.
 - **The best move slowly; the rest are volatile.** Performance moves a player rated 80 or more 45% as much as one under 70, and 70 to 79 by 75%. The most a rating can move in a season is 2.5 points at 80 or more, 4 at 70 to 79 and 6 below 70. No rating rises above 95.
@@ -98,22 +116,24 @@ Ratings move once a year, when the season closes, on how each player actually pl
 
 ## Default house rules
 
-All in `data/dynasty-rules.v1.json`. The main ones can be changed on the New dynasty screen. Each save keeps its own copy, so later edits to the file never change a running dynasty.
+The New dynasty screen starts with ten teams and the IPL auction format. Turn off that format for custom slabs and rating-tier auctions. The saved rules include your choice. The five-starter rule is a game setting requested for this career.
 
 | Rule | Default |
 | --- | --- |
 | Squad | 18 to 25 players, at most 8 overseas |
 | Minimum squad | A bid must leave ₹0.30 Cr for each place still needed to reach 18. Any shortfall after the auction is filled at base price. If a full squad can't field a lawful XI, one surplus player is swapped out. |
-| Mega auctions | 2028, then every three seasons (2031, 2034) |
-| Mega retention | Up to 6, costing ₹18, 14, 11, 9, 6 and 4 Cr. Costs go to your kept players in rating order. Everyone else active goes into the pool. |
-| Right to match | Off, and cannot be turned on. It is not implemented. |
+| Mega auctions | 2028, then every three seasons (2031, 2034, 2037) |
+| Mega retention | Six combined retentions and matches. Up to five capped retentions at ₹18, 14, 11, 18 and 14 Cr in rating order. Up to two uncapped retentions at ₹4 Cr each. |
+| Right to Match | Each unused retention gives one card. In live play the old club can request a final bid, then match or walk away. Skips use the pre-auction limits in lakhs. Category quotas still apply. |
 | Purse | ₹135 Cr in 2028, rising ₹5 Cr a season, less retention costs or kept salaries. Unspent money does not carry over. |
 | Deals | Mega buys: 3 seasons, or 2 under ₹1 Cr. Mini buys: 2 seasons, or 1 under ₹1 Cr. All end by the next mega auction. |
 | Mini years | You keep your squad except for releases, retirements and expired deals |
-| New players | 19 a year from 2028 to 2035, oldest first, which uses the whole list |
-| Expansion | Two teams in 2028, two in 2031 |
+| New players | Up to 19 auction-list players and eight more Indian players a year through 2035. An additional 13 or 14 youth roster members debut each year through 2039. |
+| Expansion | Off by default. Optional two teams in 2028 and two in 2031. |
 
 ## AI owners
+
+In the IPL format, each club weighs its identity, past performances, strengths of former players, current gaps and competing demand. Owners set aside money for a primary target and a later alternative. Two consecutive bottom-half finishes can trigger a coaching change. Available coaches are real players who have retired in your save. Future franchise strategies and appointments are simulated.
 
 Each team has a lasting style: win now, youth rebuild, value hunting or star chasing. It sets how much age, potential, form and price matter to them.
 
@@ -149,7 +169,7 @@ The numbers are under `pacing` in `data/dynasty-rules.v1.json`. `npm run data:pa
 
 When no rival wants a player, the clock drops to a few seconds. If you bid, it returns to normal. Players you starred always get the full clock.
 
-Every auction, 2027 included, calls the best players first: tiers of 80 and over, 77 to 79, 74 to 76, 70 to 73, 65 to 69, 60 to 64 and under 60, highest rating first within each tier, with role only as a tiebreak. The real 2027 list's own set order is not used. `shared/order.ts` holds the tiers.
+The IPL preset follows the published set codes in the opening file. Later auctions begin with marquee names, then capped and uncapped role sets. Some returning overseas players withdraw or arrive late. A franchise can nominate unsold players for accelerated recall, subject to a feasible squad place and budget. The custom format keeps the rating tiers in `shared/order.ts`.
 
 Owners measure how far through an auction they are by sets called or by how much of the help they could get has gone, whichever is further. With the best players first, the second moves fast, so owners stop holding places once nothing better is coming. How bold the room is, how rich each owner is, and which stars each owner plans for are all worked out from the auction as it opened, so a reload part-way through changes nothing.
 
@@ -157,7 +177,7 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 
 ## Saves
 
-- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries; version 6 moves ratings on performance at the close of each season. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
+- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries; version 6 moves ratings on performance at the close of each season. Version 7 adds player profiles, club finances, tactics, match cards and negotiations. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records. Version 8 extends standard saves to the last real intake and applies the overseas limit by season. Existing saves retain custom auction rules. Splits, salaries and match archives start when tracked.
 - A save from a newer version, or one that fails a check, is never reset or deleted. You get the reason and can export the raw data.
 - Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
 - The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.

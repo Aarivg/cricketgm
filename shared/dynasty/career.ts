@@ -1,0 +1,82 @@
+import { squadOf, ratingValue } from './owners.ts';
+import { capFor, isMegaSeason } from './rules.ts';
+import { overall } from './lineup.ts';
+import type { Career, DPlayer, League, MatchResult } from './types.ts';
+
+export const newCareer = (): Career => ({ academy: 0, budget: 1000, spent: 0, fans: 50, scouts: [], offers: {}, toss: 'auto' });
+export const academyPrice = (level: number) => 350 + level * 250;
+export const scoutPrice = 25;
+
+export function finances(l: League) {
+  const played = l.fixtures.filter(f => f.result && (f.home === l.userTeam || f.away === l.userTeam));
+  const wins = played.filter(f => f.result!.winner === l.userTeam).length;
+  const playoffs = played.some(f => f.stage !== 'league');
+  const payroll = squadOf(l, l.userTeam).reduce((sum, p) => sum + p.contract!.salary, 0);
+  const cap = l.season === 2027 ? 13000 : capFor(l.rules, l.season);
+  const revenue = cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
+  const profit = revenue - payroll - l.career.spent;
+  const bonus = (playoffs ? 300 : 0) + (profit > 0 ? 200 : 0);
+  return { fans: l.career.fans, payroll, revenue, profit, playoffs, bonus };
+}
+
+export function matchRecap(m: MatchResult, players: League['players']): string {
+  const star = players[m.best]!;
+  const batting = m.innings.flatMap(i => i.bat).find(x => x.id === star.id);
+  const bowling = m.innings.flatMap(i => i.bowl).find(x => x.id === star.id);
+  const spell = bowling && bowling.w ? `${bowling.w} for ${bowling.r}` : '';
+  const knock = batting?.b ? `${batting.r} off ${batting.b}` : '';
+  const trend = [...new Set(m.innings.flatMap(i => [...i.bat, ...i.bowl].map(x => x.id)))]
+    .map(id => players[id]!).sort((a, b) => Math.abs(b.profile.streak) - Math.abs(a.profile.streak))[0]!;
+  const streak = trend.profile.streak;
+  const news = Math.abs(streak) >= 3 ? ` ${trend.name} has put together ${Math.abs(streak)} ${streak > 0 ? 'strong' : 'quiet'} games in a row.` : '';
+  const finish = m.superOver ? 'in a Super Over' : `by ${m.margin}`;
+  return `${m.winner} win ${finish}. Player of the match ${star.name} finishes with ${[knock, spell].filter(Boolean).join(' and ') || 'a decisive spell'}.${news}`;
+}
+
+export function seasonAwards(l: League, year: number) {
+  const rows = Object.values(l.players).flatMap(p => {
+    const s = p.seasons.find(x => x.season === year);
+    if (!s?.m) return [];
+    return [{ p, s, points: s.runs + 22 * s.wkts }];
+  }).sort((a, b) => b.points - a.points || a.p.id.localeCompare(b.p.id));
+  return { mvp: rows[0], emerging: rows.find(({ p }) => p.age - ((p.retired ?? l.season) - year) <= 23) };
+}
+
+export function hallOfFame(l: League) {
+  const years = new Set(l.history.map(h => h.season));
+  const medals = l.history.flatMap(h => [h.topBat?.playerId, h.topBowl?.playerId, seasonAwards(l, h.season).mvp?.p.id]);
+  return Object.values(l.players).flatMap(p => {
+    const rows = p.seasons.filter(s => years.has(s.season));
+    if (!rows.length) return [];
+    const runs = rows.reduce((n, s) => n + s.runs, 0);
+    const wickets = rows.reduce((n, s) => n + s.wkts, 0);
+    const honours = medals.filter(id => id === p.id).length;
+    return [{ p, runs, wickets, honours, points: runs + 22 * wickets + 200 * honours }];
+  }).sort((a, b) => b.points - a.points || a.p.id.localeCompare(b.p.id)).slice(0, 10);
+}
+
+export function requestsMove(l: League, p:DPlayer) {
+  return (p.seasons.find(s => s.season === l.season-1)?.m ?? 0) < 4 && p.age < 32;
+}
+export function tradeList(l: League, team:string) {
+  return squadOf(l,team).sort((a,b) => overall(b)-overall(a)).slice(8)
+    .filter(p => p.contract!.since < l.season && (requestsMove(l,p) || (p.seasons.find(s => s.season === l.season-1)?.m ?? 0) < 11));
+}
+export function windowPlayers(l: League) {
+  if (l.phase !== 'offseason' || isMegaSeason(l.rules, l.season)) return [];
+  const expired = l.transactions.filter(t => t.season === l.season && t.teamId === l.userTeam && t.type === 'expired')
+    .map(t => l.players[t.playerId]!).filter(p => !p.contract);
+  const available = Object.keys(l.teams).filter(id => id !== l.userTeam).flatMap(id =>
+    tradeList(l,id));
+  return [...expired, ...available];
+}
+
+export function agentTerms(l: League, p: DPlayer) {
+  const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1);
+  const ask = Math.max(p.contract?.salary ?? 0, Math.ceil(value / 10) * 10);
+  const fee = p.contract ? Math.ceil(ask * (requestsMove(l,p) ? .24 : .42)) : 0;
+  const prior = l.career.offers[p.id] ?? 0;
+  const floor = Math.max(p.contract?.salary ?? 0, Math.ceil(ask * (p.age < 26 ? 0.94 : 0.84)));
+  const counter = prior ? Math.max(floor, Math.ceil((prior + ask) / 2)) : ask;
+  return { ask, fee, prior, floor, counter };
+}

@@ -2,6 +2,10 @@
  * The dynasty loop. Every function takes a league and returns a new one, so a save is always a complete, lawful state.
  * auction -> season -> playoffs -> recap -> offseason -> auction -> ...
  */
+import { rivalSwaps } from './management.ts';
+import { appointCoaches, auctionSets, capped, slabs } from './market.ts';
+import { addSplits, bestStand } from './splits.ts';
+import { attributes, domestic } from './development.ts';
 import { RECALL_SET, type AuctionSetup } from '../engine.ts';
 import { callOrder } from '../order.ts';
 import { formatCr } from '../money.ts';
@@ -9,8 +13,10 @@ import { hash, mulberry32, roll } from '../rng.ts';
 import type { AuctionState, LotEntry, Role, TeamId } from '../types.ts';
 import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
 import { autoPick, autoSubs, isAvailable, lineupProblems, overall, selectionValue, subsProblems } from './lineup.ts';
-import { impacts, simulateMatch } from './match.ts';
-import { IDEAL, bowlingOptions, keepScore, roleDepth, squadOf } from './owners.ts';
+import { finances, matchRecap, newCareer } from './career.ts';
+import { afterMatch, hurtPlayer } from './profile.ts';
+import { forecast, impacts, simulateMatch } from './match.ts';
+import { IDEAL, bowlingOptions, ratingValue, keepScore, roleDepth, squadOf } from './owners.ts';
 import { newcomersFor } from './newcomers.ts';
 import { progress, seasonForm, seasonNorms } from './progression.ts';
 import { DEFAULT_RULES, capFor, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
@@ -18,7 +24,7 @@ import { makeSchedule, nextPlayoff, seededOrder, standings } from './season.ts';
 import { SOURCE_ID, openingOrder, openingPlayers, openingPurse } from './source.ts';
 import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture, League, MatchResult, RecordKey, SeasonStats, Transaction } from './types.ts';
 
-export const SCHEMA = 6;
+export const SCHEMA = 8;
 /** Every franchise in this league right now, originals first. */
 export const teamIds = (l: Pick<League, 'teams'>): TeamId[] => [...TEAM_IDS, ...EXPANSION_IDS].filter((id) => id in l.teams);
 export class RuleError extends Error {}
@@ -29,13 +35,14 @@ const active = (l: League) => Object.values(l.players).filter((p) => p.retired =
 
 export function createLeague(o: { id: string; name: string; seed: string; userTeam: TeamId; rules?: DynastyRules }): League {
   const rules = rulesSchema.parse(o.rules ?? DEFAULT_RULES);
+  rules.lineup.maxOverseas = 4;
   if (!TEAM_IDS.includes(o.userTeam)) throw new RuleError('Unknown franchise');
-  const players = Object.fromEntries(openingPlayers().map((p) => [p.id, p]));
-  // The real 2027 list, called best first like every later auction.
-  const { order, setNames } = callOrder(openingOrder().order.map((o) => ({ ...o, role: players[o.playerId]!.role, rating: overall(players[o.playerId]!) })));
+  const players = Object.fromEntries(openingPlayers(o.seed).map((p) => [p.id, p]));
+  // Preserve the source's lot order in the IPL preset.
+  const { order, setNames } = rules.ipl ? openingOrder() : callOrder(openingOrder().order.map((o) => ({ ...o, role: players[o.playerId]!.role, rating: overall(players[o.playerId]!) })));
   const l: League = {
     app: 'paddle-up-dynasty', schema: SCHEMA, id: o.id, name: o.name, revision: 1, seed: o.seed, dataId: SOURCE_ID, rules,
-    userTeam: o.userTeam, season: 2027, phase: 'auction', players,
+    career: newCareer(), userTeam: o.userTeam, season: 2027, phase: 'auction', players,
     teams: Object.fromEntries(TEAM_IDS.map((id) => [id, { id, style: rules.teamStyles[id] ?? 'value', purse: openingPurse(id), lineup: null, subs: null }])),
     fixtures: [], auction: null, draft: null, agedFor: 2027, developed: 2026, decisions: { retain: [], release: [] }, notes: [], watch: [], history: [], records: {},
     transactions: Object.values(players).filter((p) => p.contract).map((p) => ({ season: 2027, type: 'opening', playerId: p.id, teamId: p.contract!.teamId, amount: p.contract!.salary })),
@@ -60,6 +67,32 @@ function planFor(l: League, kind: 'mini' | 'mega', order: LotEntry[], setNames: 
       return { id, purse: l.teams[id]!.purse, squadCount: s.length, overseasCount: s.filter((p) => p.overseas).length };
     }),
   };
+  if (l.rules.ipl) {
+    const nominees = setup.teams.filter(t => t.id !== l.userTeam).flatMap(t => {
+      const squad = squadOf(l,t.id);
+      const need = (p:DPlayer) => IDEAL[p.role] - squad.filter(q => q.role === p.role).length;
+      const pick = order.map(o => l.players[o.playerId]!).filter(p => p.basePrice <= t.purse && (!p.overseas || t.overseasCount < l.rules.squad.maxOverseas))
+        .map(p => ({ p,score:overall(p) + 4*need(p) + 6*roll(l.seed+t.id+p.id) })).sort((a,b) => b.score-a.score)[0];
+      return pick ? [pick.p.id] : [];
+    });
+    setup.recall = [...new Set([...nominees,...setup.recall!])];
+  }
+  if (kind === 'mega' && l.rules.retention.rightToMatch) {
+    const released = l.transactions.filter(t => t.season === l.season && t.type === 'released');
+    const formerOwners = new Set(released.map(t => t.teamId));
+    const cards = Object.fromEntries(setup.teams.map(t => [t.id, formerOwners.has(t.id) ? Math.max(0, l.rules.retention.maxPlayers - t.squadCount) : 0]));
+    const options: NonNullable<AuctionSetup['rights']>['options'] = {};
+    for (const t of released) {
+      if (!t.teamId || !cards[t.teamId]) continue;
+      const p = l.players[t.playerId]!;
+      if (p.contract || !order.some(o => o.playerId === p.id)) continue;
+      const category = capped(p);
+      const quota = (category ? 5 : 2) - squadOf(l,t.teamId).filter(q => capped(q) === category).length;
+      if (l.rules.ipl && quota <= 0) continue;
+      options[p.id] = { ...(l.rules.ipl ? { capped:category, quota } : {}), teamId: t.teamId, limit: t.teamId === l.userTeam ? 0 : Math.round(ratingValue(overall(p)) * 1.65) };
+    }
+    setup.rights = { cards, options };
+  }
   return { id: `${l.id}:${l.season}`, kind, season: l.season, seed: `${l.seed}|${l.season}|auction`, setup, setNames: { ...setNames, [RECALL_SET]: RECALL_NAME } };
 }
 
@@ -83,7 +116,8 @@ export function finishAuction(l: League, s: AuctionState): League {
       const p = players[b.playerId]!;
       if (p.contract || p.retired !== null) throw new RuleError(`${p.name} is not free to be signed.`);
       players[p.id] = { ...p, unsigned: 0, contract: { teamId: t.id, salary: b.price, since: l.season, until: contractEnd(l, l.auction.kind, b.price), via: 'auction' } };
-      transactions.push({ season: l.season, type: 'bought', playerId: p.id, teamId: t.id, amount: b.price });
+      transactions.push({ season: l.season, type: 'bought', playerId: p.id, teamId: t.id, amount: b.price,
+        ...(s.history.some(h => h.playerId === p.id && h.matched) ? { note: 'Right to Match' } : {}) });
     }
     teams[t.id] = { ...teams[t.id]!, purse: t.purse, lineup: null, subs: null };
   }
@@ -99,7 +133,7 @@ function fillSquads(l: League): League {
   const mine = (id: TeamId) => Object.values(players).filter((p) => p.contract?.teamId === id);
   const legal = (id: TeamId) => autoPick(mine(id), r, date) !== null;
   const order = seededOrder(teamIds(l), `${l.seed}|${l.season}|fill`);
-  const free = () => Object.values(players).filter((p) => !p.contract && p.retired === null && isAvailable(p, date));
+  const free = () => Object.values(players).filter((p) => !p.contract && p.origin !== 'prospect' && p.retired === null && isAvailable(p, date));
 
   for (let guard = 0; guard < 400; guard++) {
     const id = order.find((t) => mine(t).length < r.squad.min || !legal(t));
@@ -146,7 +180,25 @@ export function lineupFor(l: League, teamId: TeamId, date: string | null): { ids
   const own = l.teams[teamId]!.lineup;
   if (own) return { ids: own, problems: lineupProblems(own, squad, l.rules, date) };
   // If injuries leave no lawful side, injured players may be picked rather than the match being forfeited.
-  const ids = autoPick(squad, l.rules, date) ?? autoPick(squad.map((p) => (p.injury ? { ...p, injury: null } : p)), l.rules, date);
+  const fixture = l.fixtures.find(f => !f.result && f.date === date && (f.home === teamId || f.away === teamId));
+  let candidates = squad;
+  if (fixture) {
+    const opponent = squadOf(l, fixture.home === teamId ? fixture.away : fixture.home);
+    const attack = opponent.filter(p => p.bowlStyle && isAvailable(p, date)).sort((a, b) => b.bowl - a.bowl).slice(0, 5);
+    const spinShare = attack.filter(p => p.bowlStyle === 'spin').length / Math.max(1, attack.length);
+    const { cond, dew } = forecast(`${l.seed}|match|${fixture.id}`, fixture.home, l.rules);
+    candidates = squad.map(p => {
+      const { skills, recovery } = p.profile;
+      const fit = skills.spin * spinShare + skills.pace * (1 - spinShare);
+      // Selectors give high-upside prospects a chance in close calls, especially during a rebuild.
+      const upside = p.age <= 23 ? Math.max(0, p.potential - overall(p)) : 0;
+      const opportunity = Math.min(1, upside / 8) * (l.teams[teamId]!.style === 'youth' ? 5 : 3);
+      const surface = p.bowlStyle === 'spin' ? cond.spin - (dew ? 2 : 0) : cond.pace;
+      return { ...p, bat: p.bat * 0.5 + fit * 0.35 + skills.powerplay * 0.15 + opportunity - recovery,
+        bowl: p.bowl ? p.bowl * 0.8 + skills.death * 0.2 + surface + opportunity - recovery : 0 };
+    });
+  }
+  const ids = autoPick(candidates, l.rules, date) ?? autoPick(candidates.map((p) => (p.injury ? { ...p, injury: null } : p)), l.rules, date);
   return ids ? { ids, problems: [] } : { ids: [], problems: ['This squad cannot field a lawful XI.'] };
 }
 /** The Impact Player substitutes a team names for a match: the user's own list when set (minus anyone unavailable), otherwise the best five on the bench. */
@@ -185,25 +237,39 @@ export function playMatch(l: League): League {
   const side = (teamId: TeamId) => {
     const x = lineupFor(l, teamId, f.date);
     if (x.problems.length) throw new RuleError(`${teamId === l.userTeam ? 'Your XI' : teamId} cannot play: ${x.problems.join(' ')}`);
-    return { teamId, xi: x.ids.map((id) => l.players[id]!), subs: subsFor(l, teamId, x.ids, f.date).map((id) => l.players[id]!) };
+    return { teamId, fixedOrder: !!l.teams[teamId]!.lineup, toss: teamId === l.userTeam ? l.career.toss : undefined, xi: x.ids.map((id) => l.players[id]!), subs: subsFor(l, teamId, x.ids, f.date).map((id) => l.players[id]!) };
   };
   const home = side(f.home), away = side(f.away);
   // Each player carries his season-long lift or dip into every match.
   const boost: Record<string, number> = {};
-  for (const s of [home, away]) for (const p of [...s.xi, ...s.subs]) boost[p.id] = seasonForm(p, l.seed, l.season, l.rules);
+  for (const s of [home, away]) for (const p of [...s.xi, ...s.subs]) {
+    const { confidence, recovery, clutch } = p.profile;
+    const pressure = f.stage !== 'league';
+    const a = attributes(p);
+    const form = seasonForm(p, l.seed, l.season, l.rules) * (1 + (68 - a.consistency) / 90) + confidence * 0.35
+      + (pressure ? (a.composure - 70) / 6 : 0) + (a.fitness - 70) / 22
+      + (s.teamId !== f.home ? (a.adaptability - 70) / 18 : 0)
+      + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
+    boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7;
+  }
   const result = simulateMatch({ seed: `${l.seed}|match|${f.id}`, home, away, venue: f.home, neutral: f.stage !== 'league', rules: l.rules, boost });
 
   const players = { ...l.players };
   // Everyone who took the field, the Impact Player included.
   const cameOn = new Set((result.impact ?? []).map((x) => x.in));
   const played = [home, away].map((s) => ({ teamId: s.teamId, xi: [...s.xi, ...(s.subs ?? []).filter((p) => cameOn.has(p.id))] }));
-  updatePlayers(l, players, played, result);
+  updatePlayers(l, players, played, result, f);
+  for (const inn of result.innings) { delete inn.practice; delete inn.analysis; delete inn.catches; }
+  result.recap = matchRecap(result, players);
   const fixtures = l.fixtures.map((x) => (x === f ? { ...f, result } : x));
   result.injuries = injure(l, players, played, f);
   const records = updateRecords(l, players, f, result);
   let teams = l.teams;
   if (result.injuries.some((x) => x.teamId === l.userTeam)) teams = repairUserSide({ ...l, players, fixtures }, f);
-  let n = next(l, { players, fixtures, records, teams });
+  const mine = f.home === l.userTeam || f.away === l.userTeam;
+  const fans = Math.min(100, Math.max(0, l.career.fans + (result.winner === l.userTeam ? 4 : -3)));
+  const career = mine ? { ...l.career, fans } : l.career;
+  let n = next(l, { players, fixtures, records, teams, career });
   if (f.stage === 'league' && fixtures.some((x) => !x.result)) return n;
   const follow = nextPlayoff(table(n), fixtures, l.season, l.rules);
   if (follow) return { ...n, phase: 'playoffs', fixtures: [...fixtures, follow] };
@@ -213,7 +279,7 @@ export function playMatch(l: League): League {
 
 const emptyStats = (season: number, teamId: TeamId): SeasonStats => ({ season, teamId, m: 0, inn: 0, runs: 0, balls: 0, outs: 0, hs: 0, fours: 0, sixes: 0, bowlBalls: 0, conceded: 0, wkts: 0, bestW: 0, bestR: 0 });
 
-function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { teamId: TeamId; xi: DPlayer[] }[], m: MatchResult): void {
+function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { teamId: TeamId; xi: DPlayer[] }[], m: MatchResult, f: Fixture): void {
   const score = impacts(m);
   const { maxForm } = l.rules.match;
   for (const side of sides) {
@@ -223,6 +289,8 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
       const i = p.seasons.findIndex((x) => x.season === l.season);
       const s = { ...(i >= 0 ? p.seasons[i]! : emptyStats(l.season, side.teamId)) };
       s.m++;
+      s.salary = p.contract!.salary;
+      addSplits(s,m.innings,p.id,f);
       for (const inn of m.innings) {
         const b = inn.bat.find((x) => x.id === p.id);
         if (b && (b.b || b.how)) { s.inn++; s.runs += b.r; s.balls += b.b; s.fours += b.f; s.sixes += b.s; s.hs = Math.max(s.hs, b.r); if (b.how) s.outs++; }
@@ -233,9 +301,10 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
         }
       }
       // Form leans on the latest match but always drifts back towards zero.
-      const swing = Math.max(-2.2, Math.min(3, ((score.get(p.id) ?? 0) - FORM_PAR[p.role]) / 14));
+      const swing = Math.max(-2.2, Math.min(3, ((score.get(p.id) ?? FORM_PAR[p.role]) - FORM_PAR[p.role]) / 14));
+      const profile = afterMatch(p, swing, m.innings.flatMap(inn => inn.practice?.[p.id] ?? []));
       const form = Math.max(-maxForm, Math.min(maxForm, p.form * 0.8 + swing));
-      players[p.id] = { ...p, form: Math.round(form * 100) / 100 + 0, // + 0 turns -0 into 0, which JSON cannot keep
+      players[p.id] = { ...p, profile, form: Math.round(form * 100) / 100 + 0, // + 0 turns -0 into 0, which JSON cannot keep
         seasons: i >= 0 ? p.seasons.map((x, k) => (k === i ? s : x)) : [...p.seasons, s] };
     }
   }
@@ -258,7 +327,7 @@ function injure(l: League, players: Record<string, DPlayer>, sides: { teamId: Te
   }
   for (const side of sides) for (const p of [...side.xi].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const pace = p.bowlStyle === 'pace' && isBowlerRole(p.role);
-    const chance = r.perMatch * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
+    const chance = r.perMatch * (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
     const roll = rnd(), kindRoll = rnd(), lenRoll = rnd(), nameRoll = rnd();
     if (roll >= chance) continue;
     const kind = kindRoll < r.longShare ? 'long' : 'short';
@@ -266,7 +335,7 @@ function injure(l: League, players: Record<string, DPlayer>, sides: { teamId: Te
     const matches = lo + Math.floor(lenRoll * (hi - lo + 1));
     const names = pace ? [...HURTS[kind].pace, ...HURTS[kind].any] : HURTS[kind].any;
     const what = names[Math.floor(nameRoll * names.length)]!;
-    players[p.id] = { ...players[p.id]!, injury: { what, kind, matches, left: matches, since: f.date } };
+    players[p.id] = hurtPlayer(players[p.id]!, { what, kind, matches, left: matches, since: f.date });
     out.push({ id: p.id, teamId: side.teamId, what, kind, matches });
   }
   return out;
@@ -340,10 +409,14 @@ function closeSeason(l: League): League {
   const stage = (id: string) => l.rules.season.playoffs.find((p) => p.id === id)?.name ?? id;
   const players = { ...l.players };
   for (const p of active(l)) players[p.id] = { ...p, ratings: [...p.ratings, [l.season, overall(p)]] };
+  const { profit, fans, bonus } = finances(l);
   return developSeason(next(l, {
     phase: 'recap', players,
+    career: { ...l.career, budget: Math.max(0, l.career.budget + l.career.spent + profit) + bonus },
     history: [...l.history, {
-      season: l.season, champion, runnerUp, table: rows,
+      payroll: Object.fromEntries(active(l).filter(p => p.contract).map(p => [p.id,[p.contract!.teamId,p.contract!.salary] as [string,number]])),
+      games: l.fixtures.map(f => [f.home,f.away,f.result!.winner] as [string,string,string]), stand: bestStand(l.fixtures),
+      season: l.season, board: { profit, fans, bonus }, champion, runnerUp, table: rows,
       playoffs: po.map((f) => ({ id: f.stage, home: f.home, away: f.away, winner: f.result!.winner, score: scoreLine(f.result!) })),
       topBat: bat ? { playerId: bat.p.id, teamId: bat.s.teamId, value: bat.s.runs } : null,
       topBowl: bowl ? { playerId: bowl.p.id, teamId: bowl.s.teamId, value: bowl.s.wkts } : null,
@@ -422,16 +495,18 @@ export function beginOffseason(l: League): League {
     else if (!mega && p.contract && p.contract.until < season) { log('expired', p, team, p.contract.salary); p.contract = null; }
     players[p.id] = p;
   }
-  for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed, l.rules.newcomers.indianPerSeason)) { players[p.id] = p; log('newcomer', p, null, null); }
+  for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed, l.rules.newcomers.indianPerSeason)) { players[p.id] = { ...p, domestic: domestic({ ...p, age: p.age - 1 }, season - 1, l.seed) }; log('newcomer', p, null, null); }
 
-  const n = next(l, { season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const career = { ...l.career, scouts: [], offers: {}, agreements: {}, spent: 0 };
+  const n = next(l, { rules: { ...l.rules, lineup: { ...l.rules.lineup, maxOverseas: 5 } }, career, season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
-  return n;
+  n.teams = appointCoaches(n);
+  return !mega && n.rules.ipl ? rivalSwaps(n) : n;
 }
 
 /** The offseason's birthday. Ratings already moved when the season closed (see `developSeason`). */
 function develop(p: DPlayer, l: League): DPlayer {
-  return { ...p, age: p.age + 1, form: Math.round(p.form * l.rules.development.formCarry * 100) / 100 + 0 };
+  return { ...p, profile: { ...p.profile, streak: 0, confidence: 0 }, age: p.age + 1, form: Math.round(p.form * l.rules.development.formCarry * 100) / 100 + 0 };
 }
 /**
  * Moves every active player's ratings on what he did in the season just finished, plus the age curve. Each change is recorded
@@ -444,8 +519,10 @@ export function developSeason(l: League): League {
   const players = { ...l.players };
   for (const p of all) {
     if (p.retired !== null) continue;
-    const x = progress(p, l.season, l.seed, norms, l.rules);
-    players[p.id] = { ...p, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
+    const level = p.contract?.teamId === l.userTeam ? l.career.academy : 0;
+    const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
+    const x = progress(report, l.season, l.seed, norms, l.rules, level);
+    players[p.id] = { ...report, profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players, developed: l.season };
 }
@@ -473,7 +550,12 @@ export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): 
     const keep = squad.filter((p) => chosen.has(p.id)).sort(by);
     if (keep.length !== chosen.size) problems.push('You can only retain players from your own squad.');
     if (keep.length > r.retention.maxPlayers) problems.push(`You can retain ${r.retention.maxPlayers} players at most.`);
-    kept = keep.map((p, i) => ({ playerId: p.id, cost: r.retention.costsLakh[i] ?? 0 }));
+    let international = 0;
+    kept = keep.map((p, i) => {
+      const slab = r.ipl ? (capped(p) ? slabs[international++] : 400) : r.retention.costsLakh[i];
+      return { playerId: p.id, cost: Math.max(slab ?? 0, l.career.agreements?.[p.id] ?? 0) };
+    });
+    if (r.ipl && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
     leaving = squad.filter((p) => !chosen.has(p.id)).sort(by).map((p) => ({ playerId: p.id, cost: p.contract!.salary }));
   } else {
     const gone = new Set(d.release);
@@ -501,15 +583,25 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
   if (isMegaSeason(r, l.season)) {
     const ranked = squad.map((p) => ({ p, ...keepScore(p, 0, l, teamId, roleDepth(p, squad)) })).sort((a, b) => b.score - a.score || (a.p.id < b.p.id ? -1 : 1));
     // The first place costs most, so the choice is how many to keep: take the count with the best total value over cost.
-    let os = 0;
-    const pick = ranked.filter(({ p }) => !p.overseas || os++ < r.lineup.maxOverseas).slice(0, r.retention.maxPlayers);
+    let os = 0, caps = 0, uncaps = 0;
+    const pick = ranked.filter(({ p }) => {
+      if (p.overseas && os >= r.lineup.maxOverseas) return false;
+      if (r.ipl && (capped(p) ? caps++ >= 5 : uncaps++ >= 2)) return false;
+      if (p.overseas) os++;
+      return true;
+    }).slice(0, r.retention.maxPlayers);
     const thrift = r.styles[l.teams[teamId]!.style].thrift;
     let best = 0, bestNet = 0, net = 0, spent = 0;
     pick.forEach((x, i) => {
-      const cost = r.retention.costsLakh[i]!;
+      const cost = r.ipl ? (capped(x.p) ? slabs[pick.slice(0,i).filter(y => capped(y.p)).length]! : 400) : r.retention.costsLakh[i]!;
       spent += cost; net += x.score - cost * thrift;
       if (net > bestNet && capFor(r, l.season) - spent >= r.squad.min * r.squad.minFillCostLakh) { best = i + 1; bestNet = net; }
     });
+    if (r.retention.rightToMatch) {
+      const strategy = l.teams[teamId]!.style;
+      const hold = strategy === 'value' ? 2 : strategy === 'stars' ? 1 : 0;
+      best = Math.min(best, Math.max(0, r.retention.maxPlayers - hold));
+    }
     for (const x of pick.slice(0, best)) reasons[x.p.id] = x.why;
     return { decisions: { retain: pick.slice(0, best).map((x) => x.p.id), release: [] }, reasons };
   }
@@ -517,6 +609,7 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
   const release: string[] = [];
   for (const { p, score, why } of ranked) {
     if (squad.length - release.length <= 15) break;
+    if (p.contract!.via === 'transfer' && p.contract!.since === l.season) continue;
     const salary = p.contract!.salary, deep = roleDepth(p, squad) > IDEAL[p.role];
     if (score < -0.35 * salary - 15 || (deep && overall(p) < 64)) { release.push(p.id); reasons[p.id] = `${why}, on ${formatCr(salary)}`; }
   }
@@ -538,9 +631,9 @@ export function lockDecisions(l: League): League {
     for (const { playerId, cost } of e.kept) {
       const p = players[playerId]!;
       if (!mega) continue;
-      const contract: Contract = { teamId: id, salary: cost, since: p.contract!.since, until: Math.min(l.season + r.contracts.megaRetained - 1, nextMegaAfter(r, l.season) - 1), via: 'retained' };
+      const contract: Contract = { teamId: id, salary: l.career.agreements?.[playerId] ?? cost, since: p.contract!.since, until: Math.min(l.season + r.contracts.megaRetained - 1, nextMegaAfter(r, l.season) - 1), via: 'retained' };
       players[playerId] = { ...p, contract };
-      transactions.push({ season: l.season, type: 'retained', playerId, teamId: id, amount: cost });
+      transactions.push({ season: l.season, type: 'retained', playerId, teamId: id, amount: contract.salary });
     }
     for (const { playerId, cost } of e.leaving) {
       players[playerId] = { ...players[playerId]!, contract: null };
@@ -631,8 +724,13 @@ const basePriceFor = (ovr: number) => (ovr >= 84 ? 200 : ovr >= 80 ? 150 : ovr >
  * Like the real 2027 list, good players are mixed through the sets: better ones tend to come earlier, but late sets are worth waiting for.
  */
 function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, string> } {
-  const pool = active(l).filter((p) => !p.contract);
-  for (const p of pool) l.players[p.id] = { ...p, basePrice: p.joined === l.season ? 30 : basePriceFor(overall(p)), availableAfter: null };
+  const pool = active(l).filter(p => !p.contract && p.origin !== 'prospect');
+  for (const p of pool) {
+    const chance = l.rules.ipl && p.overseas && p.joined < l.season ? roll(l.seed+'|availability|'+l.season+p.id) : 1;
+    const availableAfter = chance < .035 ? l.season+'-12-31' : chance < .15 ? l.season+'-04-10' : null;
+    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? 30 : basePriceFor(overall(p)), availableAfter };
+  }
+  if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
 }
 export const setWatch = (l: League, watch: string[]): League => next(l, { watch });

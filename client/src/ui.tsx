@@ -9,6 +9,7 @@ import { ROLES, ROLE_LABEL, ROLE_PLURAL } from '../../shared/types.ts';
 export interface PlayerCard { id: string; name: string; role: Role; overseas: boolean; country: string; rating: number; tags: string[]; facts: [string, string][] }
 /** Where the auction screens get names and squads. The standalone game and each dynasty provide their own. */
 export interface GameData {
+  lineup?: import('../../shared/strength.ts').XiRules;
   label: string; note: string;
   player(id: string): PlayerCard;
   setName(id: string): string;
