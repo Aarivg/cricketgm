@@ -48,8 +48,11 @@ export const pricingSchema = z.object({
   starShare: frac,
   /** Seeded spread: how bold each team is this auction, and how teams differ on one player. */
   teamSwing: frac, playerSwing: frac,
-  /** How often two or more teams fall for the same star, and how far past their number it takes them. */
-  warChance: frac, warLift: z.number().min(1),
+  /**
+   * A bidding war: in this share of auctions, two owners who can afford it fight over one of the very best players
+   * (curve value at least warShine) and he goes for between warFromLakh and warToLakh. Purse and squad rules still apply.
+   */
+  warChance: frac, warShine: frac, warFromLakh: lakh, warToLakh: lakh,
   /** Premium for the last player of his quality in a role. */
   lastOfKind: z.number().min(1),
   /** How many owners keep money and an overseas place back for each star still to come, and what share of his price. */

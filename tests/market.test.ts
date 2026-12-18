@@ -24,7 +24,7 @@ describe('prices and demand in the real 2027 auction', () => {
     const tops = runs.map(({ s }) => [...prices(s).values()].sort((a, b) => b - a));
     for (const t of tops) expect(t.filter((x) => x > 1500).length).toBeGreaterThanOrEqual(2);
     expect(tops.reduce((n, t) => n + t.filter((x) => x > 1500).length, 0) / tops.length).toBeGreaterThanOrEqual(3);
-    expect(tops.filter((t) => t[0]! > 2000).length).toBeLessThanOrEqual(6);
+    expect(tops.filter((t) => t[0]! > 2000).length).toBeLessThanOrEqual(4);
     expect(Math.max(...tops.map((t) => t[0]!))).toBeLessThan(2800);
   });
   it('puts each tier in its own range', () => {
@@ -83,6 +83,28 @@ describe('star prices from one auction to the next', () => {
     const all = [...byStar.values()].map(median), m = median(all);
     for (const x of all) { expect(x).toBeGreaterThan(0.6 * m); expect(x).toBeLessThan(1.6 * m); }
     expect(Math.min(...byStar.get('Daryl Mitchell')!)).toBeGreaterThanOrEqual(800); // second-last star, once as low as ₹2 Cr
+  });
+});
+
+describe('bidding wars', () => {
+  const tops = Array.from({ length: 40 }, (_, i) => {
+    const l = newLeague(`war-${i}`, TEAM_IDS[i % 10]!), s = runAuction(l);
+    const best = s.history.filter((h) => h.teamId).sort((a, b) => b.price! - a.price!)[0]!;
+    return { l, s, best };
+  });
+  it('now and then take a superstar to between 24 and 27 crore, and never further', () => {
+    const wars = tops.filter((x) => x.best.price! >= 2400);
+    expect(wars.length).toBeGreaterThanOrEqual(2);
+    expect(wars.length).toBeLessThanOrEqual(14);
+    for (const x of tops) expect(x.best.price!).toBeLessThanOrEqual(2700);
+    // Without a war nobody gets near that: the ceiling is for wars alone.
+    for (const x of tops.filter((y) => y.best.price! < 2400)) expect(x.best.price!).toBeLessThanOrEqual(2000);
+    for (const x of wars) expect(overall(x.l.players[x.best.playerId]!)).toBeGreaterThanOrEqual(82);
+  });
+  it('break no purse or squad rule, and are the same for the same seed', () => {
+    for (const { s } of tops) for (const t of Object.values(s.teams)) { expect(t.purse).toBeGreaterThanOrEqual(0); expect(t.squadCount).toBeGreaterThanOrEqual(18); }
+    const again = tops.find((x) => x.best.price! >= 2400)!;
+    expect(runAuction(again.l).history).toEqual(again.s.history);
   });
 });
 

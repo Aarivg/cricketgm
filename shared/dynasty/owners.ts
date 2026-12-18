@@ -106,6 +106,8 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   const planned = new Map<string, Set<TeamId>>();
   /** How each owner's money per open place compared with the room's when the auction opened. Fixed, so a star costs the same early or late. */
   const richAtOpen = new Map<TeamId, number>();
+  /** This auction's bidding war, if it has one: the player, and what each of the two owners in it will go to. */
+  let war: { playerId: string; limits: Map<TeamId, number> } | null = null;
   let views = new Map<TeamId, View>();
   const base = new Map(Object.keys(l.teams).map((id) => [id, squadOf(l, id)]));
   const rated = new Map(Object.values(l.players).map((p) => [p.id, overall(p)]));
@@ -227,6 +229,16 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const per = Math.max(1, money / Math.max(1, places));
     heat = clamp(Math.pow(money / Math.max(1, costOf(pool, room, mid!)), 0.8), 0.75, 1.15);
     for (const [id, v] of room) richAtOpen.set(id, clamp(Math.pow(Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh) / Math.max(1, v.wants) / per, 0.35), 0.75, 1.3));
+    // Now and then two owners fall for the same superstar and go far past his usual price.
+    const g = r.pricing, roll0 = (k: string) => roll(`${s.seed}|war|${k}`);
+    const supers = pool.filter((p) => shineOf(p) >= g.warShine);
+    if (supers.length && roll0('happens') < g.warChance) {
+      const target = supers[Math.floor(roll0('who') * supers.length)]!;
+      const able = [...room].filter(([id, v]) => !human(id) && v.places > 0 && (!target.overseas || v.osLeft > 0)
+        && v.purse - v.wants * r.squad.minFillCostLakh * 1.5 >= g.warToLakh).map(([id]) => id)
+        .sort((a, b) => roll0(`team|${a}`) - roll0(`team|${b}`) || (a < b ? -1 : 1));
+      if (able.length >= 2) war = { playerId: target.id, limits: new Map(able.slice(0, 2).map((id) => [id, Math.round((g.warFromLakh + (g.warToLakh - g.warFromLakh) * roll0(`limit|${id}`)) / 5) * 5])) };
+    }
     const plans = new Map<TeamId, DPlayer[]>();
     for (const p of pool.filter((q) => rated.get(q.id)! >= r.pricing.qualityRating && shineOf(q) >= 0.5)) {
       let names = r.pricing.waitingTeams;
@@ -442,7 +454,6 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     // Seeded temperament: how bold this team is today, how it sees this player, and now and then a star everyone must have.
     k *= 1 + g.teamSwing * (2 * roll(`${s.seed}|${teamId}|bold`) - 1);
     k *= 1 + g.playerSwing * (2 * roll(`${s.seed}|${teamId}|${p.id}`) - 1);
-    if (star && roll(`${s.seed}|war|${p.id}`) < g.warChance) { k *= g.warLift; why.unshift('caught up in a bidding war'); }
 
     const toFill = Math.max(0, v.wants - 1) * r.squad.minFillCostLakh * 1.5;
     // The purse held for later sets is soft: stars, rare fits and last options may use some of it.
@@ -461,6 +472,9 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const saved = planned.get(p.id)?.has(teamId) ?? false;
     const share = Math.max(style.maxShare + g.starShare * shine, 1.4 / Math.max(1, v.places), saved ? g.savedShare : 0);
     const cap = Math.min(v.purse * Math.min(1, share), v.purse - Math.max(fillReserve(s, v), toFill, later, Math.min(next, v.purse * 0.85), openReserve(v, p)));
+    // In this auction's bidding war, the two owners in it go to their war price, past the usual ceiling, as far as money allows.
+    const fight = war?.playerId === p.id ? war.limits.get(teamId) : undefined;
+    if (fight) return { limit: Math.floor(Math.min(fight, v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p)))), why: ['caught up in a bidding war', ...why] };
     const full = 30 + (marketPrice(eyes, mid!, r) - 30) * k;
     let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, cap));
     // Owners still open the bidding for a useful player whose base price is a shade high, and take bargains in the accelerated round.
