@@ -422,7 +422,7 @@ export function beginOffseason(l: League): League {
     else if (!mega && p.contract && p.contract.until < season) { log('expired', p, team, p.contract.salary); p.contract = null; }
     players[p.id] = p;
   }
-  for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed)) { players[p.id] = p; log('newcomer', p, null, null); }
+  for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed, l.rules.newcomers.indianPerSeason)) { players[p.id] = p; log('newcomer', p, null, null); }
 
   const n = next(l, { season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };

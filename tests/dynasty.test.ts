@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAuction, pause, placeBid, nextBid, settle, unpause, upgradeAuctionState } from '../shared/engine.ts';
 import { playInstantly } from '../shared/runner.ts';
 import { TEAM_IDS } from '../shared/data.ts';
-import { NEWCOMERS } from '../shared/dynasty/newcomers.ts';
+import { INDIAN_ADDITIONS, NEWCOMERS } from '../shared/dynasty/newcomers.ts';
 import { autoPick, lineupProblems, overall } from '../shared/dynasty/lineup.ts';
 import {
   beginOffseason, createLeague, finishAuction, lineupFor, lockDecisions, nextFixture, playMatch, purseEffect, setDecisions, setLineup, simulate, suggestDecisions, table,
@@ -337,14 +337,14 @@ describe('offseason', () => {
   });
   it('brings in real newcomers only, the same ones for the same seed', () => {
     const fresh = Object.values(off.players).filter((p) => p.joined === 2028);
-    const real = new Map(NEWCOMERS.players.map((p) => [p.id, p]));
-    expect(fresh).toHaveLength(off.rules.newcomers.perSeason);
+    const real = new Map<string, { name: string; country: string; role: string; born: number }>([...NEWCOMERS.players, ...INDIAN_ADDITIONS.players].map((p) => [p.id, p]));
+    expect(fresh).toHaveLength(off.rules.newcomers.perSeason + off.rules.newcomers.indianPerSeason);
     for (const p of fresh) expect(p).toMatchObject({ name: real.get(p.id)!.name, country: real.get(p.id)!.country, role: real.get(p.id)!.role, age: 2028 - real.get(p.id)!.born, origin: 'newcomer' });
     expect(Object.values(beginOffseason(end27).players).filter((p) => p.joined === 2028)).toEqual(fresh);
   });
   it('has no newcomer who is already in the 2027 file', () => {
     const key = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '');
-    const names = [...Object.values(newLeague().players).map((p) => key(p.name)), ...NEWCOMERS.players.map((p) => key(p.name))];
+    const names = [...Object.values(newLeague().players).map((p) => key(p.name)), ...NEWCOMERS.players.map((p) => key(p.name)), ...INDIAN_ADDITIONS.players.map((p) => key(p.name))];
     expect(new Set(names).size).toBe(names.length);
   });
   it('shows the exact purse before locking, then charges it once', () => {
@@ -408,7 +408,7 @@ describe('the long run', () => {
       expect(end.history.map((h) => h.season)).toEqual([2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
       expect(end.history.map((h) => h.table.length)).toEqual([10, 12, 12, 12, 14, 14, 14, 14, 14]);
       const bought = (y: number) => end.transactions.filter((t) => t.season === y && t.type === 'retained').length;
-      const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id)]);
+      const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id), ...INDIAN_ADDITIONS.players.map((p) => p.id)]);
       expect(Object.keys(end.players).filter((id) => !real.has(id))).toEqual([]); // nobody is invented, ever
       expect(() => beginOffseason(end)).toThrow(/last season/);
       expect(bought(2028)).toBeGreaterThan(0); expect(bought(2031)).toBeGreaterThan(0);

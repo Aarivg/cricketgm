@@ -79,6 +79,10 @@ There is no rubber-banding: the model never looks at who the user is, the table 
 
 **Repeatable.** Results come from the seed, the season and match ids, and the two XIs. The same seed and decisions give the same dynasty, with or without reloads. Nothing uses the clock or `Math.random`.
 
+### More Indian players
+
+`data/real-indian-additions.v1.json` adds 63 real Indian cricketers who are in neither the 2027 file nor the December 2025 list. Twenty come from the IPL 2025 mega auction list (ages as given there, November 2024). The rest are capped or domestic regulars from public record, with approximate birth years. Eight join each season from 2028 to 2035, on top of the 19 from the 2025 list, oldest first. Ratings come from reserve price and a seeded roll, as for other newcomers. `npm run data:validate` checks both newcomer files: nobody twice, nobody already in the game, believable ages and prices, and a source for every addition.
+
 ## Players over time
 
 Ratings move once a year, when the season closes, on how each player actually played. The code is in `shared/dynasty/progression.ts`.

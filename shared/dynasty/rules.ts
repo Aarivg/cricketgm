@@ -116,7 +116,8 @@ export const rulesSchema = z.object({
     unsignedSeasonsToLeave: z.number().int().min(1), leaveChance: frac, unsignedMinAge: z.number().int(),
   }),
   /** Real players who were not on the 2027 list, joining each year until data/real-newcomers.v1.json runs out. Nobody is invented. */
-  newcomers: z.object({ perSeason: z.number().int().min(0) }),
+  /** Real newcomers each season, and how many more come from the Indian additions on top. */
+  newcomers: z.object({ perSeason: z.number().int().min(0), indianPerSeason: z.number().int().min(0).default(8) }),
   styles: z.object({ 'win-now': style, youth: style, value: style, stars: style }),
   pacing: pacingSchema,
   pricing: pricingSchema,

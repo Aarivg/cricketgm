@@ -45,7 +45,7 @@
     ],
     "unusedBonus": 0.15, "unsignedSeasonsToLeave": 3, "leaveChance": 0, "unsignedMinAge": 27
   },
-  "newcomers": { "perSeason": 19 },
+  "newcomers": { "perSeason": 19, "indianPerSeason": 8 },
   "styles": {
     "win-now": { "label": "Win now", "blurb": "Pays for proven players and recent form.", "peakAge": 30, "youth": -0.015, "form": 1.3, "spend": 1.08, "maxShare": 0.22, "thrift": 1.0 },
     "youth": { "label": "Youth rebuild", "blurb": "Pays extra for players under 25 with room to grow.", "peakAge": 23, "youth": 0.03, "form": 0.7, "spend": 0.97, "maxShare": 0.19, "thrift": 1.0 },
