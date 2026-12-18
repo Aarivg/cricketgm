@@ -7,9 +7,10 @@ import { hash, mulberry32 } from '../rng.ts';
 import type { TeamId } from '../types.ts';
 import type { DynastyRules } from './rules.ts';
 import { isBowler } from './rules.ts';
-import type { BatLine, BowlLine, DPlayer, Innings, MatchResult } from './types.ts';
+import type { BatLine, BowlLine, DPlayer, ImpactSwap, Innings, MatchResult } from './types.ts';
 
-export interface Side { teamId: TeamId; xi: DPlayer[] }
+/** A side: the eleven in batting order, and up to five Impact Player substitutes. */
+export interface Side { teamId: TeamId; xi: DPlayer[]; subs?: DPlayer[] }
 export interface MatchInput { seed: string; home: Side; away: Side; venue: TeamId; neutral: boolean; rules: DynastyRules }
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
@@ -56,6 +57,37 @@ export function bowlingPlan(xi: DPlayer[], r: DynastyRules, spinEdge: number): D
 }
 
 interface Conditions { runs: number; spin: number; pace: number }
+
+const overseasIn = (xi: readonly DPlayer[]) => xi.filter((p) => p.overseas).length;
+const byId = (a: DPlayer, b: DPlayer) => (a.id < b.id ? -1 : 1);
+
+/**
+ * The Impact Player rule, at the innings break. The side that batted first brings on its best bench bowler for its weakest
+ * specialist batter. The side about to chase brings on its best bench batter for the bowler who bats worst. A swap is made
+ * only if it helps, and never leaves more than the overseas limit on the field.
+ */
+function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRules): { side: Side; swap: ImpactSwap } | null {
+  const subs = side.subs ?? [];
+  if (!subs.length) return null;
+  const xi = side.xi, keepers = xi.filter((p) => p.role === 'WK').length;
+  const fitsOverseas = (out: DPlayer, inn: DPlayer) => overseasIn(xi) - (out.overseas ? 1 : 0) + (inn.overseas ? 1 : 0) <= r.lineup.maxOverseas;
+  let out: DPlayer | undefined, inn: DPlayer | undefined;
+  if (need === 'bowler') {
+    out = xi.filter((p) => p.role === 'BAT' || (p.role === 'WK' && keepers > 1)).sort((a, b) => a.bat - b.bat || byId(a, b))[0];
+    const attack = xi.filter((p) => isBowler(p.role)).map((p) => p.bowl).sort((a, b) => b - a);
+    const fifth = attack[Math.min(4, attack.length - 1)] ?? 0;
+    inn = out && subs.filter((p) => isBowler(p.role) && fitsOverseas(out!, p) && p.bowl >= fifth - 4).sort((a, b) => b.bowl - a.bowl || byId(a, b))[0];
+  } else {
+    out = xi.filter((p) => p.role === 'PACE' || p.role === 'SPIN').sort((a, b) => a.bat - b.bat || byId(a, b))[0];
+    inn = out && subs.filter((p) => (p.role === 'BAT' || p.role === 'WK' || p.role === 'AR') && fitsOverseas(out!, p) && p.bat >= out!.bat + 8).sort((a, b) => b.bat - a.bat || byId(a, b))[0];
+  }
+  if (!out || !inn) return null;
+  const rest = xi.filter((p) => p !== out);
+  // A batter coming in goes into the order ahead of the first player below him, never above the top three.
+  const at = need === 'batter' ? Math.max(3, rest.findIndex((p, i) => i >= 3 && p.bat < inn!.bat)) : rest.length;
+  const order = [...rest.slice(0, at < 0 ? rest.length : at), inn, ...rest.slice(at < 0 ? rest.length : at)];
+  return { side: { ...side, xi: order, subs: subs.filter((p) => p !== inn) }, swap: { teamId: side.teamId, in: inn.id, out: out.id, innings: 2 } };
+}
 
 function playInnings(o: {
   rnd: () => number; bat: Side; bowl: Side; batEdge: number; bowlEdge: number; cond: Conditions; target: number | null; r: DynastyRules;
@@ -163,21 +195,28 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill : 0);
 
   const a = playInnings({ rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r });
-  const b = playInnings({ rnd, bat: second, bowl: first, batEdge: edge(second), bowlEdge: edge(first), cond, target: a.runs + 1, r });
+  // Innings break: each side may use its Impact Player.
+  const impact: ImpactSwap[] = [];
+  const x1 = impactSwap(first, 'bowler', r), x2 = impactSwap(second, 'batter', r);
+  if (x1) impact.push(x1.swap);
+  if (x2) impact.push(x2.swap);
+  const first2 = x1?.side ?? first, second2 = x2?.side ?? second;
+  const edge2 = (s: Side) => (s.teamId === m.home.teamId ? edge(m.home) : 0);
+  const b = playInnings({ rnd, bat: second2, bowl: first2, batEdge: edge2(second2), bowlEdge: edge2(first2), cond, target: a.runs + 1, r });
 
   let winner: TeamId, margin: string, so: MatchResult['superOver'] = null;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
   if (b.runs > a.runs) { winner = second.teamId; margin = `${plural(10 - b.wkts, 'wicket')}, ${plural(r.season.maxOvers * 6 - b.balls, 'ball')} left`; }
   else if (a.runs > b.runs) { winner = first.teamId; margin = plural(a.runs - b.runs, 'run'); }
   else {
-    const s = superOver(rnd, [first, second], r);
+    const s = superOver(rnd, [first2, second2], r);
     winner = s.winner === 0 ? first.teamId : second.teamId;
     margin = `super over${s.note ? `, ${s.note}` : ''}`;
     so = { runs: s.runs, note: s.note };
   }
   const tags = [cond.runs > 0.06 ? 'Batting pitch' : cond.runs < -0.05 ? 'Slow pitch' : 'Even pitch'];
   if (cond.spin >= 3) tags.push('turning'); else if (cond.pace >= 3) tags.push('seam movement');
-  const result: MatchResult = { innings: [a, b], winner, margin, superOver: so, best: '', conditions: tags.join(', ') };
+  const result: MatchResult = { innings: [a, b], winner, margin, superOver: so, best: '', conditions: tags.join(', '), impact };
   result.best = bestPlayer(result);
   return result;
 }

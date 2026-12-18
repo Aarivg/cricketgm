@@ -1,7 +1,7 @@
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
 import { AuctionRunner } from '../../../shared/runner.ts';
 import {
-  RuleError, beginOffseason, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setWatch, simulate, type SimMode,
+  RuleError, beginOffseason, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, simulate, type SimMode,
   draftDone, draftNext, finishDraft,
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
@@ -181,6 +181,7 @@ export class DynastyGame {
   stopSim = () => { this.stopping = true; };
   playOne = () => this.apply(playMatch);
   lineup = (ids: string[] | null) => this.apply((l) => setLineup(l, ids));
+  subs = (ids: string[] | null) => this.apply((l) => setSubs(l, ids));
 
   // ---- offseason ----
 

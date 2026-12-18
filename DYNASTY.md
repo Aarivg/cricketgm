@@ -30,7 +30,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 **Auction, season, playoffs, recap, offseason, auction.** In 2028 and 2031 an expansion draft comes between the offseason and the mega auction. 2035 is the last season and ends with a summary of your dynasty.
 
 - **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
-- **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
+- **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
 - **Playoffs.** Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final.
 - **Offseason.** Everyone ages once. Some retire, expired deals end, new players arrive. You retain (mega) or release (mini), and see the exact purse before you lock.
 
@@ -49,7 +49,11 @@ Step through it with **Next pick** or use **Finish the draft**. To protect a pla
 
 ### Your XI
 
-Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. The Impact Player rule, injuries and in-season trades are not modelled.
+Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. In-season trades are not modelled.
+
+**Impact Player.** Each side also names up to five substitutes, picked automatically from the best bench bowlers and batters unless you name your own (the **Sub** button on the bench). At the innings break each side may make one swap: the side that batted first brings on a bowler for a specialist batter who has done his job, and the chasing side brings on a batter for the bowler who bats worst, slotting him into the order below the top three. A swap is only made if it helps, and never puts more than four overseas players on the field. The player who comes on gets the match in his stats; the one who went off keeps his.
+
+**Injuries.** Anyone who plays can be hurt: about 1 in 110 per match, more for pace bowlers and players 33 or older. Three in four are short (1 to 3 matches) and the rest long (4 to 10). An injured player cannot be picked until his team has played that many matches; every injury heals over the offseason. If one of your own picks is hurt, the game swaps in the best bench player who keeps the XI lawful, drops him from your substitutes, and stops the sim to tell you. AI teams simply leave injured players out. If injuries ever leave a squad with no lawful XI, injured players can be picked rather than the match being forfeited.
 
 ## Match engine
 
@@ -136,7 +140,7 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 
 ## Saves
 
-- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
+- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
 - A save from a newer version, or one that fails a check, is never reset or deleted. You get the reason and can export the raw data.
 - Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
 - The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.

@@ -83,7 +83,7 @@ function openingPlayer(p: SourcePlayer, origin: DPlayer['origin']): DPlayer {
     origin, ratingBasis: e ? 'game-estimate' : 'role-based', joined: 2027,
     age, bat, bowl, bowlStyle: style, potential: Math.min(95, Math.max(best, best + Math.round((27 - age) * (0.8 + 1.8 * fixed(p.id, 'potential')) * (1 - Math.max(0, best - 60) / 45)))), form: 0,
     basePrice: p.basePriceLakh ?? 30, availableAfter: p.availableAfterDate ?? null,
-    contract: null, retired: null, unsigned: 0, ratings: [], seasons: [],
+    contract: null, retired: null, unsigned: 0, injury: null, ratings: [], seasons: [],
   };
 }
 

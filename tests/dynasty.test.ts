@@ -119,7 +119,10 @@ describe('lineups', () => {
     let n = mine;
     for (const x of simulate(mine, 'match')) n = x;
     const m = n.fixtures.find((f) => f.result && (f.home === 'CSK' || f.away === 'CSK'))!.result!;
-    expect(m.innings.find((i) => i.teamId === 'CSK')!.bat[0]!.id).toBe(auto.at(-1));
+    // The saved order is kept. An Impact Player batter can slot in, and the player he replaced no longer bats.
+    const rev = [...auto].reverse(), swap = m.impact?.find((x) => x.teamId === 'CSK');
+    const order = m.innings.find((i) => i.teamId === 'CSK')!.bat.map((b) => b.id).filter((id) => id !== swap?.in);
+    expect(order).toEqual(rev.filter((id) => id !== swap?.out).slice(0, order.length));
   });
 });
 

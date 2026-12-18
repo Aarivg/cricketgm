@@ -77,7 +77,9 @@ const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min
 export const rulesSchema = z.object({
   version: z.string(), note: z.string(),
   squad: z.object({ max: z.number().int().min(15).max(30), maxOverseas: z.number().int().min(4).max(12), min: z.number().int().min(15).max(25), minFillCostLakh: lakh }),
-  lineup: z.object({ size: z.literal(11), maxOverseas: z.number().int().min(0).max(11), minKeepers: z.number().int().min(1), minBowlingOptions: z.number().int().min(5) }),
+  lineup: z.object({ size: z.literal(11), maxOverseas: z.number().int().min(0).max(11), minKeepers: z.number().int().min(1), minBowlingOptions: z.number().int().min(5), subs: z.number().int().min(0).max(5) }),
+  /** Chance a player who plays a match is hurt in it (more for pace bowlers), the share that are long, and how many matches each kind lasts. */
+  injuries: z.object({ perMatch: frac, paceFactor: z.number().min(1), longShare: frac, short: z.tuple([z.number().int().min(1), z.number().int().min(1)]), long: z.tuple([z.number().int().min(1), z.number().int().min(1)]) }),
   purse: z.object({ capLakh2028: lakh.min(5000), growthPerSeasonLakh: lakh }),
   auctionCycle: z.object({ firstMegaSeason: z.number().int().min(2028), megaEverySeasons: z.number().int().min(1) }),
   retention: z.object({

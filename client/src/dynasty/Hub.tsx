@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
-import { autoPick, battingOrder, isAvailable, lineupProblems, overall } from '../../../shared/dynasty/lineup.ts';
-import { leaders, lineupFor, nextFixture, nextUserFixture, table } from '../../../shared/dynasty/league.ts';
+import { autoPick, battingOrder, isAvailable, lineupProblems, overall, unavailableWhy } from '../../../shared/dynasty/lineup.ts';
+import { leaders, lineupFor, nextFixture, nextUserFixture, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
 import { nextMegaAfter } from '../../../shared/dynasty/rules.ts';
 import type { DPlayer, Fixture, League, RecordKey, TableRow, Transaction } from '../../../shared/dynasty/types.ts';
@@ -59,6 +59,7 @@ function Season({ game, view, onPlayer, onMatch }: P) {
           </div>
         )}
         {xi.problems.length > 0 && <p className="dock-hint" role="alert">{xi.problems.join(' ')} Fix it under Squad and XI.</p>}
+        {(() => { const hurt = squadOf(l, me).filter((p) => p.injury && (!nextMine || nextMine.date <= p.injury.until)); return hurt.length > 0 && <p className="muted">Injured: {hurt.map((p, k) => <span key={p.id}>{k ? ', ' : ''}<PName p={p} onOpen={onPlayer} /> ({p.injury!.what}, back after {niceDate(p.injury!.until)})</span>)}.</p>; })()}
       </section>
       <div className="pre">
         <section>
@@ -104,10 +105,13 @@ function Squad({ game, view, onPlayer }: P) {
   const by = new Map(squad.map((p) => [p.id, p]));
   const problems = draft ? lineupProblems(draft, squad, r, date) : lineupFor(l, l.userTeam, date).problems;
   const xi = ids.map((id) => by.get(id)).filter((p): p is DPlayer => !!p);
-  const bench = squad.filter((p) => !ids.includes(p.id)).sort((a, b) => overall(b) - overall(a));
+  const ownSubs = l.teams[l.userTeam]!.subs;
+  const subs = (ownSubs ?? subsFor(l, l.userTeam, ids, date)).filter((id) => !ids.includes(id) && by.has(id));
+  const setSubs = (n: string[] | null) => game.subs(n);
+  const bench = squad.filter((p) => !ids.includes(p.id) && !subs.includes(p.id)).sort((a, b) => overall(b) - overall(a));
   const move = (i: number, d: number) => { const n = [...ids]; [n[i], n[i + d]] = [n[i + d]!, n[i]!]; setDraft(n); };
   const os = xi.filter((p) => p.overseas).length, bowl = xi.filter((p) => p.role === 'AR' || p.role === 'PACE' || p.role === 'SPIN').length;
-  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{!isAvailable(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
+  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{p.injury && date && date <= p.injury.until ? `, injured: ${p.injury.what}, back after ${niceDate(p.injury.until)}` : unavailableWhy(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
   return (
     <>
       <TeamFacts state={{ purse: l.teams[l.userTeam]!.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={{ maxSquad: r.squad.max, maxOverseas: r.squad.maxOverseas }} />
@@ -133,10 +137,18 @@ function Squad({ game, view, onPlayer }: P) {
           </ol>
         </section>
         <section>
+          <h2>Impact Player substitutes <span className="count">{subs.length} of {r.lineup.subs}</span></h2>
+          <p className="muted">{ownSubs ? 'Your substitutes.' : 'Picked automatically before each match.'} At the innings break each side can bring one of them on for a player in the XI: a bowler when it bowls second, a batter when it chases. Never more than {r.lineup.maxOverseas} overseas on the field.</p>
+          <ol className="rows">{subs.map((id, i) => { const p = by.get(id)!; return (
+            <li key={id}><span className="rank">{i + 1}</span><Info p={p} />{!locked && <span className="xi-btns"><button aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => { const n = [...subs]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; setSubs(n); }}>▲</button><button className="wide" aria-label={`Remove ${p.name} from the substitutes`} onClick={() => setSubs(subs.filter((x) => x !== id))}>Remove</button></span>}</li>
+          ); })}{!subs.length && <li className="muted">No substitutes named.</li>}</ol>
+          {!locked && ownSubs && <div className="row xi-actions"><button className="btn btn-line" onClick={() => setSubs(null)}>Pick substitutes automatically</button></div>}
+        </section>
+        <section>
           <h2>Bench <span className="count">{bench.length}</span></h2>
           <p className="muted">{needsSummary(squad)}.</p>
           <ul className="rows">{bench.map((p) => (
-            <li key={p.id}><Info p={p} />{!locked && <span className="xi-btns"><button className="wide" aria-label={`Pick ${p.name}`} disabled={ids.length >= 11 || !isAvailable(p, date)} onClick={() => { const n = [...ids, p.id]; setDraft(n.length === 11 && !own ? battingOrder(n.map((x) => by.get(x)!)) : n); }}>Pick</button></span>}</li>
+            <li key={p.id}><Info p={p} />{!locked && <span className="xi-btns"><button className="wide" aria-label={`Pick ${p.name}`} disabled={ids.length >= 11 || !isAvailable(p, date)} onClick={() => { const n = [...ids, p.id]; setDraft(n.length === 11 && !own ? battingOrder(n.map((x) => by.get(x)!)) : n); }}>Pick</button><button className="wide" aria-label={`Name ${p.name} as a substitute`} disabled={subs.length >= r.lineup.subs || !isAvailable(p, date) || draft !== null} onClick={() => setSubs([...subs, p.id])}>Sub</button></span>}</li>
           ))}</ul>
           {!locked && ids.length >= 11 && <p className="muted">Drop someone first to bring a player in.</p>}
         </section>
@@ -241,6 +253,8 @@ export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
         <div><dt>Retention</dt><dd>Up to {r.retention.maxPlayers}{r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>Off. Not available in this version.</dd></div>
+        <div><dt>Impact Player</dt><dd>XI plus up to {r.lineup.subs} substitutes; one swap a side at the innings break</dd></div>
+        <div><dt>Injuries</dt><dd>Short ones miss {r.injuries.short[0]} to {r.injuries.short[1]} matches, long ones {r.injuries.long[0]} to {r.injuries.long[1]}. All heal by the next season.</dd></div>
         <div><dt>Purse</dt><dd>{formatCr(r.purse.capLakh2028)} in 2028, rising {formatCr(r.purse.growthPerSeasonLakh)} a season</dd></div>
         <div><dt>Auction deals</dt><dd>Mega: {r.contracts.mega.seasons} seasons, or {r.contracts.mega.cheapSeasons} under {formatCr(r.contracts.mega.cheapBelowLakh)}. Mini: {r.contracts.mini.seasons}, or {r.contracts.mini.cheapSeasons}. All end by the next mega auction.</dd></div>
         <div><dt>Seed</dt><dd><code>{l.seed}</code></dd></div>

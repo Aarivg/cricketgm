@@ -51,6 +51,7 @@ export function PlayerDialog({ l, id, onClose, children }: { l: League; id: stri
             <div><dt>Batting, bowling</dt><dd>{Math.round(p.bat)}, {p.bowl ? `${Math.round(p.bowl)} ${p.bowlStyle ?? ''}` : 'does not bowl'}</dd></div>
             <div><dt>Age</dt><dd>{p.age}{p.origin !== 'prospect' && ' (estimate)'}</dd></div>
             <div><dt>Form</dt><dd>{formWord(p.form)}</dd></div>
+            {p.injury && <div><dt>Injury</dt><dd>{p.injury.what}, {p.injury.kind === 'long' ? 'long term' : 'short term'}: misses {p.injury.matches} {p.injury.matches === 1 ? 'match' : 'matches'}, back after {niceDate(p.injury.until)}</dd></div>}
           </dl>
         </section>
       </div>
@@ -98,6 +99,8 @@ export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: (
   return (
     <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
       <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {f.stage === 'league' ? l.rules.venues[f.home]?.name : 'playoff venue'}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
+      {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
+      {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}
       {m.innings.map((i) => (
         <section key={i.teamId} className="inn">
           <h3><Paddle id={i.teamId} size="s" /> {inningsScore(i)} <span className="muted">in {overs(i.balls)} overs</span></h3>

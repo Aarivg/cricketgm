@@ -25,10 +25,15 @@ export interface DPlayer {
   age: number; bat: number; bowl: number; bowlStyle: 'pace' | 'spin' | null; potential: number; form: number;
   basePrice: number; availableAfter: string | null;
   contract: Contract | null; retired: number | null; unsigned: number;
+  /** Out injured until after this date. Cleared at the end of the season. */
+  injury: Injury | null;
   ratings: [season: number, overall: number][];
   seasons: SeasonStats[];
 }
 
+export interface Injury { what: string; kind: 'short' | 'long'; matches: number; since: string; until: string }
+/** One Impact Player swap: who came on, who went off, and before which innings. */
+export interface ImpactSwap { teamId: TeamId; in: string; out: string; innings: 1 | 2 }
 export interface BatLine { id: string; r: number; b: number; f: number; s: number; how: string | null; by: string | null }
 export interface BowlLine { id: string; b: number; r: number; w: number }
 export interface Innings {
@@ -40,6 +45,10 @@ export interface MatchResult {
   innings: [Innings, Innings]; winner: TeamId; margin: string;
   superOver: { runs: [number, number]; note: string } | null;
   best: string; conditions: string;
+  /** Impact Player swaps, at most one a side. Missing in results from before the rule. */
+  impact?: ImpactSwap[];
+  /** Players hurt in this match. */
+  injuries?: { id: string; teamId: TeamId; what: string; kind: 'short' | 'long'; matches: number }[];
 }
 export interface Fixture { id: string; stage: 'league' | string; round: number; date: string; home: TeamId; away: TeamId; result: MatchResult | null }
 
@@ -52,6 +61,8 @@ export interface TeamSeason {
   id: TeamId; style: StyleId; purse: number;
   /** Ordered XI for the user. AI teams always pick automatically. */
   lineup: string[] | null;
+  /** Up to five named Impact Player substitutes for the user. Null means picked automatically before each match. */
+  subs: string[] | null;
 }
 export interface Transaction {
   season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted';
