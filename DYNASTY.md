@@ -30,7 +30,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 **Auction, season, playoffs, recap, offseason, auction.** In 2028 and 2031 an expansion draft comes between the offseason and the mega auction. 2035 is the last season and ends with a summary of your dynasty.
 
 - **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
-- **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
+- **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
 - **Playoffs.** Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final.
 - **Offseason.** Everyone ages once. Some retire, expired deals end, new players arrive. You retain (mega) or release (mini), and see the exact purse before you lock.
 
@@ -49,7 +49,18 @@ Step through it with **Next pick** or use **Finish the draft**. To protect a pla
 
 ### Your XI
 
-Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. The Impact Player rule, injuries and in-season trades are not modelled.
+Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. In-season trades are not modelled.
+
+**Impact Player.** Each side also names up to five substitutes, picked automatically from the best bench bowlers and batters unless you name your own (the **Sub** button on the bench). At the innings break each side may make one swap: the side that batted first brings on a bowler for a specialist batter who has done his job, and the chasing side brings on a batter for the bowler who bats worst, slotting him into the order below the top three. A swap is only made if it helps, and never puts more than four overseas players on the field. The player who comes on gets the match in his stats; the one who went off keeps his.
+
+**Injuries.** Anyone who plays can be hurt: about 1 in 110 per match, more for pace bowlers and players 33 or older. Three in four are short (1 to 3 matches) and the rest long (4 to 10). An injured player cannot be picked until his team has played that many matches; every injury heals over the offseason. If one of your own picks is hurt, the game swaps in the best bench player who keeps the XI lawful, drops him from your substitutes, and stops the sim to tell you. AI teams simply leave injured players out. If injuries ever leave a squad with no lawful XI, injured players can be picked rather than the match being forfeited.
+
+### Team overalls
+
+Every franchise has an overall: the average rating of its best lawful XI on current ratings (11 players, four overseas at most, a keeper, five bowling options), found exactly. Batting is the average batting skill of the XI's top seven, bowling the bowling skill of its top five bowlers, and depth the average of the best five players outside the XI. A squad that cannot field a lawful XI yet, early in a mega auction say, has its gaps filled with replacement players rated 55 and is marked incomplete. Form and injuries are left out: it measures the squad, not this week's side. The code is in `shared/strength.ts`.
+
+- **Auction.** The Teams tab ranks every franchise, with each team's change from its latest buy. Your squad tab and the set breaks show your overall and rank. After every sale the stage says what the buy did, for example "Pathirana takes DC from 78.6 to 79.0 (+0.4), 8th to 7th."
+- **Season.** The table has an overall column, the Table tab has the full breakdown, and each team opens a team page with its overall, rank, best XI and squad. The recap shows each team's overall during the season and after the rating changes, next to where it finished.
 
 ## Match engine
 
@@ -68,10 +79,20 @@ There is no rubber-banding: the model never looks at who the user is, the table 
 
 **Repeatable.** Results come from the seed, the season and match ids, and the two XIs. The same seed and decisions give the same dynasty, with or without reloads. Nothing uses the clock or `Math.random`.
 
+### More Indian players
+
+`data/real-indian-additions.v1.json` adds 63 real Indian cricketers who are in neither the 2027 file nor the December 2025 list. Twenty come from the IPL 2025 mega auction list (ages as given there, November 2024). The rest are capped or domestic regulars from public record, with approximate birth years. Eight join each season from 2028 to 2035, on top of the 19 from the 2025 list, oldest first. Ratings come from reserve price and a seeded roll, as for other newcomers. `npm run data:validate` checks both newcomer files: nobody twice, nobody already in the game, believable ages and prices, and a source for every addition.
+
 ## Players over time
 
-- Ratings move once a year by an age curve: rising to the mid-20s, flat to about 29, then falling. The most a rating can move is 4 points a year, and no rating can rise above 95.
-- Young players need matches and headroom to grow. Regulars decline a little more slowly.
+Ratings move once a year, when the season closes, on how each player actually played. The code is in `shared/dynasty/progression.ts`.
+
+- **Performance against expectation.** Batting is measured per ball faced: runs above the league's rate, less seven runs for each dismissal above the league's rate, so it does not depend on where he bats. Bowling is measured per ball bowled: runs saved against the league's rate, plus seven runs for each wicket above it. Each season the league's own numbers fix what a rating is worth (a straight-line fit of performance on rating, weighted by balls), so a player rises if he did better than others of his rating that year and falls if he did worse. The result is trusted more the more he played. All-rounders are judged on both, and a player's second skill moves half as much.
+- **The best move slowly; the rest are volatile.** Performance moves a player rated 80 or more 45% as much as one under 70, and 70 to 79 by 75%. The most a rating can move in a season is 2.5 points at 80 or more, 4 at 70 to 79 and 6 below 70. No rating rises above 95.
+- **Season-long form.** Each player also carries a seeded lift or dip through a whole season's matches: about ±0.8 skill points for 80 or more, ±2 for 70 to 79 and ±3.5 below 70, leaning upward for players 27 or younger with room to grow. The best play close to their rating most weeks; a lesser player can have a breakout season, and his rating then follows what he did.
+- **Age.** On top of performance, the age curve applies: rising to the mid-20s, a little growth to 29, flat to 32, then falling. Young players need matches and headroom to grow; benched players improve slowly. Regulars decline a little more slowly.
+- **Reasons.** Every change is recorded with a reason, such as "+3 after 480 runs at SR 158, avg 40 (beat what his rating promised)", and shown on the player page and in the season recap, which lists your whole squad and the league's biggest risers and fallers.
+- **Checked.** `npm run data:progression` plays whole dynasties and reports results by rating band, how next season's rating follows performance, move sizes and caps, and low-rated players who rose.
 - Form runs from -10 to 10, drifts back towards zero every match, and keeps only a quarter of its value over the winter.
 - Retirement is possible from 34 and gets likelier with age and lack of use. Unsigned players stay available, because the supply of real players is finite.
 
@@ -136,7 +157,7 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 
 ## Saves
 
-- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
+- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries; version 6 moves ratings on performance at the close of each season. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
 - A save from a newer version, or one that fails a check, is never reset or deleted. You get the reason and can export the raw data.
 - Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
 - The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.

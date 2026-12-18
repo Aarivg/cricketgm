@@ -10,6 +10,7 @@ import { Auction } from '../Auction.tsx';
 import { Dialog, GameDataContext, Paddle, teamStyle } from '../ui.tsx';
 import { SOLO_ONLY, copyText, randomId } from '../util.ts';
 import { AuctionSummary, PreAuction } from './AuctionParts.tsx';
+import { TeamPage } from './TeamPage.tsx';
 import { deleteSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
 import { DynastyGame } from './game.ts';
 import { ExpansionDraft } from './Draft.tsx';
@@ -198,6 +199,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const l = view.league;
   const [player, setPlayer] = useState<string | null>(null);
   const [match, setMatch] = useState<Fixture | null>(null);
+  const [team, setTeam] = useState<string | null>(null);
   const [tab, setTab] = useState<HubTab>('home');
   const [menu, setMenu] = useState(false);
   const [past, setPast] = useState(false);
@@ -213,8 +215,8 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
       : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction game={game} view={view} onPlayer={setPlayer} />)
         : l.phase === 'draft' ? <ExpansionDraft game={game} view={view} onPlayer={setPlayer} />
         : l.phase === 'offseason' ? <Offseason game={game} view={view} onPlayer={setPlayer} />
-          : l.phase === 'recap' ? <Recap game={game} view={view} onPlayer={setPlayer} onMatch={setMatch} onHistory={() => setPast(true)} />
-            : <Hub game={game} view={view} tab={tab} setTab={(t) => { game.hush(); setTab(t); }} onPlayer={setPlayer} onMatch={setMatch} />;
+          : l.phase === 'recap' ? <Recap game={game} view={view} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} onHistory={() => setPast(true)} />
+            : <Hub game={game} view={view} tab={tab} setTab={(t) => { game.hush(); setTab(t); }} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
   const text = () => makeExport(l, view.live, new Date().toISOString());
   return (
     <GameDataContext.Provider value={data}>
@@ -228,6 +230,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
       {(view.save.state === 'failed' || view.save.state === 'conflict') && <div className="banner banner-warn" role="alert"><span>{view.save.text}</span>{view.save.state === 'conflict' ? <button className="btn btn-line" onClick={() => location.reload()}>Reload</button> : <button className="btn btn-line" onClick={() => setMenu(true)}>Export</button>}</div>}
       {view.message && !live && <p key={view.message.id} className={`toast toast-${view.message.tone}`} role="status">{view.message.text}</p>}
       {body}
+      {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
       {player && <PlayerDialog l={l} id={player} onClose={() => setPlayer(null)} />}
       {match && <Scorecard l={l} f={match} onClose={() => setMatch(null)} />}
       {menu && (

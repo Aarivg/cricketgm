@@ -226,6 +226,9 @@ kbd { display: none; }
 .lots li:first-child h3 { margin-top: 0; }
 .lots li > div, .roster li { display: flex; align-items: baseline; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgb(255 255 255 / 0.07); }
 .r-rating { font: 700 1.15rem/1 var(--display); min-width: 1.4em; color: var(--haze); }
+.r-rating.move { min-width: 2em; text-align: right; }
+.r-rating.move.up { color: var(--sold); }
+.r-rating.move.down { color: var(--unsold); }
 .r-name { flex: 1; min-width: 0; line-height: 1.25; }
 .r-name abbr { display: inline-block; line-height: 1.35; font-size: 0.76rem; font-weight: 700; background: var(--chalk); color: var(--night); border-radius: 3px; padding: 0 4px; margin-left: 5px; }
 .r-xi { font-size: 0.76rem; font-weight: 700; border: 1px solid var(--flood); color: var(--flood); border-radius: 3px; padding: 0 4px; margin-left: 5px; }
@@ -481,3 +484,23 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
 .years .won { box-shadow: inset 0 0 0 2px var(--flood); }
 .years small { color: var(--haze); }
 @media (min-width: 760px) { .draft-teams { grid-template-columns: 1fr 1fr; } .years { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
+
+/* Team overalls */
+.strength-line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 10px 0; color: var(--haze); font-variant-numeric: tabular-nums; }
+.strength-line .so { color: var(--chalk); }
+.strength-line .so strong { font: 750 1.6rem/1 var(--display); color: var(--flood); margin-right: 4px; }
+.strength-me { margin: 4px 0 10px; }
+.strength-me strong { font: 750 1.4rem/1 var(--display); color: var(--flood); }
+.strength-table td:nth-child(2), .strength-table th:nth-child(2) { text-align: left; }
+.strength-table td:first-child { color: var(--haze); width: 2ch; }
+.strength-table strong { font-size: 1.05rem; }
+.linkish { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+.linkish:hover, .linkish:focus-visible { text-decoration: underline; }
+.delta { display: inline-flex; flex-direction: column; align-items: flex-end; font-weight: 700; }
+.delta small { font-weight: 400; color: var(--haze); font-size: 0.75rem; max-width: 12ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.delta.up { color: var(--sold); }
+.delta.down { color: var(--unsold); }
+.sale-effect { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; font-weight: 600; }
+.sale-effect strong { color: var(--flood); }
+.team-code { display: inline-block; min-width: 3.4em; padding: 3px 6px; border-radius: 6px; background: var(--team); color: var(--team-ink); font: 750 0.95rem/1 var(--display); text-align: center; text-decoration: none; }
+.strength-table td, .strength-table th { padding-left: 4px; padding-right: 4px; }

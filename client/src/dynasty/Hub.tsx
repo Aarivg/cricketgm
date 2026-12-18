@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
-import { autoPick, battingOrder, isAvailable, lineupProblems, overall } from '../../../shared/dynasty/lineup.ts';
-import { leaders, lineupFor, nextFixture, nextUserFixture, table } from '../../../shared/dynasty/league.ts';
+import { autoPick, battingOrder, isAvailable, lineupProblems, overall, unavailableWhy } from '../../../shared/dynasty/lineup.ts';
+import { leaders, lineupFor, nextFixture, nextUserFixture, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
 import { nextMegaAfter } from '../../../shared/dynasty/rules.ts';
 import type { DPlayer, Fixture, League, RecordKey, TableRow, Transaction } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
 import { Paddle, TeamFacts } from '../ui.tsx';
+import { StrengthBoard, StrengthLine } from '../Strength.tsx';
+import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
 export type HubTab = 'home' | 'squad' | 'fixtures' | 'table' | 'stats' | 'history';
 const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['history', 'History']];
-interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void }
+interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
   return (
@@ -23,7 +25,7 @@ export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab
   );
 }
 
-function Season({ game, view, onPlayer, onMatch }: P) {
+function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
   const l = view.league, me = l.userTeam;
   const rows = table(l);
   const mine = rows.find((r) => r.teamId === me)!;
@@ -59,12 +61,13 @@ function Season({ game, view, onPlayer, onMatch }: P) {
           </div>
         )}
         {xi.problems.length > 0 && <p className="dock-hint" role="alert">{xi.problems.join(' ')} Fix it under Squad and XI.</p>}
+        {(() => { const hurt = squadOf(l, me).filter((p) => p.injury); return hurt.length > 0 && <p className="muted">Injured: {hurt.map((p, k) => <span key={p.id}>{k ? ', ' : ''}<PName p={p} onOpen={onPlayer} /> ({p.injury!.what}, misses {p.injury!.left} more)</span>)}.</p>; })()}
       </section>
       <div className="pre">
         <section>
           <h2>Where you stand</h2>
           {mine.played > 0 && <p><strong className="big">{ordinal(mine.rank)}</strong> {mine.points} points from {mine.played}, net run rate {signed(mine.nrr)}</p>}
-          <MiniTable rows={rows} me={me} cut={4} />
+          <MiniTable l={l} rows={rows} me={me} cut={4} onTeam={onTeam} />
         </section>
         <section>
           <h2>Latest results</h2>
@@ -86,14 +89,16 @@ function Versus({ l, f, rows }: { l: League; f: Fixture; rows: TableRow[] }) {
   const side = (id: TeamId) => { const r = rows.find((x) => x.teamId === id)!; return <div className={id === l.userTeam ? 'vs-side mine' : 'vs-side'}><Paddle id={id} size="m" /><span>{teamName(id)}<small>{r.wins} won, {r.losses} lost</small></span></div>; };
   return <div className="vs">{side(f.home)}<span className="vs-v">v</span>{side(f.away)}</div>;
 }
-function MiniTable({ rows, me, cut }: { rows: TableRow[]; me: TeamId; cut: number }) {
+function MiniTable({ l, rows, me, cut, onTeam }: { l: League; rows: TableRow[]; me: TeamId; cut: number; onTeam: (id: TeamId) => void }) {
+  const { strengths } = leagueStrengths(l);
   return (
-    <table className="stats ladder"><thead><tr><th>Team</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><span className="ladder-team"><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /></span></td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
+    <table className="stats ladder"><thead><tr><th>Team</th><th title="Team overall: average rating of the best lawful XI">Ovr</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead>
+      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><button className="linkish ladder-team" aria-label={`${teamName(r.teamId)} team page`} onClick={() => onTeam(r.teamId)}><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /></button></td><td>{strengths[r.teamId]!.overall.toFixed(1)}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
   );
 }
 
 function Squad({ game, view, onPlayer }: P) {
+  const st = leagueStrengths(view.league);
   const l = view.league, squad = squadOf(l, l.userTeam), r = l.rules;
   const next = nextUserFixture(l), date = next?.date ?? null;
   const locked = l.phase !== 'season' && l.phase !== 'playoffs';
@@ -104,13 +109,17 @@ function Squad({ game, view, onPlayer }: P) {
   const by = new Map(squad.map((p) => [p.id, p]));
   const problems = draft ? lineupProblems(draft, squad, r, date) : lineupFor(l, l.userTeam, date).problems;
   const xi = ids.map((id) => by.get(id)).filter((p): p is DPlayer => !!p);
-  const bench = squad.filter((p) => !ids.includes(p.id)).sort((a, b) => overall(b) - overall(a));
+  const ownSubs = l.teams[l.userTeam]!.subs;
+  const subs = (ownSubs ?? subsFor(l, l.userTeam, ids, date)).filter((id) => !ids.includes(id) && by.has(id));
+  const setSubs = (n: string[] | null) => game.subs(n);
+  const bench = squad.filter((p) => !ids.includes(p.id) && !subs.includes(p.id)).sort((a, b) => overall(b) - overall(a));
   const move = (i: number, d: number) => { const n = [...ids]; [n[i], n[i + d]] = [n[i + d]!, n[i]!]; setDraft(n); };
   const os = xi.filter((p) => p.overseas).length, bowl = xi.filter((p) => p.role === 'AR' || p.role === 'PACE' || p.role === 'SPIN').length;
-  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{!isAvailable(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
+  const Info = ({ p }: { p: DPlayer }) => <><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}, {formWord(p.form).toLowerCase()} form{p.injury ? `, injured: ${p.injury.what}, misses ${p.injury.left} more` : unavailableWhy(p, date) ? `, out until after ${niceDate(p.availableAfter!)}` : ''}</small></span></>;
   return (
     <>
       <TeamFacts state={{ purse: l.teams[l.userTeam]!.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={{ maxSquad: r.squad.max, maxOverseas: r.squad.maxOverseas }} />
+      <StrengthLine s={st.strengths[l.userTeam]!} rank={st.ranks[l.userTeam]!} of={Object.keys(st.strengths).length} />
       <div className="pre">
         <section>
           <h2>{draft ? 'Editing your XI' : own ? 'Your XI' : 'Auto-picked XI'}</h2>
@@ -133,10 +142,18 @@ function Squad({ game, view, onPlayer }: P) {
           </ol>
         </section>
         <section>
+          <h2>Impact Player substitutes <span className="count">{subs.length} of {r.lineup.subs}</span></h2>
+          <p className="muted">{ownSubs ? 'Your substitutes.' : 'Picked automatically before each match.'} At the innings break each side can bring one of them on for a player in the XI: a bowler when it bowls second, a batter when it chases. Never more than {r.lineup.maxOverseas} overseas on the field.</p>
+          <ol className="rows">{subs.map((id, i) => { const p = by.get(id)!; return (
+            <li key={id}><span className="rank">{i + 1}</span><Info p={p} />{!locked && <span className="xi-btns"><button aria-label={`Move ${p.name} up`} disabled={i === 0} onClick={() => { const n = [...subs]; [n[i - 1], n[i]] = [n[i]!, n[i - 1]!]; setSubs(n); }}>▲</button><button className="wide" aria-label={`Remove ${p.name} from the substitutes`} onClick={() => setSubs(subs.filter((x) => x !== id))}>Remove</button></span>}</li>
+          ); })}{!subs.length && <li className="muted">No substitutes named.</li>}</ol>
+          {!locked && ownSubs && <div className="row xi-actions"><button className="btn btn-line" onClick={() => setSubs(null)}>Pick substitutes automatically</button></div>}
+        </section>
+        <section>
           <h2>Bench <span className="count">{bench.length}</span></h2>
           <p className="muted">{needsSummary(squad)}.</p>
           <ul className="rows">{bench.map((p) => (
-            <li key={p.id}><Info p={p} />{!locked && <span className="xi-btns"><button className="wide" aria-label={`Pick ${p.name}`} disabled={ids.length >= 11 || !isAvailable(p, date)} onClick={() => { const n = [...ids, p.id]; setDraft(n.length === 11 && !own ? battingOrder(n.map((x) => by.get(x)!)) : n); }}>Pick</button></span>}</li>
+            <li key={p.id}><Info p={p} />{!locked && <span className="xi-btns"><button className="wide" aria-label={`Pick ${p.name}`} disabled={ids.length >= 11 || !isAvailable(p, date)} onClick={() => { const n = [...ids, p.id]; setDraft(n.length === 11 && !own ? battingOrder(n.map((x) => by.get(x)!)) : n); }}>Pick</button><button className="wide" aria-label={`Name ${p.name} as a substitute`} disabled={subs.length >= r.lineup.subs || !isAvailable(p, date) || draft !== null} onClick={() => setSubs([...subs, p.id])}>Sub</button></span>}</li>
           ))}</ul>
           {!locked && ids.length >= 11 && <p className="muted">Drop someone first to bring a player in.</p>}
         </section>
@@ -162,14 +179,17 @@ function Fixtures({ view, onMatch }: P) {
   );
 }
 
-function Table({ view }: P) {
+function Table({ view, onTeam }: P) {
   const l = view.league, rows = table(l);
   return (
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
-      <MiniTable rows={rows} me={l.userTeam} cut={4} />
+      <MiniTable l={l} rows={rows} me={l.userTeam} cut={4} onTeam={onTeam} />
       <p className="muted">The top four reach the playoffs. First and second get two chances at the final. Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
+      <h2>Team overalls <Src kind="sim" /></h2>
+      <StrengthBoard st={leagueStrengths(l)} me={l.userTeam} onTeam={onTeam} />
+      <p className="muted">Overall is the average rating of each squad's best lawful XI (four overseas at most, a keeper, five bowling options). Batting is the XI's top seven batters, bowling its top five bowlers, depth the best five players outside it. Pick a team to see its page.</p>
     </section>
   );
 }
@@ -241,6 +261,8 @@ export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
         <div><dt>Retention</dt><dd>Up to {r.retention.maxPlayers}{r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>Off. Not available in this version.</dd></div>
+        <div><dt>Impact Player</dt><dd>XI plus up to {r.lineup.subs} substitutes; one swap a side at the innings break</dd></div>
+        <div><dt>Injuries</dt><dd>Short ones miss {r.injuries.short[0]} to {r.injuries.short[1]} matches, long ones {r.injuries.long[0]} to {r.injuries.long[1]}. All heal by the next season.</dd></div>
         <div><dt>Purse</dt><dd>{formatCr(r.purse.capLakh2028)} in 2028, rising {formatCr(r.purse.growthPerSeasonLakh)} a season</dd></div>
         <div><dt>Auction deals</dt><dd>Mega: {r.contracts.mega.seasons} seasons, or {r.contracts.mega.cheapSeasons} under {formatCr(r.contracts.mega.cheapBelowLakh)}. Mini: {r.contracts.mini.seasons}, or {r.contracts.mini.cheapSeasons}. All end by the next mega auction.</dd></div>
         <div><dt>Seed</dt><dd><code>{l.seed}</code></dd></div>

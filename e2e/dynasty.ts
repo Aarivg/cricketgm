@@ -63,6 +63,11 @@ try {
   await p.evaluate(() => { const w = window as any; w.auto = setInterval(() => { const b = document.querySelector<HTMLButtonElement>('[data-testid=bid]'); if (document.querySelector('.player h1')?.textContent === 'Matheesha Pathirana' && b?.getAttribute('aria-disabled') === 'false') b.click(); }, 150); }); // eslint-disable-line
   await p.waitForFunction(() => /Sold to you/.test(document.querySelector('.call')?.textContent ?? ''), null, { timeout: 240_000 });
   await shot(p, 'won');
+  // The sale shows what the buy did to the team's overall, and the Teams tab ranks every franchise.
+  assert.match((await p.textContent('.sale-effect')) ?? '', /Matheesha Pathirana takes DC from [\d.]+ to [\d.]+/);
+  await p.click('[role=tab] >> text=Teams'); await p.locator('#panel-teams .strength').screenshot({ path: `${OUT}/dynasty-overalls-auction.png` });
+  assert.match((await p.textContent('.strength-me')) ?? '', /Your overall [\d.]+ is \d+(st|nd|rd|th) of 10/);
+  await p.click('[role=tab] >> text=Bids');
   await p.evaluate(() => clearInterval((window as any).auto)); // eslint-disable-line
   await skipToEnd(p); await shot(p, 'summary');
   await p.reload(); await p.waitForSelector('text=The hammer is down'); // finished but not yet applied: nothing charged twice
@@ -86,6 +91,8 @@ try {
   await toPlayoffs(p); await saved(p);
   for (const t of ['Table', 'Stats', 'Fixtures', 'History']) { await p.click(`.hub-tabs >> text=${t}`); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
   await p.click('.hub-tabs >> text=Season'); await playoffs(p); await shot(p, 'champions');
+  await p.locator('section:has(> h2:has-text("Team overalls"))').screenshot({ path: `${OUT}/dynasty-overalls-recap.png` });
+  await p.locator('section:has(> h2:has-text("Rating changes"))').screenshot({ path: `${OUT}/dynasty-rating-changes.png` });
 
   step('2028: retentions, reload, lock, mega auction, reload');
   await p.click('text=Go to the 2028 offseason'); await p.waitForSelector('text=Lock decisions');

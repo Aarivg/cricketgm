@@ -77,7 +77,9 @@ const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min
 export const rulesSchema = z.object({
   version: z.string(), note: z.string(),
   squad: z.object({ max: z.number().int().min(15).max(30), maxOverseas: z.number().int().min(4).max(12), min: z.number().int().min(15).max(25), minFillCostLakh: lakh }),
-  lineup: z.object({ size: z.literal(11), maxOverseas: z.number().int().min(0).max(11), minKeepers: z.number().int().min(1), minBowlingOptions: z.number().int().min(5) }),
+  lineup: z.object({ size: z.literal(11), maxOverseas: z.number().int().min(0).max(11), minKeepers: z.number().int().min(1), minBowlingOptions: z.number().int().min(5), subs: z.number().int().min(0).max(5) }),
+  /** Chance a player who plays a match is hurt in it (more for pace bowlers), the share that are long, and how many matches each kind lasts. */
+  injuries: z.object({ perMatch: frac, paceFactor: z.number().min(1), longShare: frac, short: z.tuple([z.number().int().min(1), z.number().int().min(1)]), long: z.tuple([z.number().int().min(1), z.number().int().min(1)]) }),
   purse: z.object({ capLakh2028: lakh.min(5000), growthPerSeasonLakh: lakh }),
   auctionCycle: z.object({ firstMegaSeason: z.number().int().min(2028), megaEverySeasons: z.number().int().min(1) }),
   retention: z.object({
@@ -101,14 +103,21 @@ export const rulesSchema = z.object({
   }),
   development: z.object({
     curve: z.array(z.object({ maxAge: z.number(), drift: z.number() })).min(1), fullPlayingTimeMatches: z.number().positive(),
-    spread: z.number(), maxStep: z.number().positive(), minRating: z.number().int(), maxRating: z.number().int().max(99), formCarry: frac,
+    spread: z.number(), minRating: z.number().int(), maxRating: z.number().int().max(99), formCarry: frac,
+    /** How much of a season's performance above or below a player's rating carries into the rating, and how many balls make a fair sample. */
+    perfWeight: z.number().min(0), perfShrinkBalls: z.number().positive(),
+    /** By rating: how far performance moves him (the best move slowly), the most he can move in a season, and how wide his season-long swing is. */
+    sensitivity: z.array(z.object({ from: z.number(), k: z.number().min(0) })).min(1),
+    maxStepBy: z.array(z.object({ from: z.number(), step: z.number().positive() })).min(1),
+    seasonForm: z.array(z.object({ from: z.number(), sd: z.number().min(0) })).min(1),
   }),
   retirement: z.object({
     byAge: z.array(z.object({ minAge: z.number(), chance: frac })), unusedBonus: frac,
     unsignedSeasonsToLeave: z.number().int().min(1), leaveChance: frac, unsignedMinAge: z.number().int(),
   }),
   /** Real players who were not on the 2027 list, joining each year until data/real-newcomers.v1.json runs out. Nobody is invented. */
-  newcomers: z.object({ perSeason: z.number().int().min(0) }),
+  /** Real newcomers each season, and how many more come from the Indian additions on top. */
+  newcomers: z.object({ perSeason: z.number().int().min(0), indianPerSeason: z.number().int().min(0).default(8) }),
   styles: z.object({ 'win-now': style, youth: style, value: style, stars: style }),
   pacing: pacingSchema,
   pricing: pricingSchema,

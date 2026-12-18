@@ -19,7 +19,8 @@
     "data:balance": "tsx scripts/balance.ts",
     "data:pacing": "tsx scripts/pacing.ts",
     "build:solo": "vite build --mode solo",
-    "data:validate": "tsx scripts/validate-data.ts"
+    "data:validate": "tsx scripts/validate-data.ts",
+    "data:progression": "tsx scripts/progression.ts"
   },
   "dependencies": {
     "express": "^5.3.0",

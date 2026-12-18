@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { RECALL_SET } from '../engine.ts';
 import type { AuctionState, LotEntry } from '../types.ts';
 import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
-import { lineupProblems } from './lineup.ts';
+import { lineupProblems, subsProblems } from './lineup.ts';
 import { RECALL_NAME, SCHEMA, recallList, teamIds } from './league.ts';
 import { DEFAULT_RULES, capFor, rulesProblems, rulesSchema } from './rules.ts';
 import type { League } from './types.ts';
@@ -38,6 +38,27 @@ export const MIGRATIONS: Record<number, Migration> = {
     if (!a) return { ...old, rules };
     return { ...old, rules, auction: { ...a, setup: { ...a.setup, limits: { ...a.setup.limits, maxRecall: now.pricing.recallMax } } } };
   },
+  // 4 to 5: the Impact Player rule and injuries. Nobody starts hurt, and substitutes are picked automatically until set.
+  4: (old) => {
+    const now = structuredClone(DEFAULT_RULES), was = old.rules as League['rules'];
+    const rules = { ...was, lineup: { ...was.lineup, subs: now.lineup.subs }, injuries: now.injuries };
+    const players = Object.fromEntries(Object.entries(old.players as Record<string, object>).map(([id, p]) => [id, { ...p, injury: null }]));
+    const teams = Object.fromEntries(Object.entries(old.teams as Record<string, object>).map(([id, t]) => [id, { ...t, subs: null }]));
+    return { ...old, rules, players, teams };
+  },
+  // 5 to 6: ratings move on performance. Development now happens when a season closes, with a reason for each change.
+  // A save between seasons has not had last season's move yet; it is applied when the next offseason begins.
+  5: (old) => {
+    const rules = { ...(old.rules as League['rules']), development: structuredClone(DEFAULT_RULES.development) };
+    const players = Object.fromEntries(Object.entries(old.players as Record<string, { injury?: { matches: number; until?: string } | null }>).map(([id, p]) => {
+      // Injuries now count matches missed rather than run to a date.
+      const injury = p.injury ? { ...p.injury, left: p.injury.matches, until: undefined } : null;
+      if (injury) delete injury.until;
+      return [id, { ...p, injury, progress: [] }];
+    }));
+    const developed = (old.season as number) - 1;
+    return { ...old, rules, players, developed };
+  },
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
@@ -49,7 +70,9 @@ const player = z.object({
   origin: z.enum(['retained-2027', 'pool-2027', 'late-2027', 'newcomer', 'prospect']), ratingBasis: z.enum(['game-estimate', 'role-based', 'prospect']), joined: int,
   age: int, bat: num, bowl: num, bowlStyle: z.enum(['pace', 'spin']).nullable(), potential: num, form: num, basePrice: money, availableAfter: z.string().nullable(),
   contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'draft']) }).nullable(),
-  retired: int.nullable(), unsigned: int, ratings: z.array(z.tuple([int, num])), seasons: z.array(stats),
+  retired: int.nullable(), unsigned: int,
+  injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), left: int.min(1), since: z.iso.date() }).nullable(),
+  ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string() })), seasons: z.array(stats),
 });
 const innings = z.object({
   teamId, runs: int, wkts: int.max(10), balls: int, extras: int, phases: z.array(z.object({ runs: int, wkts: int, balls: int })),
@@ -67,10 +90,13 @@ const leagueSchema = z.object({
   seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2027),
   phase: z.enum(['auction', 'season', 'playoffs', 'recap', 'offseason', 'draft']),
   players: z.record(z.string(), player),
-  teams: z.record(z.string(), z.object({ id: teamId, style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable() })),
+  teams: z.record(z.string(), z.object({ id: teamId, style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
   fixtures: z.array(z.object({
     id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
-    result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), conditions: z.string() }).nullable(),
+    result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), conditions: z.string(),
+      impact: z.array(z.object({ teamId, in: z.string(), out: z.string(), innings: z.union([z.literal(1), z.literal(2)]) })).optional(),
+      injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
+    }).nullable(),
   })),
   auction: z.object({
     id: z.string(), kind: z.enum(['mini', 'mega']), season: int, seed: z.string(), setNames: z.record(z.string(), z.string()),
@@ -80,7 +106,7 @@ const leagueSchema = z.object({
     teams: z.array(teamId), order: z.array(teamId), pool: z.array(z.object({ playerId: z.string(), from: teamId })),
     picks: z.array(z.object({ teamId, playerId: z.string().nullable(), from: teamId.nullable(), cost: money, why: z.string() })),
   }).nullable(),
-  agedFor: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
+  agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
   history: z.array(z.object({
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
@@ -121,6 +147,7 @@ export function leagueProblems(l: League): string[] {
     if (l.phase === 'season' || l.phase === 'playoffs') {
       if (squad.length < r.squad.min) out.push(`${id} is below the minimum squad.`);
       if (t.lineup) out.push(...lineupProblems(t.lineup, squad, r, null).map((x) => `${id} lineup: ${x}`));
+      if (t.subs) out.push(...subsProblems(t.subs, t.lineup ?? [], squad, r).map((x) => `${id} substitutes: ${x}`));
     }
   }
   if ((l.phase === 'auction') !== (l.auction !== null)) out.push('The auction does not match the stage of the season.');

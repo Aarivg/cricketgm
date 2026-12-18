@@ -13,7 +13,15 @@ export function overall(p: Pick<DPlayer, 'role' | 'bat' | 'bowl'>): number {
 /** Overall plus current form, as selectors see it. */
 export const selectionValue = (p: DPlayer, r: DynastyRules) => overall(p) + p.form * r.match.formWeight + (isBowler(p.role) && p.role !== 'AR' ? p.bat * 0.03 : 0);
 
-export const isAvailable = (p: DPlayer, date: string | null) => !p.availableAfter || !date || date > p.availableAfter;
+/** Free to play on this date: not joining late, and not injured. Without a date, nothing is checked. */
+export const isAvailable = (p: DPlayer, date: string | null) => !date || ((!p.availableAfter || date > p.availableAfter) && !p.injury);
+/** Why a player cannot play on this date, or null. */
+export function unavailableWhy(p: DPlayer, date: string | null): string | null {
+  if (!date) return null;
+  if (p.injury) return `injured (${p.injury.what}) for ${p.injury.left} more ${p.injury.left === 1 ? 'match' : 'matches'}`;
+  if (p.availableAfter && date <= p.availableAfter) return `not available until after ${p.availableAfter}`;
+  return null;
+}
 
 /** Everything wrong with an XI, in plain words. Empty means it can play. */
 export function lineupProblems(ids: readonly string[], squad: readonly DPlayer[], r: DynastyRules, date: string | null): string[] {
@@ -28,7 +36,7 @@ export function lineupProblems(ids: readonly string[], squad: readonly DPlayer[]
   if (xi.filter((p) => p.role === 'WK').length < r.lineup.minKeepers) out.push('You need a wicketkeeper.');
   const bowl = xi.filter((p) => isBowler(p.role)).length;
   if (bowl < r.lineup.minBowlingOptions) out.push(`${bowl} bowling options. You need ${r.lineup.minBowlingOptions}.`);
-  for (const p of xi) if (!isAvailable(p, date)) out.push(`${p.name} is not available until after ${p.availableAfter}.`);
+  for (const p of xi) { const why = unavailableWhy(p, date); if (why) out.push(`${p.name} is ${why}.`); }
   return out;
 }
 
@@ -85,6 +93,33 @@ function solve(pool: DPlayer[], r: DynastyRules, shape: Record<Role, [number, nu
     if (!best || cell.v > best.v + 1e-9) best = cell;
   }
   return best?.picks ?? null;
+}
+
+/** Everything wrong with a list of Impact Player substitutes. Unavailable ones are allowed: they are simply skipped. */
+export function subsProblems(ids: readonly string[], xi: readonly string[], squad: readonly DPlayer[], r: DynastyRules): string[] {
+  const out: string[] = [], by = new Set(squad.map((p) => p.id));
+  if (ids.length > r.lineup.subs) out.push(`Name up to ${r.lineup.subs} substitutes. You have ${ids.length}.`);
+  if (new Set(ids).size !== ids.length) out.push('The same substitute is named twice.');
+  if (ids.some((id) => xi.includes(id))) out.push('A substitute is already in the XI.');
+  if (ids.some((id) => !by.has(id))) out.push('A substitute is no longer in the squad.');
+  return out;
+}
+
+/**
+ * Five substitutes for an XI: the best bowlers and batters left on the bench, so the side can strengthen whichever half of
+ * the game comes second. Domestic players come first when the XI already has its four overseas.
+ */
+export function autoSubs(squad: readonly DPlayer[], xi: readonly string[], r: DynastyRules, date: string | null): string[] {
+  const inXi = new Set(xi), osFull = squad.filter((p) => inXi.has(p.id) && p.overseas).length >= r.lineup.maxOverseas;
+  const bench = squad.filter((p) => !inXi.has(p.id) && isAvailable(p, date));
+  const score = (p: DPlayer, x: number) => x + p.form * r.match.formWeight - (osFull && p.overseas ? 50 : 0);
+  const byId = (a: DPlayer, b: DPlayer) => (a.id < b.id ? -1 : 1);
+  const bowlers = bench.filter((p) => isBowler(p.role)).sort((a, b) => score(b, b.bowl) - score(a, a.bowl) || byId(a, b));
+  const batters = bench.filter((p) => p.role !== 'PACE' && p.role !== 'SPIN').sort((a, b) => score(b, b.bat) - score(a, a.bat) || byId(a, b));
+  const out: string[] = [];
+  const take = (list: DPlayer[], n: number) => { for (const p of list) { if (n <= 0 || out.length >= r.lineup.subs) break; if (!out.includes(p.id)) { out.push(p.id); n--; } } };
+  take(bowlers, 3); take(batters, 2); take([...bowlers, ...batters], r.lineup.subs);
+  return out;
 }
 
 /** Best batters first. Good enough for a default; the user can reorder. */

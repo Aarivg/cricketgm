@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createAuction, pause, placeBid, nextBid, settle, unpause, upgradeAuctionState } from '../shared/engine.ts';
 import { playInstantly } from '../shared/runner.ts';
 import { TEAM_IDS } from '../shared/data.ts';
-import { NEWCOMERS } from '../shared/dynasty/newcomers.ts';
+import { INDIAN_ADDITIONS, NEWCOMERS } from '../shared/dynasty/newcomers.ts';
 import { autoPick, lineupProblems, overall } from '../shared/dynasty/lineup.ts';
 import {
   beginOffseason, createLeague, finishAuction, lineupFor, lockDecisions, nextFixture, playMatch, purseEffect, setDecisions, setLineup, simulate, suggestDecisions, table,
@@ -119,7 +119,10 @@ describe('lineups', () => {
     let n = mine;
     for (const x of simulate(mine, 'match')) n = x;
     const m = n.fixtures.find((f) => f.result && (f.home === 'CSK' || f.away === 'CSK'))!.result!;
-    expect(m.innings.find((i) => i.teamId === 'CSK')!.bat[0]!.id).toBe(auto.at(-1));
+    // The saved order is kept. An Impact Player batter can slot in, and the player he replaced no longer bats.
+    const rev = [...auto].reverse(), swap = m.impact?.find((x) => x.teamId === 'CSK');
+    const order = m.innings.find((i) => i.teamId === 'CSK')!.bat.map((b) => b.id).filter((id) => id !== swap?.in);
+    expect(order).toEqual(rev.filter((id) => id !== swap?.out).slice(0, order.length));
   });
 });
 
@@ -313,27 +316,35 @@ describe('offseason', () => {
     const ready = lockDecisions(off);
     for (const p of Object.values(end27.players)) expect(ready.players[p.id]!.age).toBe(p.age + 1);
   });
-  it('moves ratings modestly, within the caps, and cools form', () => {
+  it('moves ratings modestly when the season closes, within the caps, and cools form in the offseason', () => {
+    const cap = (from: number) => [...end27.rules.development.maxStepBy].sort((a, b) => b.from - a.from).find((x) => from >= x.from)!.step;
     for (const p of Object.values(end27.players)) {
+      if (p.retired !== null) continue;
+      const c = p.progress.find((x) => x.season === 2027)!;
+      expect(c.from).toBe(p.ratings.find((x) => x[0] === 2027)![1]);
+      expect(c.to).toBe(overall(p));
+      // The overall can round one point past the batting or bowling cap.
+      expect(Math.abs(c.to - c.from)).toBeLessThanOrEqual(cap(c.from) + 1);
+      expect(p.bat).toBeLessThanOrEqual(95); expect(p.bowl).toBeLessThanOrEqual(95);
       const n = off.players[p.id]!;
-      expect(Math.abs(n.bat - p.bat)).toBeLessThanOrEqual(4.1); expect(Math.abs(n.bowl - p.bowl)).toBeLessThanOrEqual(4.1);
-      expect(n.bat).toBeLessThanOrEqual(95); expect(n.bowl).toBeLessThanOrEqual(95);
+      // The offseason only ages players and cools their form; ratings already moved.
+      expect([n.bat, n.bowl]).toEqual([p.bat, p.bowl]);
       expect(Math.abs(n.form)).toBeLessThanOrEqual(Math.abs(p.form) * 0.25 + 0.01);
     }
-    const change = (lo: number, hi: number) => { const x = Object.values(end27.players).filter((p) => p.age >= lo && p.age <= hi); return x.reduce((s, p) => s + overall(off.players[p.id]!) - overall(p), 0) / x.length; };
-    expect(change(17, 22)).toBeGreaterThan(0.8);
-    expect(change(34, 45)).toBeLessThan(-0.8);
+    const change = (lo: number, hi: number) => { const x = Object.values(end27.players).filter((p) => p.retired === null && p.age + 1 >= lo && p.age + 1 <= hi); return x.reduce((s, p) => { const c = p.progress.at(-1)!; return s + c.to - c.from; }, 0) / x.length; };
+    expect(change(17, 22)).toBeGreaterThan(0.5);
+    expect(change(34, 45)).toBeLessThan(-0.6);
   });
   it('brings in real newcomers only, the same ones for the same seed', () => {
     const fresh = Object.values(off.players).filter((p) => p.joined === 2028);
-    const real = new Map(NEWCOMERS.players.map((p) => [p.id, p]));
-    expect(fresh).toHaveLength(off.rules.newcomers.perSeason);
+    const real = new Map<string, { name: string; country: string; role: string; born: number }>([...NEWCOMERS.players, ...INDIAN_ADDITIONS.players].map((p) => [p.id, p]));
+    expect(fresh).toHaveLength(off.rules.newcomers.perSeason + off.rules.newcomers.indianPerSeason);
     for (const p of fresh) expect(p).toMatchObject({ name: real.get(p.id)!.name, country: real.get(p.id)!.country, role: real.get(p.id)!.role, age: 2028 - real.get(p.id)!.born, origin: 'newcomer' });
     expect(Object.values(beginOffseason(end27).players).filter((p) => p.joined === 2028)).toEqual(fresh);
   });
   it('has no newcomer who is already in the 2027 file', () => {
     const key = (n: string) => n.toLowerCase().replace(/[^a-z]/g, '');
-    const names = [...Object.values(newLeague().players).map((p) => key(p.name)), ...NEWCOMERS.players.map((p) => key(p.name))];
+    const names = [...Object.values(newLeague().players).map((p) => key(p.name)), ...NEWCOMERS.players.map((p) => key(p.name)), ...INDIAN_ADDITIONS.players.map((p) => key(p.name))];
     expect(new Set(names).size).toBe(names.length);
   });
   it('shows the exact purse before locking, then charges it once', () => {
@@ -397,7 +408,7 @@ describe('the long run', () => {
       expect(end.history.map((h) => h.season)).toEqual([2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
       expect(end.history.map((h) => h.table.length)).toEqual([10, 12, 12, 12, 14, 14, 14, 14, 14]);
       const bought = (y: number) => end.transactions.filter((t) => t.season === y && t.type === 'retained').length;
-      const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id)]);
+      const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id), ...INDIAN_ADDITIONS.players.map((p) => p.id)]);
       expect(Object.keys(end.players).filter((id) => !real.has(id))).toEqual([]); // nobody is invented, ever
       expect(() => beginOffseason(end)).toThrow(/last season/);
       expect(bought(2028)).toBeGreaterThan(0); expect(bought(2031)).toBeGreaterThan(0);

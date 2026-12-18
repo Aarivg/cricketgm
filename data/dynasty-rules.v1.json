@@ -2,7 +2,8 @@
   "version": "dynasty-rules.v1.2",
   "note": "House rules for this game. Only the 2027 squad limits and opening purses come from the supplied data file. Nothing here predicts real IPL regulations after 2027.",
   "squad": { "max": 25, "maxOverseas": 8, "min": 18, "minFillCostLakh": 30 },
-  "lineup": { "size": 11, "maxOverseas": 4, "minKeepers": 1, "minBowlingOptions": 5 },
+  "lineup": { "size": 11, "maxOverseas": 4, "minKeepers": 1, "minBowlingOptions": 5, "subs": 5 },
+  "injuries": { "perMatch": 0.009, "paceFactor": 1.6, "longShare": 0.25, "short": [1, 3], "long": [4, 10] },
   "purse": { "capLakh2028": 13500, "growthPerSeasonLakh": 500 },
   "auctionCycle": { "firstMegaSeason": 2028, "megaEverySeasons": 3 },
   "retention": { "maxPlayers": 6, "costsLakh": [1800, 1400, 1100, 900, 600, 400], "rightToMatch": false },
@@ -29,10 +30,14 @@
   },
   "development": {
     "curve": [
-      { "maxAge": 19, "drift": 3.2 }, { "maxAge": 22, "drift": 3.0 }, { "maxAge": 25, "drift": 2.3 }, { "maxAge": 29, "drift": 1.0 },
-      { "maxAge": 32, "drift": -0.4 }, { "maxAge": 35, "drift": -1.3 }, { "maxAge": 38, "drift": -2.4 }, { "maxAge": 99, "drift": -3.6 }
+      { "maxAge": 19, "drift": 3.2 }, { "maxAge": 22, "drift": 3.0 }, { "maxAge": 25, "drift": 2.3 }, { "maxAge": 29, "drift": 1.3 },
+      { "maxAge": 32, "drift": -0.1 }, { "maxAge": 35, "drift": -1.0 }, { "maxAge": 38, "drift": -2.4 }, { "maxAge": 99, "drift": -3.6 }
     ],
-    "fullPlayingTimeMatches": 10, "spread": 1.5, "maxStep": 4, "minRating": 25, "maxRating": 95, "formCarry": 0.25
+    "fullPlayingTimeMatches": 10, "spread": 0.8, "minRating": 25, "maxRating": 95, "formCarry": 0.25,
+    "perfWeight": 0.2, "perfShrinkBalls": 120,
+    "sensitivity": [{ "from": 80, "k": 0.45 }, { "from": 70, "k": 0.75 }, { "from": 0, "k": 1 }],
+    "maxStepBy": [{ "from": 80, "step": 2.5 }, { "from": 70, "step": 4 }, { "from": 0, "step": 6 }],
+    "seasonForm": [{ "from": 80, "sd": 0.8 }, { "from": 70, "sd": 2 }, { "from": 0, "sd": 3.5 }]
   },
   "retirement": {
     "byAge": [
@@ -40,7 +45,7 @@
     ],
     "unusedBonus": 0.15, "unsignedSeasonsToLeave": 3, "leaveChance": 0, "unsignedMinAge": 27
   },
-  "newcomers": { "perSeason": 19 },
+  "newcomers": { "perSeason": 19, "indianPerSeason": 8 },
   "styles": {
     "win-now": { "label": "Win now", "blurb": "Pays for proven players and recent form.", "peakAge": 30, "youth": -0.015, "form": 1.3, "spend": 1.08, "maxShare": 0.22, "thrift": 1.0 },
     "youth": { "label": "Youth rebuild", "blurb": "Pays extra for players under 25 with room to grow.", "peakAge": 23, "youth": 0.03, "form": 0.7, "spend": 0.97, "maxShare": 0.19, "thrift": 1.0 },
