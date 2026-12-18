@@ -80,13 +80,27 @@ try {
   assert.equal(l.teams.DC!.purse, 3950 - spent);
   step(`Won Pathirana for ${mp.contract!.salary} lakh, purse debited once`);
 
+  await p.selectOption('.match-plan select', 'field');
+  await p.click('.hub-tabs >> text=Club');
+  await p.click('text=Upgrade for');
+  await saved(p);
+  await shot(p, 'club');
   step('Edit the XI, sim a match, reload, carry on');
   await p.click('.hub-tabs >> text=Squad and XI');
+  await p.click('.xi li:first-child .pname');
+  await p.click('text=Scout for');
+  await p.waitForSelector('text=Scout report');
+  await shot(p, 'scouting');
+  await p.keyboard.press('Escape');
   await p.click('.xi li:nth-child(2) [aria-label$=" up"]'); await p.click('text=Save XI'); await p.waitForSelector('h2:has-text("Your XI")'); await shot(p, 'xi');
   await p.click('.hub-tabs >> text=Season'); await p.click('text=Sim next match'); await p.waitForSelector('.toast'); await saved(p); await shot(p, 'hub');
   await p.click('text=Sim week'); await p.waitForSelector('text=A week has been played'); await saved(p);
   const played = (await check(p, 'mid-season')).fixtures.filter((f) => f.result).length;
   await p.reload(); await p.waitForSelector('text=Sim next match');
+  const club = (await check(p, 'club after reload')).career;
+  assert.equal(club.academy, 1);
+  assert.equal(club.toss, 'field');
+  assert.equal(club.scouts.length, 1);
   assert.equal((await check(p, 'after reload')).fixtures.filter((f) => f.result).length, played);
   await toPlayoffs(p); await saved(p);
   for (const t of ['Table', 'Stats', 'Fixtures', 'History']) { await p.click(`.hub-tabs >> text=${t}`); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
@@ -107,6 +121,10 @@ try {
   await p.click('text=Finish the draft'); await p.waitForSelector('text=The draft is done'); await shot(p, 'draft-done');
   await p.click('text=Go to the mega auction'); await p.waitForSelector('h1:has-text("2028 mega auction")'); await saved(p);
   l = await check(p, 'mega'); assert.equal(l.teams.DC!.purse, 10300); assert.equal(l.auction!.kind, 'mega'); await shot(p, 'mega');
+  await p.click('summary:has-text("Right to Match")');
+  await p.locator('[aria-label^="Match limit"]').first().fill('900');
+  await saved(p);
+  await shot(p, 'match-cards');
   await p.click('text=Enter the auction'); await p.waitForSelector('.stage'); assert.equal(await p.locator('.floor li').count(), 12); await p.click('.skip-row >> text=Next set'); await p.waitForTimeout(400); await shot(p, 'twelve-teams');
   await p.click('.bar >> text=Pause'); await p.waitForTimeout(250);
   const lot = await lotName(p); await p.reload(); await p.waitForSelector('.stage'); assert.equal(await lotName(p), lot);
@@ -135,6 +153,13 @@ try {
     step(`  ${h.season}: ${h.champion} champions, DC ${h.user.note.toLowerCase()}`);
     if (l.season === 2035) break;
     await p.click('.btn-main >> text=offseason'); await p.waitForSelector('text=Lock decisions'); await p.click('text=Suggest'); await saved(p);
+    if (l.season === 2028) {
+      await p.click('.transfer summary');
+      await p.fill('.transfer input', '0.1');
+      await p.click('text=Make offer');
+      await p.waitForSelector('text=The agent counters');
+      await shot(p, 'negotiation');
+    }
     await p.click('text=Lock decisions'); await p.click('.dialog .btn-main');
     if (l.season + 1 === 2031) { await p.waitForSelector('text=2031 expansion draft'); await p.click('text=Finish the draft'); await p.click('text=Go to the mega auction'); }
     await p.waitForSelector('text=Enter the auction');
@@ -144,7 +169,7 @@ try {
   }
   assert.deepEqual(l.history.map((h) => h.season), [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035]);
   await p.waitForSelector('text=Your dynasty, 2027 to 2035'); await shot(p, 'finale');
-  await p.click('text=See history and records'); await shot(p, 'history-2035');
+  await p.click('text=See history and records'); await p.waitForSelector('text=Hall of Fame'); await shot(p, 'history-2035');
   assert.deepEqual(errors, [], 'no browser errors');
   console.log('PASS');
 } catch (e) { console.error('FAIL', e, errors); process.exitCode = 1; } finally { await browser.close(); srv.kill(); }

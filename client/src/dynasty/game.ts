@@ -6,7 +6,8 @@ import {
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
-import type { League } from '../../../shared/dynasty/types.ts';
+import { chooseToss, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
+import type { Career, League } from '../../../shared/dynasty/types.ts';
 import type { AuctionState, PaceId } from '../../../shared/types.ts';
 import type { GameView, Notice } from '../game.ts';
 import type { GameData } from '../ui.tsx';
@@ -157,6 +158,17 @@ export class DynastyGame {
     if (!this.apply((l) => finishAuction(l, s))) this.view = { ...this.view, live };
     else { this.runner = null; }
   }
+
+  matchLimit = (id: string, amount: number) => !this.view.live && this.apply(l => setMatchLimit(l, id, amount));
+  toss = (choice: Career['toss']) => this.apply(l => chooseToss(l, choice));
+  academy = () => this.apply(upgradeAcademy);
+  scout = (id: string) => this.apply(l => scout(l, id));
+  offer = (id: string, salary: number) => {
+    if (this.apply(l => offerContract(l, id, salary))) {
+      const p = this.view.league.players[id]!;
+      this.say(p.contract?.teamId === this.view.league.userTeam ? `${p.name} signed through ${p.contract.until}.` : 'The agent has countered your offer.');
+    }
+  };
 
   // ---- season ----
 

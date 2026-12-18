@@ -104,6 +104,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   const courting = new Map<string, TeamId[]>();
   /** Stars each owner has been saving for. When one comes up, that owner may spend most of what it kept back. */
   const planned = new Map<string, Set<TeamId>>();
+  const firstChoice = new Map<TeamId, { player: DPlayer; index: number }>();
   /** How each owner's money per open place compared with the room's when the auction opened. Fixed, so a star costs the same early or late. */
   const richAtOpen = new Map<TeamId, number>();
   /** This auction's bidding war, if it has one: the player, and what each of the two owners in it will go to. */
@@ -255,6 +256,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
         if (human(id)) continue;
         const kept = has.reduce((n, q) => n + hold(q), 0), osKept = has.filter((q) => q.overseas).length;
         if (v.places <= has.length || (p.overseas && v.osLeft <= osKept) || v.purse - kept < hold(p) * 0.6) continue;
+        if (!has.length && l.teams[id]!.style === 'stars') firstChoice.set(id, { player: p, index: pool.indexOf(p) });
         plans.set(id, [...has, p]); names--;
         let who = planned.get(p.id);
         if (!who) planned.set(p.id, (who = new Set()));
@@ -339,6 +341,19 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     if (hit) return hit;
     let v = value(s, teamId);
     if (!v.limit && rated.get(s.lot.playerId)! >= r.pricing.qualityRating) v = support(s, teamId) ?? secondLook(s, teamId) ?? v;
+    // Star-focused franchises protect the budget for their first choice until that lot closes.
+    const target = firstChoice.get(teamId);
+    if (target && s.lot.index < target.index) {
+      const room = views.get(teamId)!;
+      const reserve = Math.max(0, s.limits.minSquad - room.squad.length - 2) * r.squad.minFillCostLakh;
+      const ceiling = Math.max(0, Math.floor(room.purse - reserve - hold(target.player)));
+      if (v.limit > ceiling) v = { limit: ceiling, why: [`saving for ${target.player.name}`] };
+    }
+    const right = s.rights?.options[s.lot.playerId];
+    if (right?.teamId === teamId && s.rights?.cards[teamId] && right.limit >= v.limit) {
+      // Open at base if needed, then let rivals discover the price.
+      v = { limit: Math.min(v.limit, s.lot.basePrice), why: ['holding a Right to Match card'] };
+    }
     cache.set(teamId, v);
     return v;
   };
@@ -506,6 +521,7 @@ export function explainWin(l: League, s: AuctionState): string | null {
   const lot = s.lot, win = lot && leadingBid(lot);
   if (!lot || !win) return null;
   const style = l.rules.styles[l.teams[win.teamId]!.style];
+  if (s.history[lot.index]?.matched) return `${win.teamId} (${style.label.toLowerCase()}): used a Right to Match card.`;
   const v = ownerValuation(l)({ ...s }, win.teamId);
   const why = v.why.slice(0, 2).join(', ') || (win.amount < v.limit * 0.75 ? 'went for less than its estimate' : 'fits the plan');
   return `${win.teamId} (${style.label.toLowerCase()}): ${why}.`;

@@ -5,7 +5,9 @@ import { overall } from '../../../shared/dynasty/lineup.ts';
 import type { DPlayer, Fixture, Innings, League, MatchResult, SeasonStats, Transaction } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
 import { Dialog, Paddle } from '../ui.tsx';
-import { basisText } from './game.ts';
+import { scoutReport } from '../../../shared/dynasty/profile.ts';
+import { scoutPrice } from '../../../shared/dynasty/career.ts';
+import { type DynastyGame, basisText } from './game.ts';
 
 /** Says whether something on screen came from the supplied file or from the game. */
 export const Src = ({ kind, children }: { kind: 'real' | 'sim' | 'est'; children?: ReactNode }) => (
@@ -22,12 +24,13 @@ export function PName({ p, onOpen }: { p: DPlayer; onOpen: (id: string) => void 
 }
 
 const TX: Record<Transaction['type'], string> = {
-  drafted: 'Expansion draft pick', opening: 'Retained for 2027', bought: 'Bought at auction', retained: 'Retained', released: 'Released', expired: 'Deal ended', retired: 'Retired (simulated)', signed: 'Signed at base price', newcomer: 'Joined the auction pool', prospect: 'Entered the game', left: 'Left the game',
+  transferred: 'Transferred', renewed: 'Renewed', drafted: 'Expansion draft pick', opening: 'Retained for 2027', bought: 'Bought at auction', retained: 'Retained', released: 'Released', expired: 'Deal ended', retired: 'Retired (simulated)', signed: 'Signed at base price', newcomer: 'Joined the auction pool', prospect: 'Entered the game', left: 'Left the game',
 };
-export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}`;
+export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}${t.note ? ` · ${t.note}` : ''}`;
 
-export function PlayerDialog({ l, id, onClose, children }: { l: League; id: string; onClose: () => void; children?: ReactNode }) {
+export function PlayerDialog({ game, l, id, onClose, children }: { game?: DynastyGame; l: League; id: string; onClose: () => void; children?: ReactNode }) {
   const p = l.players[id]!;
+  const { skills, confidence, recovery, injuries, streak } = p.profile;
   const sum = (k: keyof SeasonStats) => p.seasons.reduce((n, s) => n + (s[k] as number), 0);
   const moves = l.transactions.filter((t) => t.playerId === id);
   const start = p.ratings[0]?.[1];
@@ -55,6 +58,16 @@ export function PlayerDialog({ l, id, onClose, children }: { l: League; id: stri
           </dl>
         </section>
       </div>
+      <h3>Specialist ratings</h3>
+      <div className="skill-grid">
+        {Object.entries({ 'Powerplay hitting': skills.powerplay, 'Vs spin': skills.spin, 'Vs pace': skills.pace, 'Death bowling': skills.death }).map(([label, value]) =>
+          <div key={label}><span>{label}</span><strong>{value ? Math.round(value) : '—'}</strong><meter min="0" max="100" value={value} aria-label={label} /></div>)}
+      </div>
+      <p>Confidence {confidence > 0 ? '+' : ''}{confidence} / 10 · {streak ? `${Math.abs(streak)} ${streak > 0 ? 'strong' : 'quiet'} in a row` : 'No active streak'}{recovery > 0 && !p.injury && ` · Return dip for ${recovery} more appearance(s)`}</p>
+      {l.career.scouts.includes(id) ? <p className="scout-note">Scout report · {scoutReport(l, p)}</p> :
+        game && !p.retired && l.phase !== 'recap' && <button className="btn btn-line" disabled={l.career.budget < scoutPrice} onClick={() => game.scout(id)}>Scout for {formatCr(scoutPrice)} · {formatCr(l.career.budget)} available</button>}
+      {injuries.length > 0 && <><h3>Injury history</h3>
+        <ul className="plain">{injuries.map((x, i) => <li key={i}>{x.since} · {x.what}, {x.matches} matches{x.kind === 'long' && ' · −2 skill points'}</li>)}</ul></>}
       {children}
       {p.progress.length > 0 && <>
         <h3>Rating changes <Src kind="sim" /></h3>
@@ -103,6 +116,7 @@ export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: (
   return (
     <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
       <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {f.stage === 'league' ? l.rules.venues[f.home]?.name : 'playoff venue'}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
+      {m.recap && <p className="scout-note">{m.recap}</p>}
       {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
       {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}
       {m.innings.map((i) => (

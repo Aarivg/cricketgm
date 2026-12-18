@@ -1,3 +1,4 @@
+import { Awards, TransferWindow } from './Career.tsx';
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
@@ -34,10 +35,10 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
       <section className="champ"><Paddle id={h.champion} size="l" /><div><h1>{h.champion === l.userTeam ? 'You are champions' : `${teamName(h.champion)} are champions`}</h1><p>They beat {teamName(h.runnerUp)} in the {h.season} final. <Src kind="sim" /></p><p>You {h.user.note === 'Champions' ? 'won it all' : h.user.note.charAt(0).toLowerCase() + h.user.note.slice(1)}{h.user.note.startsWith('Finished') ? ' in the league' : `, after finishing ${h.user.rank} of ${h.table.length} in the league`}.</p></div></section>
       <div className="pre">
         <section><h2>Playoffs</h2><ul className="fxs">{l.fixtures.filter((f) => f.stage !== 'league').map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul></section>
-        <section><h2>Season leaders</h2>
+        <section><h2>Board review</h2>
+          {h.board && <p>{h.user.rank <= 4 ? 'Made playoffs' : 'Missed playoffs'} · {formatCr(h.board.profit)} net result · {formatCr(h.board.bonus)} board bonus · {h.board.fans}/100 fan support</p>}
           <dl className="kv">
-            {h.topBat && <div><dt>Most runs</dt><dd><PName p={l.players[h.topBat.playerId]!} onOpen={onPlayer} /> ({h.topBat.teamId}) {h.topBat.value}</dd></div>}
-            {h.topBowl && <div><dt>Most wickets</dt><dd><PName p={l.players[h.topBowl.playerId]!} onOpen={onPlayer} /> ({h.topBowl.teamId}) {h.topBowl.value}</dd></div>}
+
             {best.map(({ p, s }) => <div key={p.id}><dt>Your standout</dt><dd><PName p={p} onOpen={onPlayer} /> {s!.runs} runs, {s!.wkts} wickets</dd></div>)}
           </dl>
           {!finale && <button className="btn btn-main btn-wide" onClick={() => game.startOffseason()}>Go to the {l.season + 1} offseason</button>}
@@ -45,6 +46,7 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
           <button className="btn btn-line" onClick={onHistory}>See history and records</button>
         </section>
       </div>
+      <Awards l={l} year={l.season} onPlayer={onPlayer} />
       <TeamOveralls l={l} onTeam={onTeam} />
       <RatingChanges l={l} onPlayer={onPlayer} />
     </div>
@@ -127,6 +129,9 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
     <div className="dyn-page with-dock">
       <h1>{l.season} {e.mega ? 'retentions' : 'releases'}</h1>
       <p className="lede">{e.mega ? `Keep up to ${r.retention.maxPlayers}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
+      {e.mega ? <p className="scout-note">Retention slabs · {r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ')} in rating order.
+        {r.retention.rightToMatch && ` You have ${r.retention.maxPlayers - chosen.size} Right to Match cards left.`}</p>
+        : <TransferWindow l={l} game={game} onPlayer={onPlayer} />}
       {joining && <div className="banner"><span><strong>{joinNames(joining)} join this season.</strong> Before the mega auction they draft from the players nobody retained, up to {r.expansion.picks} each and at most {r.expansion.maxFromOneTeam} from your squad.</span></div>}
       {news.length > 0 && <div className="banner"><span>{news.map((t) => `${l.players[t.playerId]!.name} ${t.type === 'retired' ? 'retired (simulated)' : 'reached the end of their deal'}`).join('. ')}.</span></div>}
       <div className="row"><button className="btn btn-line" onClick={() => { const s = suggestDecisions(l, l.userTeam).decisions; game.decide(s); if (!(e.mega ? s.retain : s.release).length) game.say(e.mega ? 'Suggestion: keep nobody. Nobody here is worth the retention costs.' : 'Suggestion: keep everyone.'); }}>Suggest</button><button className="btn btn-line" disabled={!chosen.size} onClick={() => game.decide({ retain: [], release: [] })}>Clear</button></div>

@@ -24,6 +24,7 @@ export interface AuctionSetup {
   teams: { id: TeamId; purse: number; squadCount: number; overseasCount: number }[];
   /** Who may come back in the accelerated round if unsold, best first. `limits.maxRecall` caps how many do. */
   recall?: string[];
+  rights?: AuctionState['rights'];
 }
 /** Set id of players called back after going unsold. */
 export const RECALL_SET = 'RECALL';
@@ -53,6 +54,7 @@ export function createAuction(
     pace: opts.pace, breaks: opts.breaks, phase: 'live', pausedRemaining: null,
     limits: setup.limits, order: setup.order,
     lot: null, teams, history: [], processed: {},
+    ...(setup.rights ? { rights: setup.rights } : {}),
     ...(setup.recall ? { recall: setup.recall } : {}),
   };
   return setup.order.length ? { ...base, lot: openLot(base, 0, opts.now) } : { ...base, phase: 'complete' };
@@ -181,10 +183,19 @@ export function quieten(s: AuctionState, now: number): AuctionState {
 export function settle(s: AuctionState, now: number): AuctionState {
   const lot = s.lot;
   if (s.phase !== 'live' || !lot || lot.status !== 'open' || s.pausedRemaining !== null || now < lot.deadline) return s;
-  const win = leadingBid(lot);
+  let win = leadingBid(lot);
+  const option = s.rights?.options[lot.playerId];
+  const cards = option ? s.rights!.cards[option.teamId] ?? 0 : 0;
+  const matched = !!(option && cards && win && win.teamId !== option.teamId && option.limit >= win.amount && !teamBlock(s, option.teamId, win.amount));
+  if (matched && option && win && s.rights) {
+    win = { ...win, teamId: option.teamId, at: now };
+    s = { ...s, rights: { ...s.rights, cards: { ...s.rights.cards, [option.teamId]: cards - 1 } } };
+  }
+  const bids = matched && win ? [...lot.bids, win] : lot.bids;
   const result: LotResult = {
+    ...(matched ? { matched: true } : {}),
     lotIndex: lot.index, playerId: lot.playerId, setId: lot.setId, status: win ? 'sold' : 'unsold',
-    teamId: win?.teamId ?? null, price: win?.amount ?? null, bidCount: lot.bids.length,
+    teamId: win?.teamId ?? null, price: win?.amount ?? null, bidCount: bids.length,
   };
   let teams = s.teams;
   if (win) {
@@ -199,7 +210,7 @@ export function settle(s: AuctionState, now: number): AuctionState {
   }
   return bump(s, {
     teams, history: [...s.history, result],
-    lot: { ...lot, status: result.status, deadline: now + (lot.quiet && !win ? RULES.fastForward : timing(s)).settleMs },
+    lot: { ...lot, bids, status: result.status, deadline: now + (lot.quiet && !win ? RULES.fastForward : timing(s)).settleMs },
   });
 }
 

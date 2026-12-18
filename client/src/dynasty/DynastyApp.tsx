@@ -183,7 +183,7 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
         </div>
         <label className="field"><span>Retention costs in ₹ Cr, first player to last</span><input value={costs} onChange={(e) => setCosts(e.target.value)} /></label>
         <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two fictional teams join through a draft in 2028, and two more at the next mega auction.</small></span></label>
-        <label className="check"><input type="checkbox" checked={false} disabled /><span>Right to match<small>Not available in this version.</small></span></label>
+        <label className="check"><input type="checkbox" checked={rules.retention.rightToMatch} onChange={e => setRules({ ...rules, retention: { ...rules.retention, rightToMatch: e.target.checked } })} /><span>Right to Match<small>Each unused retention becomes a card at the mega auction.</small></span></label>
         <button className="btn btn-line" onClick={() => { setRules(DEFAULT_RULES); setCosts(DEFAULT_RULES.retention.costsLakh.map((c) => c / 100).join(', ')); }}>Use the defaults</button>
       </details>
       <div className="dock"><div className="dock-in dock-one">
@@ -231,7 +231,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
       {view.message && !live && <p key={view.message.id} className={`toast toast-${view.message.tone}`} role="status">{view.message.text}</p>}
       {body}
       {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
-      {player && <PlayerDialog l={l} id={player} onClose={() => setPlayer(null)} />}
+      {player && <PlayerDialog game={game} l={l} id={player} onClose={() => setPlayer(null)} />}
       {match && <Scorecard l={l} f={match} onClose={() => setMatch(null)} />}
       {menu && (
         <Dialog title={l.name} onClose={() => { setMenu(false); setCopied(''); }}>

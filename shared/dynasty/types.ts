@@ -14,9 +14,31 @@ export interface SeasonStats {
   m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;
   bowlBalls: number; conceded: number; wkts: number; bestW: number; bestR: number;
 }
-export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'draft' }
+export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'draft' | 'renewal' | 'transfer' }
+
+export interface Skills { powerplay: number; death: number; spin: number; pace: number }
+export interface Profile {
+  talent: { bat: number; bowl: number };
+  skills: Skills;
+  practice: Skills;
+  clutch: boolean;
+  confidence: number;
+  streak: number;
+  recovery: number;
+  injuries: Omit<Injury, 'left'>[];
+}
+export interface Career {
+  academy: number;
+  budget: number;
+  spent: number;
+  fans: number;
+  scouts: string[];
+  offers: Record<string, number>;
+  toss: 'auto' | 'bat' | 'field';
+}
 
 export interface DPlayer {
+  profile: Profile;
   id: string; name: string; role: Role; overseas: boolean; country: string | null;
   /** The role exactly as the supplied file has it. Null for newcomers. */
   sourcedRole: string | null;
@@ -44,12 +66,14 @@ export interface BatLine { id: string; r: number; b: number; f: number; s: numbe
 export interface BowlLine { id: string; b: number; r: number; w: number }
 export interface Innings {
   teamId: TeamId; runs: number; wkts: number; balls: number; extras: number;
+  practice?: Record<string, Skills>;
   phases: { runs: number; wkts: number; balls: number }[];
   bat: BatLine[]; bowl: BowlLine[];
 }
 export interface MatchResult {
   innings: [Innings, Innings]; winner: TeamId; margin: string;
   superOver: { runs: [number, number]; note: string } | null;
+  recap?: string;
   best: string; conditions: string;
   /** Impact Player swaps, at most one a side. Missing in results from before the rule. */
   impact?: ImpactSwap[];
@@ -71,7 +95,7 @@ export interface TeamSeason {
   subs: string[] | null;
 }
 export interface Transaction {
-  season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted';
+  season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted' | 'renewed' | 'transferred';
   playerId: string; teamId: TeamId | null; amount: number | null; note?: string;
 }
 export interface SeasonRecord {
@@ -79,6 +103,7 @@ export interface SeasonRecord {
   playoffs: { id: string; home: TeamId; away: TeamId; winner: TeamId; score: string }[];
   topBat: { playerId: string; teamId: TeamId; value: number } | null;
   topBowl: { playerId: string; teamId: TeamId; value: number } | null;
+  board?: { profit: number; fans: number; bonus: number };
   user: { rank: number; note: string };
 }
 export interface RecordEntry { value: number; text: string; playerId: string | null; teamId: TeamId; season: number }
@@ -91,6 +116,7 @@ export interface ExpansionDraft { teams: TeamId[]; order: TeamId[]; pool: { play
 export interface OwnerNote { teamId: TeamId; text: string }
 
 export interface League {
+  career: Career;
   app: 'paddle-up-dynasty'; schema: number; id: string; name: string; revision: number;
   seed: string; dataId: string; rules: DynastyRules;
   userTeam: TeamId; season: number; phase: Phase;

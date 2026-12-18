@@ -47,9 +47,17 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 
 Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion can be switched off on the New dynasty screen. A dynasty saved before expansion existed gets its first new teams at its next mega auction.
 
+### Managing the club
+
+**Club** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
+
+**Transfer window** opens before mini-auctions. Negotiate with agents for expired deals or players made available by other teams. Agents can counter an offer. An accepted salary counts towards your cap and transfers incur a fee.
+
+**Stats** shows the Orange and Purple Cap races. Season awards give one point per run and 22 per wicket. **History** ranks the top ten across completed seasons, adding 200 points for each cap or player of the season award.
+
 ### Your XI
 
-Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick finds the highest-rated lawful side exactly, and AI teams use the same picker. In-season trades are not modelled.
+Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas. The order is your batting order. Auto pick weighs the opposing attack, pitch, fitness and opportunities for prospects. During the match the captain can promote a batter for the matchup or required rate. Saving your own order keeps it fixed, subject to Impact Player substitutions.
 
 **Impact Player.** Each side also names up to five substitutes, picked automatically from the best bench bowlers and batters unless you name your own (the **Sub** button on the bench). At the innings break each side may make one swap: the side that batted first brings on a bowler for a specialist batter who has done his job, and the chasing side brings on a batter for the bowler who bats worst, slotting him into the order below the top three. A swap is only made if it helps, and never puts more than four overseas players on the field. The player who comes on gets the match in his stats; the one who went off keeps his.
 
@@ -73,7 +81,7 @@ Each innings runs through a powerplay (overs 1 to 6), middle (7 to 15) and death
 
 An innings stops at 20 overs, 10 wickets, or when the target is passed. Bowlers bowl at most four overs and never two in a row. Ties go to a seeded super over. It does not count towards stats or run rate.
 
-There is no rubber-banding: the model never looks at who the user is, the table or earlier results. Over 5,400 test matches at opening strength, first innings averaged about 170, chasing sides won 51% and home sides 54%.
+Set your toss preference on the Season page or let the captain read the pitch. Dew helps the chasing side and makes it harder for spinners to grip the ball. The bowling plan reacts to the striker, the score and specialist death skills. Playoff pressure affects confidence and form less for big-match performers.
 
 **Net run rate** is runs per over scored minus runs per over conceded, from whole runs and balls. A side bowled out is charged its full 20 overs. **Level teams** are split by points, wins, net run rate, results against each other, then team code.
 
@@ -85,7 +93,11 @@ There is no rubber-banding: the model never looks at who the user is, the table 
 
 ## Players over time
 
-Ratings move once a year, when the season closes, on how each player actually played. The code is in `shared/dynasty/progression.ts`.
+Each player has hidden batting and bowling talent. Open a profile to see powerplay hitting, batting against spin and pace, and death bowling. Balls faced or bowled in each situation build the corresponding specialty. Scout reports estimate how closely a player's rating reflects talent.
+
+Long injuries immediately cost two points and leave a three-appearance return dip. Short injuries affect one appearance on return. Player profiles retain the injury history.
+
+At season close, ratings partly follow performance. The code is in `shared/dynasty/progression.ts`.
 
 - **Performance against expectation.** Batting is measured per ball faced: runs above the league's rate, less seven runs for each dismissal above the league's rate, so it does not depend on where he bats. Bowling is measured per ball bowled: runs saved against the league's rate, plus seven runs for each wicket above it. Each season the league's own numbers fix what a rating is worth (a straight-line fit of performance on rating, weighted by balls), so a player rises if he did better than others of his rating that year and falls if he did worse. The result is trusted more the more he played. All-rounders are judged on both, and a player's second skill moves half as much.
 - **The best move slowly; the rest are volatile.** Performance moves a player rated 80 or more 45% as much as one under 70, and 70 to 79 by 75%. The most a rating can move in a season is 2.5 points at 80 or more, 4 at 70 to 79 and 6 below 70. No rating rises above 95.
@@ -106,7 +118,7 @@ All in `data/dynasty-rules.v1.json`. The main ones can be changed on the New dyn
 | Minimum squad | A bid must leave ₹0.30 Cr for each place still needed to reach 18. Any shortfall after the auction is filled at base price. If a full squad can't field a lawful XI, one surplus player is swapped out. |
 | Mega auctions | 2028, then every three seasons (2031, 2034) |
 | Mega retention | Up to 6, costing ₹18, 14, 11, 9, 6 and 4 Cr. Costs go to your kept players in rating order. Everyone else active goes into the pool. |
-| Right to match | Off, and cannot be turned on. It is not implemented. |
+| Right to Match | Each unused retention gives one card. Before a mega auction, set limits in lakhs on released players still in the pool. The first eligible winning bids within your limits are matched automatically, including during skips. |
 | Purse | ₹135 Cr in 2028, rising ₹5 Cr a season, less retention costs or kept salaries. Unspent money does not carry over. |
 | Deals | Mega buys: 3 seasons, or 2 under ₹1 Cr. Mini buys: 2 seasons, or 1 under ₹1 Cr. All end by the next mega auction. |
 | Mini years | You keep your squad except for releases, retirements and expired deals |
@@ -157,7 +169,7 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 
 ## Saves
 
-- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries; version 6 moves ratings on performance at the close of each season. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
+- Saves have a schema version (`SCHEMA` in `shared/dynasty/league.ts`). To change the format, raise it and add a step to `MIGRATIONS` in `shared/dynasty/save.ts`. Older saves are upgraded step by step. Version 2 added AI pacing; version 3 added pricing, the accelerated round, expansion and real newcomers; version 4 changed the market; version 5 added the Impact Player rule and injuries; version 6 moves ratings on performance at the close of each season. Version 7 adds player profiles, club finances, tactics, match cards and negotiations. Older saves get the default numbers for each. A save that already contains invented players from an earlier version keeps them, still tagged, because removing them would break its squads and records.
 - A save from a newer version, or one that fails a check, is never reset or deleted. You get the reason and can export the raw data.
 - Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
 - The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.

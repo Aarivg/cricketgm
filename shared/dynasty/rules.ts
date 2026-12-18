@@ -84,7 +84,7 @@ export const rulesSchema = z.object({
   auctionCycle: z.object({ firstMegaSeason: z.number().int().min(2028), megaEverySeasons: z.number().int().min(1) }),
   retention: z.object({
     maxPlayers: z.number().int().min(0).max(15), costsLakh: z.array(lakh),
-    rightToMatch: z.literal(false, 'Right to match is not implemented in this version, so it must stay off.'),
+    rightToMatch: z.boolean(),
   }),
   /** New franchises. Each wave joins at the first mega auction on or after its season, through a draft of unretained players. */
   expansion: z.object({

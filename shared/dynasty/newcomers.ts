@@ -6,6 +6,7 @@ import { z } from 'zod';
 import raw from '../../data/real-newcomers.v1.json' with { type: 'json' };
 import rawIndian from '../../data/real-indian-additions.v1.json' with { type: 'json' };
 import { roll } from '../rng.ts';
+import { profileFor } from './profile.ts';
 import type { DPlayer } from './types.ts';
 
 export const NEWCOMERS = z.object({
@@ -46,9 +47,12 @@ export function newcomersFor(season: number, size: number, known: readonly DPlay
       const potential = Math.min(94, Math.max(main, peak + Math.round(Math.max(0, 30 - age) * (0.5 + x('potential')))));
       const side = Math.round(8 + x('side') * 18);
       const bowler = p.role === 'PACE' || p.role === 'SPIN';
+      const bat = bowler ? side : main;
+      const bowl = bowler ? main : p.role === 'AR' ? Math.round(main - 2 + x('tilt') * 4) : 0;
       return {
+        profile: profileFor({ id: p.id, age, bat, bowl }, seed),
         id: p.id, name: p.name, role: p.role, overseas: p.overseas, country: p.country, sourcedRole: null, origin: 'newcomer', ratingBasis: 'role-based', joined: season,
-        age, bat: bowler ? side : main, bowl: bowler ? main : p.role === 'AR' ? Math.round(main - 2 + x('tilt') * 4) : 0,
+        age, bat, bowl,
         bowlStyle: p.role === 'PACE' ? 'pace' : p.role === 'SPIN' ? 'spin' : p.role === 'AR' ? (x('style') < 0.5 ? 'pace' : 'spin') : null,
         potential, form: 0, basePrice: p.basePriceLakh, availableAfter: null, contract: null, retired: null, unsigned: 0, injury: null, ratings: [], progress: [], seasons: [],
       };

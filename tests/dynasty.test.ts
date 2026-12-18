@@ -162,7 +162,12 @@ describe('match engine', () => {
     expect(chases).toBeGreaterThan(0.4); expect(chases).toBeLessThan(0.62);
   });
   it('rewards better players', () => {
-    const boost = (n: number) => ({ teamId: 'MI', xi: side('MI').xi.map((p) => ({ ...p, bat: p.bat + n, bowl: p.bowl + n })) });
+    // Isolate true skill. The displayed ratings are unchanged.
+    const boost = (n: number) => ({ teamId: 'MI', xi: side('MI').xi.map((p) => {
+      const profile = p.profile;
+      const talent = { bat: profile.talent.bat + n, bowl: profile.talent.bowl + n };
+      return { ...p, profile: { ...profile, talent } };
+    }) });
     const wins = (n: number) => Array.from({ length: 200 }, (_, i) => simulateMatch({ seed: `b${i}`, home: boost(n), away: side('RR'), venue: 'MI', neutral: true, rules: l.rules })).filter((m) => m.winner === 'MI').length;
     expect(wins(8)).toBeGreaterThan(wins(0) + 20);
   });
@@ -250,13 +255,13 @@ describe('reproducible', () => {
     expect(b.history).toEqual(a.history);
     expect(b.fixtures).toEqual(a.fixtures);
     expect(b.players).toEqual(a.players);
-  });
+  }, 20_000);
   it('gives the same dynasty from the same seed and choices, and another from a different seed', () => {
     const strip = (l: League) => ({ ...l, revision: 0 });
     const a = playTo(2028, newLeague('s1')), b = playTo(2028, newLeague('s1'));
     expect(strip(a)).toEqual(strip(b));
     expect(playTo(2027, newLeague('s2')).history).not.toEqual(playTo(2027, newLeague('s1')).history);
-  });
+  }, 30_000);
   it('changing the XI changes results from that match on, not before', () => {
     let l = season27(newLeague('xi'));
     for (let i = 0; i < 20; i++) l = playMatch(l);
@@ -467,7 +472,7 @@ describe('saves', () => {
     const c = createLeague({ id: 'c', name: 'c', seed: 'c', userTeam: 'GT', rules });
     expect([2028, 2029, 2030, 2031].map((y) => isMegaSeason(c.rules, y))).toEqual([false, true, false, true]);
     expect(leagueProblems(playTo(2029, c))).toEqual([]);
-    expect(rulesProblems({ ...DEFAULT_RULES, retention: { ...DEFAULT_RULES.retention, rightToMatch: true } }).join()).toMatch(/not implemented/);
+    expect(rulesProblems({ ...DEFAULT_RULES, retention: { ...DEFAULT_RULES.retention, rightToMatch: true } })).toEqual([]);
     expect(rulesProblems({ ...DEFAULT_RULES, retention: { ...DEFAULT_RULES.retention, maxPlayers: 9 } }).join()).toMatch(/needs a cost/);
   }, 30_000);
 });

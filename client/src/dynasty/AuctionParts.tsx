@@ -18,7 +18,8 @@ export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: 
   const pool = useMemo(() => plan.setup.order.map((o) => ({ o, p: l.players[o.playerId]! })).sort((a, b) => overall(b.p) - overall(a.p)), [plan, l.players]);
   const list = pool.filter(({ p }) => (role === 'ALL' || p.role === role) && p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const watch = new Set(l.watch);
-  const { limits } = plan.setup;
+  const { limits, rights } = plan.setup;
+  const eligible = Object.entries(rights?.options ?? {}).filter(([, option]) => option.teamId === l.userTeam);
   const short = Math.max(0, limits.minSquad - squad.length);
 
   return (
@@ -31,6 +32,16 @@ export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: 
         <section>
           <TeamFacts state={{ purse: me.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={limits} />
           <p className="muted">{needsSummary(squad)}.{short ? ` You must reach ${limits.minSquad} players, so ${formatCr(short * limits.minFillCost)} of your purse is held for that.` : ''}</p>
+          {rights && eligible.length > 0 && <details className="adv">
+            <summary>Right to Match · {rights.cards[me.id]} cards</summary>
+            <p>Set a ceiling for each former player. When another team wins within that limit, you match the price automatically, including during skips. Cards go in auction order while squad and purse rules allow.</p>
+            <ul className="rows">{eligible.map(([id, option]) => <li key={id}>
+              <span className="r-name"><PName p={l.players[id]!} onOpen={onPlayer} /><small>{l.players[id]!.role} · {overall(l.players[id]!)}</small></span>
+              <label className="field"><span>Limit (₹ lakh)</span>
+                <input type="number" min="0" max={me.purse} step="1" placeholder="Off" aria-label={`Match limit for ${l.players[id]!.name}`} value={option.limit || ''} onChange={e => game.matchLimit(id, Number(e.target.value))} />
+              </label>
+            </li>)}</ul>
+          </details>}
           <GameSettings pace={pace} breaks={breaks} onChange={(a, b) => { setPace(a); setBreaks(b); }} />
           <button className="btn btn-main btn-wide" onClick={() => game.openAuction(pace, breaks)}>Enter the auction</button>
           {l.notes.length > 0 && <><h2>What rivals did</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><Paddle id={n.teamId} size="s" /><span><strong>{l.rules.styles[l.teams[n.teamId]!.style].label}</strong> {n.text}</span></li>)}</ul></>}
@@ -65,6 +76,9 @@ export function AuctionSummary({ game, view, onPlayer }: { game: DynastyGame; vi
   return (
     <div className="dyn-page">
       <h1>The hammer is down</h1>
+      {view.live!.history.some(h => h.matched) && <details className="adv"><summary>Right to Match sales</summary>
+        <ul className="plain">{view.live!.history.filter(h => h.matched).map(h => <li key={h.playerId}>{h.teamId} matched {formatCr(h.price!)} for <PName p={l.players[h.playerId]!} onOpen={onPlayer} /></li>)}</ul>
+      </details>}
       <p className="lede">{sold.length} sold for {formatCr(sold.reduce((n, h) => n + h.price!, 0))} across the league. <Src kind="sim" /></p>
       <div className="pre">
         <section>
