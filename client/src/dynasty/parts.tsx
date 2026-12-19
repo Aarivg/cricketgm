@@ -1,3 +1,4 @@
+import { circuitReport } from '../../../shared/dynasty/development.ts';
 import { ground } from '../../../shared/dynasty/grounds.ts';
 import { roundName, venueFor } from '../../../shared/dynasty/season.ts';
 import type { ReactNode } from 'react';
@@ -32,7 +33,7 @@ const TX: Record<Transaction['type'], string> = {
 export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}${t.note ? ` · ${t.note}` : ''}`;
 
 export function PlayerDialog({ game, l, id, onClose, children }: { game?: DynastyGame; l: League; id: string; onClose: () => void; children?: ReactNode }) {
-  const p = l.players[id]!;
+  const p = circuitReport(l, l.players[id]!);
   const { skills, confidence, recovery, injuries, streak } = p.profile;
   const sum = (k: keyof SeasonStats) => p.seasons.reduce((n, s) => n + (s[k] as number), 0);
   const moves = l.transactions.filter((t) => t.playerId === id);

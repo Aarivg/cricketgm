@@ -49,9 +49,11 @@ Step through it with **Next pick** or use **Finish the draft**. To protect a pla
 
 ### Managing the club
 
+Team pages track rivalries. Finals, close scores, balanced records and regulars facing a previous club add heat. Older results fade. At 24 and 60 rivalry points, home league matches add ₹25 lakh and ₹50 lakh respectively. Rivalry matches also amplify fan reactions.
+
 **Club** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
 
-**Transfers** open before mini-auctions and close when you confirm releases. Clubs protect their top eight. Other players with limited appearances can consent to a move. Offer an annual salary, cash to the selling club and up to two players in return. Squad and salary limits apply to both sides. The seller can counter, as can the agent. Rivals can swap players to fill each other’s gaps. Before mega auctions, select a retained player to negotiate wages. The purse charge is the higher of the agreed salary and the applicable slab.
+**Transfers** open before mini-auctions and close when you confirm releases. Clubs protect their top eight. Other players with limited appearances can consent to a move. Offer an annual salary, cash to the selling club and up to two players in return. Squad and salary limits apply to both sides. The seller can counter, as can the agent. The trade finder remembers your block until the next offseason. Filter by position or build a three-club deal by selecting a single outgoing player and a third club. Each club must have room under its squad and purse limits. Grades compare incoming value with annual salary, fees and outgoing players. Rivals can swap players to fill each other’s gaps. Before mega auctions, select a retained player to negotiate wages. The purse charge is the higher of the agreed salary and the applicable slab.
 
 **Stats** shows the Orange and Purple Cap races, awards, head-to-head results, partnerships and points per crore. Player pages break performance down by batting position, bowling type, innings, phase, venue and playoffs. The table estimates qualification and title chances from 500 separate simulations, using current XI strength, remaining fixtures and an approximate tiebreak. The NRR calculator assumes two full innings. **History** includes a Hall of Fame, a balanced all-time XI chosen by runs and wickets, and retirement tributes.
 
@@ -89,7 +91,11 @@ Set your toss preference on the Season page or let the captain read the pitch. D
 
 **Repeatable.** Results come from the seed, the season and match ids, and the two XIs. The same seed and decisions give the same dynasty, with or without reloads. Nothing uses the clock or `Math.random`.
 
-### More Indian players
+### Domestic scouting
+
+Circuit tracks unsigned real players. Simulated appearances in the Ranji Trophy, Vijay Hazare Trophy, Syed Mushtaq Ali Trophy, state T20, U19 and overseas competitions accumulate with completed rounds. Filter by age and discipline. Final form informs scout reports, progression and auction valuations. The circuit models player performances rather than full state squads.
+
+## More Indian players
 
 `data/real-indian-additions.v1.json` adds 63 real Indian cricketers who are in neither the 2027 file nor the December 2025 list. Twenty come from the IPL 2025 mega auction list (ages as given there, November 2024). The rest are capped or domestic regulars from public record, with approximate birth years. Up to eight join each season from 2028 to 2035, on top of the 19 from the 2025 list, oldest first. Ratings come from reserve price and a seeded roll, as for other newcomers. `npm run data:validate` checks all three newcomer files: nobody twice, nobody already in the game, believable ages and prices, and a source for every addition.
 

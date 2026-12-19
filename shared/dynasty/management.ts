@@ -45,13 +45,39 @@ export function sellerPrice(l:League,p:DPlayer,outgoing:string[]) {
   const discount = outgoing.reduce((n,id) => n + Math.floor(ratingValue(overall(l.players[id]!))*.25),0);
   return Math.max(0,fee-discount);
 }
-export function offerContract(l: League, id: string, salary: number, outgoing:string[]=[], cash?:number): League {
+export function listForTrade(l: League, id: string) {
+  const block = new Set(l.career.tradeBlock);
+  if (l.phase !== 'offseason' || isMegaSeason(l.rules,l.season) ||
+      !tradeList(l,l.userTeam).some(p => p.id === id)) throw new RuleError('Player unavailable for trade.');
+  if (block.has(id)) block.delete(id);
+  else block.add(id);
+  return update(l, { tradeBlock:[...block] });
+}
+
+// A third club takes our player and sends one of its consenting players to the seller.
+export function thirdClubOptions(l: League, target: DPlayer, give: DPlayer) {
+  return Object.keys(l.teams).filter(t => t !== l.userTeam && t !== target.contract?.teamId)
+    .flatMap(t => tradeList(l,t))
+    .filter(q => overall(q) <= overall(give) + 2 && q.overseas === give.overseas);
+}
+
+export function tradeGrade(l: League, target: DPlayer, outgoing: string[], fee: number, salary: number) {
+  const cost = salary + fee + outgoing.reduce((sum,id) => sum + ratingValue(overall(l.players[id]!)),0);
+  const value = ratingValue(overall(target)) * (target.age < 26 ? 1.15 : 1);
+  const ratio = value / Math.max(1,cost);
+  return ratio >= 1.05 ? 'A' : ratio >= .8 ? 'B' : ratio >= .6 ? 'C' : ratio >= .4 ? 'D' : 'F';
+}
+
+export function offerContract(l: League, id: string, salary: number, outgoing:string[]=[], cash?:number, bridge?:string): League {
   const p = windowPlayers(l).find(q => q.id === id);
   if (!p || !isMoney(salary) || !salary) throw new RuleError('Choose an available player and enter a positive salary.');
   const { prior, floor } = agentTerms(l, p);
   const eligible = tradeList(l,l.userTeam);
   if (outgoing.length > 2 || new Set(outgoing).size !== outgoing.length || outgoing.some(x => !eligible.some(q=>q.id === x) || l.decisions.release.includes(x))) throw new RuleError('Only consenting squad players can move. Clear release decisions first.');
-  const minimum = sellerPrice(l,p,outgoing), fee = cash ?? minimum;
+  const third = bridge && outgoing.length === 1 && p.contract
+    ? thirdClubOptions(l,p,l.players[outgoing[0]!]!).find(q => q.id === bridge) : undefined;
+  if (bridge && !third) throw new RuleError('Third club declined or the package is no longer available.');
+  const minimum = sellerPrice(l,p,third ? [third.id] : outgoing), fee = cash ?? minimum;
   if (!isMoney(fee) || (!p.contract && (outgoing.length || fee))) throw new RuleError('Invalid cash or swap terms.');
   if (fee < minimum) throw new RuleError(p.contract!.teamId + ' counter at ₹' + minimum + ' lakh. Add cash or another player.');
   if (salary <= prior) throw new RuleError('The agent wants a higher offer.');
@@ -62,14 +88,19 @@ export function offerContract(l: League, id: string, salary: number, outgoing:st
   const players = { ...l.players, [id]: signed };
   const swaps:Transaction[] = [];
   if (from) {
-    for (const x of outgoing) {
+    const moves: [string,string][] = third
+      ? [[outgoing[0]!,third.contract!.teamId],[third.id,from]]
+      : outgoing.map(x => [x,from]);
+    for (const [x,destination] of moves) {
       const q = players[x]!, salary = q.contract!.salary;
-      players[x] = { ...q,contract:{ ...q.contract!, teamId:from,since:l.season,via:'transfer' } };
-      swaps.push({season:l.season,type:'transferred',teamId:from,playerId:x,amount:salary,note:'Swap from '+l.userTeam});
+      players[x] = { ...q,contract:{ ...q.contract!, teamId:destination,since:l.season,via:'transfer' } };
+      swaps.push({season:l.season,type:'transferred',teamId:destination,playerId:x,amount:salary,note:'Swap from '+q.contract!.teamId});
     }
     const seller = { ...l,players };
-    if (squadOf(seller,from).length > l.rules.squad.max || purseEffect(seller,from,{release:[],retain:[]}).problems.length)
-      throw new RuleError(from+' cannot fit the proposed package under squad and salary limits.');
+    for (const team of new Set(moves.map(([,dest]) => dest).concat(from))) {
+      if (squadOf(seller,team).length > l.rules.squad.max || purseEffect(seller,team,{release:[],retain:[]}).problems.length)
+        throw new RuleError(team+' cannot fit the proposed package under squad and salary limits.');
+    }
   }
   const squad = Object.values(players).filter(q => q.contract?.teamId === l.userTeam);
   if (squad.length > l.rules.squad.max) throw new RuleError('Your squad is full.');
@@ -78,7 +109,7 @@ export function offerContract(l: League, id: string, salary: number, outgoing:st
   if (effect.problems.length) throw new RuleError(effect.problems.join(' '));
   const move: Transaction = { playerId: id, type: from ? 'transferred' : 'renewed', teamId: l.userTeam, season: l.season, amount: salary,
     note: from ? `From ${from} for a fee of ₹${fee} lakh` : 'Agreed with agent' };
-  return { ...update(l, {}, fee), players, transactions: [...l.transactions, ...swaps, move] };
+  return { ...update(l, { tradeBlock:l.career.tradeBlock?.filter(x => !outgoing.includes(x)) }, fee), players, transactions: [...l.transactions, ...swaps, move] };
 }
 
 export function adoptIplFormat(l:League) {

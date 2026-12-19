@@ -1,3 +1,4 @@
+import { archiveMatch, rivalry } from './rivalry.ts';
 /**
  * The dynasty loop. Every function takes a league and returns a new one, so a save is always a complete, lawful state.
  * auction -> season -> playoffs -> recap -> offseason -> auction -> ...
@@ -267,7 +268,8 @@ export function playMatch(l: League): League {
   let teams = l.teams;
   if (result.injuries.some((x) => x.teamId === l.userTeam)) teams = repairUserSide({ ...l, players, fixtures }, f);
   const mine = f.home === l.userTeam || f.away === l.userTeam;
-  const fans = Math.min(100, Math.max(0, l.career.fans + (result.winner === l.userTeam ? 4 : -3)));
+  const extra = mine && rivalry(l,f.home,f.away).rating >= 24 ? 2 : 0;
+  const fans = Math.min(100, Math.max(0, l.career.fans + (result.winner === l.userTeam ? 4+extra : -3-extra)));
   const career = mine ? { ...l.career, fans } : l.career;
   let n = next(l, { players, fixtures, records, teams, career });
   if (f.stage === 'league' && fixtures.some((x) => !x.result)) return n;
@@ -415,6 +417,7 @@ function closeSeason(l: League): League {
     career: { ...l.career, budget: Math.max(0, l.career.budget + l.career.spent + profit) + bonus },
     history: [...l.history, {
       payroll: Object.fromEntries(active(l).filter(p => p.contract).map(p => [p.id,[p.contract!.teamId,p.contract!.salary] as [string,number]])),
+      matches: l.fixtures.map(archiveMatch),
       games: l.fixtures.map(f => [f.home,f.away,f.result!.winner] as [string,string,string]), stand: bestStand(l.fixtures),
       season: l.season, board: { profit, fans, bonus }, champion, runnerUp, table: rows,
       playoffs: po.map((f) => ({ id: f.stage, home: f.home, away: f.away, winner: f.result!.winner, score: scoreLine(f.result!) })),
@@ -497,7 +500,7 @@ export function beginOffseason(l: League): League {
   }
   for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed, l.rules.newcomers.indianPerSeason)) { players[p.id] = { ...p, domestic: domestic({ ...p, age: p.age - 1 }, season - 1, l.seed) }; log('newcomer', p, null, null); }
 
-  const career = { ...l.career, scouts: [], offers: {}, agreements: {}, spent: 0 };
+  const career = { ...l.career, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
   const n = next(l, { rules: { ...l.rules, lineup: { ...l.rules.lineup, maxOverseas: 5 } }, career, season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   n.teams = appointCoaches(n);

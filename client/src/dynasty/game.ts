@@ -6,7 +6,7 @@ import {
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
-import { adoptIplFormat, chooseToss, nominate, retainOffer, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
+import { listForTrade, adoptIplFormat, chooseToss, nominate, retainOffer, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
 import type { Career, League } from '../../../shared/dynasty/types.ts';
 import type { AuctionState, PaceId } from '../../../shared/types.ts';
 import type { GameView, Notice } from '../game.ts';
@@ -167,8 +167,9 @@ export class DynastyGame {
   academy = () => this.apply(upgradeAcademy);
   scout = (id: string) => this.apply(l => scout(l, id));
   retainOffer = (id:string, salary:number) => this.apply(l => retainOffer(l,id,salary));
-  offer = (id: string, salary: number, outgoing:string[], cash:number) => {
-    if (this.apply(l => offerContract(l, id, salary, outgoing, cash))) {
+  listTrade = (id:string) => this.apply(l => listForTrade(l,id));
+  offer = (id: string, salary: number, outgoing:string[], cash:number, bridge?:string) => {
+    if (this.apply(l => offerContract(l, id, salary, outgoing, cash, bridge))) {
       const p = this.view.league.players[id]!;
       this.say(p.contract?.teamId === this.view.league.userTeam ? `${p.name} signed through ${p.contract.until}.` : 'The agent has countered your offer.');
     }

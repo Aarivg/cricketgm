@@ -136,7 +136,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       const style = r.styles[l.teams[teamId]!.style];
       const { worth } = taste(p, style, r);
       x = 60 + 25 * Math.pow(Math.max(0, worth / style.spend - 30) / 900, 1 / 2.3); // back from value to the rating scale
-      if (r.ipl && p.domestic?.length) x += circuitForm(p.domestic) * (style.youth > 0 ? 1.4 : .7);
+      if (p.domestic?.length) x += circuitForm(p.domestic) * (style.youth > 0 ? 1.4 : .7);
       m.set(p.id, x);
     }
     return x;

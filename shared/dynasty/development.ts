@@ -1,5 +1,5 @@
 import { hash, mulberry32, roll } from '../rng.ts';
-import type { DPlayer } from './types.ts';
+import type { DPlayer, League } from './types.ts';
 
 function makeAttributes(p: DPlayer) {
   const rnd = mulberry32(hash(p.id + '|traits'));
@@ -45,23 +45,44 @@ export function careerDrift(p: DPlayer, year: number, seed: string) {
 }
 
 export interface DomesticLine { event: string; games: number; runs: number; wickets: number; rate: number; economy: number }
-export function domestic(p: DPlayer, year: number, seed: string): DomesticLine[] {
+export const competitions = ['Ranji Trophy','Vijay Hazare Trophy','Syed Mushtaq Ali Trophy','U19','State T20','Overseas T20','First class'];
+// Simulate each appearance in order, so a mid-season report is a prefix of the final card.
+export function domestic(p: DPlayer, year: number, seed: string, rounds = 14): DomesticLine[] {
+  if (p.origin === 'prospect' || p.retired || !rounds) return [];
   const rnd = mulberry32(hash(seed + '|circuit|' + year + '|' + p.id));
-  const events = p.overseas ? ['Overseas T20','First class'] : ['Syed Mushtaq Ali','Vijay Hazare','Ranji Trophy','State T20'];
+  const events = p.overseas ? ['Overseas T20','First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
   if (p.age <= 19) events.unshift('U19');
-  return events.map(event => {
+  return events.flatMap(event => {
     const long = event === 'Ranji Trophy' || event === 'First class';
-    const factor = long ? .42 : event === 'Vijay Hazare' || event === 'U19' ? .68 : 1;
-    const games = 3 + Math.floor(rnd() * 6);
-    const batting = Math.max(1, p.profile.talent.bat + 32 * (rnd() - .5));
-    const bowling = p.bowl ? Math.max(1,p.profile.talent.bowl + 32 * (rnd() - .5)) : 0;
-    return { event, games, runs: Math.round(games * (batting / 72) ** 2 * (14 + rnd() * 18) / Math.sqrt(factor)),
-      wickets: Math.round(games * (bowling / 72) ** 2 * (.55 + rnd()) / factor),
-      rate: Math.round((61 + batting + 20 * (rnd() - .5)) * factor),
-      economy: bowling ? +(Math.max(4, 13 - bowling / 15 + rnd() * 2 - 1) * factor).toFixed(2) : 0 };
+    const factor = long ? .42 : event === 'Vijay Hazare Trophy' || event === 'U19' ? .68 : 1;
+    const scheduled = 4 + Math.floor(rnd() * 5);
+    const games = Math.min(scheduled, Math.ceil(rounds * scheduled / 14));
+    const draw = mulberry32(hash([seed,year,event,p.id].join('|')));
+    const bat = Math.max(1, p.profile.talent.bat + 24 * (draw() - .5));
+    const bowl = p.bowl ? Math.max(1,p.profile.talent.bowl + 24 * (draw() - .5)) : 0;
+    let runs=0, wickets=0, balls=0, conceded=0;
+    const overs = long ? 24 : factor === 1 ? 4 : 9;
+    for (let i=0; i<games; i++) {
+      const score = Math.round(69 * draw() ** 2 * (bat/72) ** 2 / Math.sqrt(factor));
+      runs += score;
+      balls += Math.max(1, Math.round(100 * score / ((61 + bat + 42*(draw()-.5))*factor)));
+      wickets += Math.min(long ? 12 : 6, Math.round(3.45 * draw() ** 2 * (bowl/72) ** 2 / factor));
+      conceded += Math.round(overs * Math.max(2,13-bowl/15+6*(draw()-.5)) * factor);
+    }
+    return { event, games, runs, wickets, rate:Math.round(100*runs/balls),
+      economy:bowl ? +(conceded/(games*overs)).toFixed(2) : 0 };
   });
 }
+export function circuitReport(l: League, p: DPlayer) {
+  if (p.contract || (l.phase !== 'season' && l.phase !== 'playoffs')) return p;
+  const rounds = (l.fixtures.find(f=>f.stage==='league' && !f.result)?.round ?? 15)-1;
+  return rounds ? { ...p, domestic:domestic(p,l.season,l.seed,rounds) } : p;
+}
+
 export function circuitForm(lines: DomesticLine[]) {
-  const totals = lines.reduce((a, x) => a + Math.max(x.runs / 28, x.wickets / 1.35) / x.games, 0);
+  const totals = lines.reduce((a, x) => {
+    const scale = ['Ranji Trophy','First class'].includes(x.event) ? .42 : /Vijay|U19/.test(x.event) ? .68 : 1;
+    return a + Math.max(x.runs * Math.sqrt(scale) / 28, x.wickets * scale / 1.35) / x.games;
+  }, 0);
   return Math.max(-1, Math.min(1.5, (totals / Math.max(1,lines.length) - .85) * 1.6));
 }

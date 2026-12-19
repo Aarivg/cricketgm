@@ -123,7 +123,7 @@ const record = z.object({ value: int, text: z.string(), playerId: z.string().nul
 const leagueSchema = z.object({
   career: z.object({
     academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
-    scouts: z.array(z.string()), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
+    scouts: z.array(z.string()), tradeBlock: z.array(z.string()).optional(), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
   }),
   app: z.literal('paddle-up-dynasty'), schema: z.literal(SCHEMA), id: z.string().min(1).max(80), name: z.string().min(1).max(40), revision: int,
   seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2027),
@@ -149,6 +149,8 @@ const leagueSchema = z.object({
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
   history: z.array(z.object({
     payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),
+    matches: z.array(z.object({id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,
+      winner:teamId, margin:z.string(), best:z.string(), close:z.boolean(), superOver:z.boolean(), score:z.string()})).optional(),
     stand, games: z.array(z.tuple([teamId,teamId,teamId])).optional(),
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
     playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
@@ -229,7 +231,7 @@ export function leagueProblems(l: League): string[] {
     if (i.bat.reduce((s, b) => s + b.r, 0) + i.extras !== i.runs || i.bowl.reduce((s, b) => s + b.r, 0) !== i.runs) out.push(`Scorecard ${f.id} does not add up.`);
     if (![...i.bat, ...i.bowl].every((x) => known(x.id))) out.push(`Scorecard ${f.id} has an unknown player.`);
   }
-  if (![...l.career.scouts, ...Object.keys(l.career.offers)].every(known)) out.push('Unknown player in career decisions.');
+  if (![...l.career.scouts, ...(l.career.tradeBlock ?? []), ...Object.keys(l.career.offers)].every(known)) out.push('Unknown player in career decisions.');
   if (!l.transactions.every((t) => known(t.playerId))) out.push('The transaction list has an unknown player.');
   if (l.agedFor !== l.season) out.push('Player ages do not match the season.');
   return out;

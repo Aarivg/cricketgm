@@ -1,3 +1,5 @@
+import { rivalry } from '../../../shared/dynasty/rivalry.ts';
+import { Circuit } from './Circuit.tsx';
 import { ground, groundRecord } from '../../../shared/dynasty/grounds.ts';
 import { bracket, playoffPlaces, venueFor } from '../../../shared/dynasty/season.ts';
 import { Odds, FranchiseReport, Legacy } from './Insights.tsx';
@@ -17,15 +19,15 @@ import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
-export type HubTab = 'home' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'history';
-const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['history', 'History']];
+export type HubTab = 'home' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'circuit' | 'history';
+const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['circuit', 'Circuit'], ['history', 'History']];
 interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
   return (
     <div className="dyn-page">
       <nav className="hub-tabs" aria-label="Franchise hub">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }}>{label}</button>)}</nav>
-      {tab === 'home' ? <Season {...p} /> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : <History {...p} />}
+      {tab === 'home' ? <Season {...p} /> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : tab === 'circuit' ? <Circuit l={p.view.league} onPlayer={p.onPlayer}/> : <History {...p} />}
     </div>
   );
 }
@@ -42,6 +44,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
     .sort((a, b) => Math.abs(b.profile.streak) - Math.abs(a.profile.streak)).slice(0, 3);
   const inPlayoffs = l.phase === 'playoffs';
   const fixture = inPlayoffs ? next : nextMine;
+  const derby = fixture && rivalry(l,fixture.home,fixture.away);
   const venue = fixture && venueFor(l, fixture);
   const xi = lineupFor(l, me, nextMine?.date ?? null);
   const recent = [...played].reverse().slice(0, 4);
@@ -70,6 +73,9 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
             {!nextMine && !view.busy ? <button className="btn btn-main" onClick={() => void game.sim('playoffs')}>Finish the league stage</button> : view.busy ? <button className="btn btn-line" onClick={game.stopSim}>Stop</button> : <button className="btn btn-line" onClick={() => void game.sim('playoffs')}>Sim to playoffs</button>}
           </div>
         )}
+        {derby && derby.rating>0 && <p className="scout-note">
+          <strong>Rivalry {derby.rating}/100</strong> · {derby.reasons.join(' · ')} · Head to head {fixture?.home} {derby.wins}–{derby.losses} {fixture?.away}
+        </p>}
         {venue && <div className="ground-report">
           <strong>{ground(venue).name}</strong> · {ground(venue).profile}
           <small>{groundRecord(l,venue)}</small>

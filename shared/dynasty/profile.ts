@@ -1,3 +1,4 @@
+import { circuitForm } from './development.ts';
 import { roll } from '../rng.ts';
 import type { DPlayer, Profile, Skills, Injury, League } from './types.ts';
 
@@ -23,10 +24,11 @@ export function scoutReport(l: League, p: DPlayer): string {
   const gap = p.profile.talent[key] - p[key] + error;
   const verdict = gap > 3 ? 'looks underrated' : gap < -3 ? 'may be overrated' : 'looks close to the rating';
   const range = 6 - l.career.academy;
-  const middle = Math.round(p[key] + gap);
+  const form = p.domestic?.length ? circuitForm(p.domestic) : 0;
+  const middle = Math.round(p[key] + gap + form);
   const forecast = Math.round(middle + Math.min(8,Math.max(0,27-p.age)*.9) - Math.max(0,p.age-31)*1.2);
   const band = (v:number) => Math.max(1,Math.min(95,v-range)) + '–' + Math.max(1,Math.min(95,v+range));
-  return `${key === 'bat' ? 'Batting' : 'Bowling'} ${verdict}. Current estimate ${band(middle)}. Two-year projection ${band(forecast)}. ${['Low','Moderate','Good','High'][l.career.academy]} confidence. ${p.profile.clutch ? 'Composed under playoff pressure.' : 'Can tighten up in the playoffs.'}`;
+  return `${key === 'bat' ? 'Batting' : 'Bowling'} ${verdict}. Current estimate ${band(middle)}. ${form ? 'Circuit form ' + (form > 0 ? 'positive. ' : 'below par. ') : ''}Two-year projection ${band(forecast)}. ${['Low','Moderate','Good','High'][l.career.academy]} confidence. ${p.profile.clutch ? 'Composed under playoff pressure.' : 'Can tighten up in the playoffs.'}`;
 }
 
 export function hurtPlayer(p: DPlayer, injury: Injury): DPlayer {

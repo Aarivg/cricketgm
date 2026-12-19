@@ -37,6 +37,7 @@ export interface Career {
   spent: number;
   fans: number;
   scouts: string[];
+  tradeBlock?: string[];
   agreements?: Record<string,number>;
   offers: Record<string, number>;
   toss: 'auto' | 'bat' | 'field';
@@ -107,6 +108,7 @@ export interface Transaction {
   playerId: string; teamId: TeamId | null; amount: number | null; note?: string;
 }
 export interface SeasonRecord {
+  matches?: ReturnType<typeof import('./rivalry.ts').archiveMatch>[];
   payroll?: Record<string,[string,number]>;
   games?: [string,string,string][];
   stand?: Stand;

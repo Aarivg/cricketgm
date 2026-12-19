@@ -1,5 +1,5 @@
 import { playoffPlaces, standings } from '../../../shared/dynasty/season.ts';
-import { sellerPrice } from '../../../shared/dynasty/management.ts';
+import { sellerPrice, thirdClubOptions, tradeGrade } from '../../../shared/dynasty/management.ts';
 import { tradeList, requestsMove } from '../../../shared/dynasty/career.ts';
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
@@ -23,6 +23,7 @@ export function Club({ l, game }: { l: League; game: DynastyGame }) {
         <div><dt>Make playoffs</dt><dd>{l.phase === 'playoffs' ? (standings(Object.keys(l.teams), l.fixtures, l.rules).find(r => r.teamId === l.userTeam)!.rank <= playoffPlaces(l) ? 'Qualified' : 'Missed') : 'Finish in the top ' + playoffPlaces(l)}</dd></div>
         <div><dt>Turn a profit</dt><dd>{formatCr(books.profit)} so far</dd></div>
         <div><dt>Fan support</dt><dd>{c.fans} / 100</dd></div>
+        <div><dt>Rivalry gate bonus</dt><dd>{formatCr(books.gates)}</dd></div>
         <div><dt>Revenue</dt><dd>{formatCr(books.revenue)}</dd></div>
         <div><dt>Payroll</dt><dd>{formatCr(books.payroll)}</dd></div>
         <div><dt>Club spending</dt><dd>{formatCr(c.spent)}</dd></div>
@@ -42,6 +43,8 @@ export function Club({ l, game }: { l: League; game: DynastyGame }) {
 
 export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGame }) {
   const players = windowPlayers(l);
+  const [bridge,setBridge] = useState('');
+  const [role,setRole] = useState('All');
   const [send,setSend] = useState<string[]>([]);
   const [cash,setCash] = useState('');
   const [choice, setChoice] = useState('');
@@ -51,15 +54,42 @@ export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGam
   const { counter, prior } = agentTerms(l, p);
   const available = tradeList(l,l.userTeam).filter(q => !l.decisions.release.includes(q.id));
   const outgoing = p.contract ? send.filter(id => available.some(q => q.id === id)) : [];
-  const ask = sellerPrice(l,p,outgoing);
-  const fee = cash && p.contract ? Math.round(Number(cash)*100) : ask;
+  const block = available.filter(q => l.career.tradeBlock?.includes(q.id));
+  const options = p.contract && outgoing.length === 1 ? thirdClubOptions(l,p,l.players[outgoing[0]!]!) : [];
+  const third = options.find(q => q.id === bridge);
+  const ask = sellerPrice(l,p,third ? [third.id] : outgoing);
+  const select = (id:string, give:string[] = []) => {
+    setChoice(id); setBridge(''); setSend(give); setCash(''); setAmount('');
+  };
+  const fee = cash && p.contract ? Number(cash) : ask;
   const salary = Math.round(Number(amount) * 100);
   const until = Math.min(l.season + 1, nextMegaAfter(l.rules, l.season) - 1, l.rules.finalSeason);
   return <details className="adv transfer">
     <summary>Transfer window &amp; contract renewals</summary>
     <p>The transfer deadline is the moment you confirm releases. Clubs protect their top eight. Listed players consent if you meet their terms. Fees come from your {formatCr(l.career.budget)} club budget. Salaries count against the purse.</p>
+    <details className="adv"><summary>Trade finder · {block.length} on your block</summary>
+      <p>List a consenting player to find one-for-one packages. Confirming releases closes the window.</p>
+      <div className="filters">{available.map(q => <label className="check" key={q.id}>
+        <input type="checkbox" checked={block.includes(q)} onChange={()=>game.listTrade(q.id)} />
+        <span>{q.name} · {q.role} {overall(q)}</span>
+      </label>)}</div>
+      <label className="field">Target role<select value={role} onChange={e=>setRole(e.target.value)}>
+        {['All','WK','BAT','AR','PACE','SPIN'].map(r=><option key={r}>{r}</option>)}
+      </select></label>
+      {block.map(give => {
+        const targets = players.filter(q => q.contract && (role==='All'||q.role===role) &&
+          sellerPrice(l,q,[give.id]) <= l.career.budget && q.overseas === give.overseas)
+          .sort((a,b)=>overall(b)-overall(a)).slice(0,4);
+        return <div key={give.id}><h3>Offers for {give.name}</h3>
+          {targets.length === 0 && <p>No matches in budget.</p>}
+          {targets.map(q=><button className="btn btn-line" key={q.id} onClick={()=>select(q.id,[give.id])}>
+            {q.contract!.teamId} · {q.name} {overall(q)} · {formatCr(sellerPrice(l,q,[give.id]))} fee
+          </button>)}
+        </div>;
+      })}
+    </details>
     <label className="field"><span>Available players</span>
-      <select value={p.id} onChange={e => { setChoice(e.target.value); setAmount(''); setCash(''); setSend([]); }}>
+      <select value={p.id} onChange={e => select(e.target.value)}>
         {players.map(q => <option key={q.id} value={q.id}>{q.contract?.teamId ?? 'Renew'} · {q.name} · {q.role} {overall(q)}{q.contract && requestsMove(l,q) ? ' · requests move' : ''}</option>)}
       </select>
     </label>
@@ -67,16 +97,25 @@ export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGam
     {p.contract && <><p>{p.contract.teamId} ask for {formatCr(ask)} in cash after swaps. Send up to two consenting players at their current salary.</p>
       <div className="filters">{available.map(q => <label key={q.id} className="check">
         <input type="checkbox" checked={outgoing.includes(q.id)} disabled={outgoing.length>=2 && !outgoing.includes(q.id)}
-          onChange={e=>{setSend(e.target.checked ? [...outgoing,q.id] : outgoing.filter(x=>x!==q.id)); setCash('');}}/>
+          onChange={e=>{setBridge(''); setSend(e.target.checked ? [...outgoing,q.id] : outgoing.filter(x=>x!==q.id)); setCash('');}}/>
         <span>{q.name} · {q.role} · {formatCr(q.contract!.salary)}</span>
       </label>)}</div>
+      {outgoing.length===1 && <label className="field">Route through a third club
+        <select value={third?.id ?? ''} onChange={e=>{setBridge(e.target.value);setCash('');}}>
+          <option value="">Direct swap</option>
+          {options.map(q=><option key={q.id} value={q.id}>{q.contract!.teamId} sends {q.name} ({overall(q)}) to {p.contract!.teamId}</option>)}
+        </select>
+      </label>}
+      {third && <p>{l.players[outgoing[0]!]!.name} → {third.contract!.teamId} · {third.name} → {p.contract.teamId} · {p.name} → {l.userTeam}</p>}
       <label className="field"><span>Cash to club (₹ lakh)</span><input type="number" min="0" value={cash} placeholder={String(ask)} onChange={e=>setCash(e.target.value)} /></label>
     </>}
+    {p.contract && <p className="scout-note">Trade grade {tradeGrade(l,p,outgoing,fee,salary||counter)} · Estimated value against salary, fee and players sent.
+      {fee < ask && <button className="btn btn-line" onClick={()=>setCash(String(ask))}>Meet seller counter · {formatCr(ask)}</button>}</p>}
     <p>{prior ? `Your ${formatCr(prior)} offer was declined. The agent counters at` : 'The agent asks for'} <strong>{formatCr(counter)}</strong> per season.</p>
     <div className="filters">
       <label className="field"><span>Annual salary (₹ Cr)</span><input min="0.01" step="0.01" type="number" value={amount} onChange={e => setAmount(e.target.value)} /></label>
       <button className="btn btn-main" disabled={salary <= prior || fee > l.career.budget} onClick={() => {
-        game.offer(p.id, salary,outgoing,fee);
+        game.offer(p.id, salary,outgoing,fee,third?.id); setBridge('');
         setCash(''); setSend([]);
         setAmount('');
       }}>Make offer</button>

@@ -1,3 +1,4 @@
+import { Circuit } from './Circuit.tsx';
 import { capped } from '../../../shared/dynasty/market.ts';
 import { Awards, RetainTalks, TransferWindow } from './Career.tsx';
 import { useState } from 'react';
@@ -137,6 +138,7 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
       {e.mega ? <p className="scout-note">Retention slabs · {r.ipl ? 'Up to five capped at ₹18/14/11/18/14 Cr in rating order and two uncapped at ₹4 Cr each. Six total including RTMs.' : r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ') + ' in rating order.'}
         {r.retention.rightToMatch && ` You have ${r.retention.maxPlayers - chosen.size} Right to Match cards left.`}</p>
         : <TransferWindow l={l} game={game} onPlayer={onPlayer} />}
+      <details className="adv"><summary>Domestic scouting</summary><Circuit l={l} onPlayer={onPlayer}/></details>
       {e.mega && <RetainTalks l={l} game={game}/>}
       {l.transactions.filter(t => t.season === l.season && t.type === 'transferred').map(t => <p key={t.playerId} className="muted">{l.players[t.playerId]!.name} → {t.teamId} · {t.note}</p>)}
       {joining && <div className="banner"><span><strong>{joinNames(joining)} join this season.</strong> Before the mega auction they draft from the players nobody retained, up to {r.expansion.picks} each and at most {r.expansion.maxFromOneTeam} from your squad.</span></div>}
