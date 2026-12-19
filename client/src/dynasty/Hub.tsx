@@ -1,3 +1,7 @@
+import { FranchiseHistory } from './FranchiseHistory.tsx';
+import { Bracket } from './Bracket.tsx';
+import { International } from './International.tsx';
+import { News } from './News.tsx';
 import { rivalry } from '../../../shared/dynasty/rivalry.ts';
 import { Circuit } from './Circuit.tsx';
 import { ground, groundRecord } from '../../../shared/dynasty/grounds.ts';
@@ -19,15 +23,15 @@ import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
-export type HubTab = 'home' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'circuit' | 'history';
-const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['circuit', 'Circuit'], ['history', 'History']];
+export type HubTab = 'home' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'circuit' | 'news' | 'history';
+const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['news', 'News'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['circuit', 'Circuit'], ['history', 'History']];
 interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
   return (
     <div className="dyn-page">
       <nav className="hub-tabs" aria-label="Franchise hub">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }}>{label}</button>)}</nav>
-      {tab === 'home' ? <Season {...p} /> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : tab === 'circuit' ? <Circuit l={p.view.league} onPlayer={p.onPlayer}/> : <History {...p} />}
+      {tab === 'home' ? <Season {...p} /> : tab === 'news' ? <News l={p.view.league} onMatch={p.onMatch} onPlayer={p.onPlayer}/> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : tab === 'circuit' ? <Circuit l={p.view.league} onPlayer={p.onPlayer}/> : <History {...p} />}
     </div>
   );
 }
@@ -91,6 +95,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
         {xi.problems.length > 0 && <p className="dock-hint" role="alert">{xi.problems.join(' ')} Fix it under Squad and XI.</p>}
         {(() => { const hurt = squadOf(l, me).filter((p) => p.injury); return hurt.length > 0 && <p className="muted">Injured: {hurt.map((p, k) => <span key={p.id}>{k ? ', ' : ''}<PName p={p} onOpen={onPlayer} /> ({p.injury!.what}, misses {p.injury!.left} more)</span>)}.</p>; })()}
       </section>
+      {inPlayoffs && <Bracket l={l} rows={rows} onMatch={onMatch}/>}
       <div className="pre">
         <section>
           <h2>Where you stand</h2>
@@ -213,13 +218,14 @@ function Fixtures({ view, onMatch }: P) {
   );
 }
 
-function Table({ view, onTeam }: P) {
+function Table({ view, onTeam, onMatch }: P) {
   const l = view.league, rows = table(l);
   return (
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
       <MiniTable l={l} rows={rows} me={l.userTeam} cut={playoffPlaces(l)} onTeam={onTeam} />
       <Odds l={l}/>
+      <Bracket l={l} rows={rows} onMatch={onMatch}/>
       <p className="muted">{playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
       <h2>Team overalls <Src kind="sim" /></h2>
@@ -272,7 +278,9 @@ export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
         </ol>
         {titles.length > 0 && <p>Titles: {titles.map(([id, n]) => `${id} ${n}`).join(', ')}</p>}
       </section>
+      <FranchiseHistory l={l} onPlayer={onPlayer}/>
       {l.phase === 'recap' && <details className="adv"><summary>Season leaderboards and awards</summary><Stats view={view} onPlayer={onPlayer} /></details>}
+      {!!l.history.length && <International l={l} onPlayer={onPlayer}/>}
       <Hall l={l} onPlayer={onPlayer} />
       <Legacy l={l} onPlayer={onPlayer}/>
       <section><h2>Records</h2>

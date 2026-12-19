@@ -8,10 +8,12 @@ import type { League, DPlayer } from './types.ts';
 const status = new Map(SOURCE.auctionPlayers.map(p => [p.id,p.capStatus]));
 export function capped(p: DPlayer) {
   const supplied = status.get(p.id);
-  if (supplied === 'capped') return true;
+  if (supplied === 'capped' || p.international?.length) return true;
   // International selection after the snapshot is simulated. Once selected, a player stays capped.
   return (!supplied && p.origin === 'retained-2027' && (p.overseas || (p.ratings[0]?.[1] ?? overall(p)) >= 77))
-    || p.seasons.some(s => s.m >= 8 && (s.runs >= 300 || s.wkts >= 13));
+    || p.nationalEnd !== undefined
+    // Keep cap status earned under the previous rules in older careers.
+    || (p.international === undefined && p.seasons.some(s=>s.m>=8 && (s.runs>=300 || s.wkts>=13)));
 }
 export const slabs = [1800,1400,1100,1800,1400];
 export function auctionSets(pool: DPlayer[]) {

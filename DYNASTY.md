@@ -49,13 +49,15 @@ Step through it with **Next pick** or use **Finish the draft**. To protect a pla
 
 ### Managing the club
 
+News links simulated headlines to scorecards and player pages, distinguishes rumours from transactions and tracks weekly power rankings. Fan comments are invented for the game.
+
 Team pages track rivalries. Finals, close scores, balanced records and regulars facing a previous club add heat. Older results fade. At 24 and 60 rivalry points, home league matches add ₹25 lakh and ₹50 lakh respectively. Rivalry matches also amplify fan reactions.
 
 **Club** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
 
 **Transfers** open before mini-auctions and close when you confirm releases. Clubs protect their top eight. Other players with limited appearances can consent to a move. Offer an annual salary, cash to the selling club and up to two players in return. Squad and salary limits apply to both sides. The seller can counter, as can the agent. The trade finder remembers your block until the next offseason. Filter by position or build a three-club deal by selecting a single outgoing player and a third club. Each club must have room under its squad and purse limits. Grades compare incoming value with annual salary, fees and outgoing players. Rivals can swap players to fill each other’s gaps. Before mega auctions, select a retained player to negotiate wages. The purse charge is the higher of the agreed salary and the applicable slab.
 
-**Stats** shows the Orange and Purple Cap races, awards, head-to-head results, partnerships and points per crore. Player pages break performance down by batting position, bowling type, innings, phase, venue and playoffs. The table estimates qualification and title chances from 500 separate simulations, using current XI strength, remaining fixtures and an approximate tiebreak. The NRR calculator assumes two full innings. **History** includes a Hall of Fame, a balanced all-time XI chosen by runs and wickets, and retirement tributes.
+**Stats** shows the Orange and Purple Cap races, awards, head-to-head results, partnerships and points per crore. Player pages break performance down by batting position, bowling type, innings, phase, venue and playoffs. The table estimates qualification and title chances from 500 separate simulations, using current XI strength, remaining fixtures and an approximate tiebreak. Select a team in the playoff race to see its remaining opponents. Clinches and eliminations are conservative, independent of sampled odds. In the final 11 games, every win/loss combination is checked, allowing for tied records. Pick projected winners in the bracket to preview reseeding without changing results. The NRR calculator assumes two full innings. **History** includes a Hall of Fame, a balanced all-time XI chosen by runs and wickets, and retirement tributes.
 
 ### Your XI
 
@@ -91,7 +93,15 @@ Set your toss preference on the Season page or let the captain read the pitch. D
 
 **Repeatable.** Results come from the seed, the season and match ids, and the two XIs. The same seed and decisions give the same dynasty, with or without reloads. Nothing uses the clock or `Math.random`.
 
-### Domestic scouting
+### Franchise legacy
+
+In History, select any franchise to see its title squads, legends, balanced all-time XI, head-to-head ledger and greatest matches. Your team also has a manager record. Shirt numbers are simulated. A player with 30 appearances for a club has their number reserved and it retires when they leave the game. Earlier saves retain their season records, but full match highlights start with the first season finished in this version.
+
+## International careers
+
+The season recap and History show national selections. This simulation covers only players in the save. A selection earns capped status. National records include captaincy, debuts, centuries, wickets, World Cup contributions and retirement. Event years follow a game calendar. Historical stats are not backfilled. Country labels for retained players supplement the opening file using [ICC squads](https://www.icc-cricket.com/tournaments/mens-t20-world-cup-2026/news/final-squads-for-icc-men-s-t20-world-cup-2026-confirmed) and [Cricket Australia](https://www.cricket.com.au/players/CA%3A1692). [Pooran](https://www.icc-cricket.com/news/leading-west-indies-batter-retires-from-international-cricket), [Narine](https://www.icc-cricket.com/news/west-indies-t20-world-cup-winner-announces-international-retirement) and [Klaasen](https://www.icc-cricket.com/news/klaasen-announces-shock-exit-from-international-cricket) are excluded from selection.
+
+## Domestic scouting
 
 Circuit tracks unsigned real players. Simulated appearances in the Ranji Trophy, Vijay Hazare Trophy, Syed Mushtaq Ali Trophy, state T20, U19 and overseas competitions accumulate with completed rounds. Filter by age and discipline. Final form informs scout reports, progression and auction valuations. The circuit models player performances rather than full state squads.
 

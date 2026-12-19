@@ -16,7 +16,7 @@ export function forecasts(l:League) {
   const open = l.fixtures.filter(f => !f.result && f.stage==='league');
   const played = l.fixtures.filter(f => f.result && f.stage!=='league');
   const sample = 500, places = playoffPlaces(l);
-  const totals = Object.fromEntries(rows.map(r => [r.teamId,{ top:0, title:0, byWins:new Map<number,[number,number]>() }]));
+  const totals = Object.fromEntries(rows.map(r => [r.teamId,{ top:0, bye:0, title:0, byWins:new Map<number,[number,number]>() }]));
   const win = (a:string,b:string,home=0) => rnd() < 1/(1+Math.exp((strengths[b]!.overall-strengths[a]!.overall-home)/8)) ? a : b;
   for (let i=0;i<sample;i++) {
     const extra = Object.fromEntries(rows.map(r=>[r.teamId,0]));
@@ -27,6 +27,7 @@ export function forecasts(l:League) {
       const stat = totals[id]!, n = extra[id]!;
       const line = stat.byWins.get(n) ?? [0,0];
       line[1]++;
+      if (rank<2) stat.bye++;
       if (rank<places) { stat.top++; line[0]++; }
       stat.byWins.set(n,line);
     }
@@ -48,7 +49,7 @@ export function forecasts(l:League) {
   return rows.map(r => {
     const t = totals[r.teamId]!;
     const target = [...t.byWins].sort(([a],[b])=>a-b).find(([,v])=> v[1]>=5 && v[0]/v[1]>=.75);
-    return { ...r, top: t.top*100/sample, title:t.title*100/sample, target:target?.[0],
+    return { ...r, top: t.top*100/sample, topTwo:t.bye*100/sample, title:t.title*100/sample, target:target?.[0],
       left:open.filter(f => f.home===r.teamId || f.away===r.teamId).length };
   });
 }

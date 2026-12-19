@@ -1,3 +1,4 @@
+import { internationalSeason } from './international.ts';
 import { archiveMatch, rivalry } from './rivalry.ts';
 /**
  * The dynasty loop. Every function takes a league and returns a new one, so a save is always a complete, lawful state.
@@ -492,7 +493,7 @@ export function beginOffseason(l: League): League {
     const p = { ...develop(old, l), injury: null };
     const team = old.contract?.teamId ?? null;
     if (!team) p.unsigned = old.unsigned + 1;
-    if (retires(old, p, l, season)) { p.retired = season; p.contract = null; log('retired', p, team, null); }
+    if (retires(old, p, l, season)) { p.retired = season; if (p.international?.length) p.nationalEnd ??= season; p.contract = null; log('retired', p, team, null); }
     else if (!team && p.unsigned >= l.rules.retirement.unsignedSeasonsToLeave && p.age >= l.rules.retirement.unsignedMinAge
       && roll(`${l.seed}|${season}|leave|${p.id}`) < l.rules.retirement.leaveChance) { p.retired = season; log('left', p, null, null, 'Unsigned for several seasons'); }
     else if (!mega && p.contract && p.contract.until < season) { log('expired', p, team, p.contract.salary); p.contract = null; }
@@ -527,7 +528,7 @@ export function developSeason(l: League): League {
     const x = progress(report, l.season, l.seed, norms, l.rules, level);
     players[p.id] = { ...report, profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
-  return { ...l, players, developed: l.season };
+  return { ...l, players:internationalSeason({...l,players}), developed: l.season };
 }
 function retires(old: DPlayer, p: DPlayer, l: League, season: number): boolean {
   const band = [...l.rules.retirement.byAge].reverse().find((b) => p.age >= b.minAge);

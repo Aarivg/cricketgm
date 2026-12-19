@@ -1,3 +1,4 @@
+import { raceBounds, raceStatus, clinchScenario } from '../../../shared/dynasty/race.ts';
 import { playoffPlaces } from '../../../shared/dynasty/season.ts';
 import { useMemo, useState } from 'react';
 import { forecasts, legends, projectedNRR } from '../../../shared/dynasty/analytics.ts';
@@ -36,12 +37,20 @@ export function PlayerInsights({p}:{p:DPlayer}) {
 
 export function Odds({l}:{l:League}) {
   const projections = useMemo(()=>forecasts(l),[l]);
+  const open = l.fixtures.filter(f=>!f.result && f.stage==='league');
+  const bounds = raceBounds(projections,open);
+  const scenario = clinchScenario(projections,open,l.userTeam,playoffPlaces(l));
+  const [chosen,setChosen] = useState(l.userTeam);
   const mine = projections.find(x=>x.teamId===l.userTeam)!;
   const [runs,setRuns] = useState(185), [against,setAgainst] = useState(160);
   return <details className="adv"><summary>Playoff race · {mine.top.toFixed(1)}% to qualify · {mine.title.toFixed(1)}% to win</summary>
     <p className="muted">500 simulations using XI strength, remaining fixtures and current net run rate with estimated tie breaks. The wins column shows extra wins with at least a 75% qualification rate in five or more trials.</p>
-    <table className="stats card"><thead><tr><th>Team</th><th>Left</th><th>Wins</th><th>Top {playoffPlaces(l)}</th><th>Title</th></tr></thead>
-      <tbody>{projections.map(r=><tr key={r.teamId}><td>{r.teamId}</td><td>{r.left}</td><td>{r.target??'—'}</td><td>{r.top.toFixed(1)}%</td><td>{r.title.toFixed(1)}%</td></tr>)}</tbody></table>
+    <p className="scout-note">{scenario || raceStatus(bounds.find(b=>b.id===l.userTeam)!,playoffPlaces(l))}</p>
+    <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Left</th><th>Wins</th><th>Top {playoffPlaces(l)}</th><th>Top 2</th><th>Title</th><th>Status</th></tr></thead>
+      <tbody>{projections.map((r,i)=><tr key={r.teamId}><td><button className="linkish" onClick={()=>setChosen(r.teamId)}>{r.teamId}</button></td><td>{r.left}</td><td>{r.target??'—'}</td><td>{r.top.toFixed(1)}%</td><td>{r.topTwo.toFixed(1)}%</td><td>{r.title.toFixed(1)}%</td><td>{raceStatus(bounds[i]!,playoffPlaces(l))}</td></tr>)}</tbody></table></div>
+    <h3>{chosen} · Remaining schedule</h3>
+    <p>{open.filter(f=>f.home===chosen || f.away===chosen).map(f=>f.date.slice(5)+' '+(f.home===chosen?'vs '+f.away:'at '+f.home)).join(' · ') || 'League schedule complete'}</p>
+    <small>Select any team above. Status allows for unfavourable tiebreaks. Odds are estimates, including 0% and 100%.</small>
     {!!mine.left && <><h3>Next match · two full innings</h3><div className="filters">
       <label className="field">Runs for<input type="number" value={runs} min="0" onChange={e=>setRuns(Math.max(0,+e.target.value))}/></label>
       <label className="field">Runs against<input type="number" value={against} min="0" onChange={e=>setAgainst(Math.max(0,+e.target.value))}/></label>

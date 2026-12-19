@@ -1,3 +1,4 @@
+import { shirtNumbers } from '../../../shared/dynasty/legacy.ts';
 import { rivalry } from '../../../shared/dynasty/rivalry.ts';
 import { formatCr } from '../../../shared/money.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
@@ -15,6 +16,7 @@ export function TeamPage({ l, id, onClose, onPlayer }: { l: League; id: TeamId; 
   const s = strengths[id]!, n = Object.keys(strengths).length;
   const squad = squadOf(l, id).sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1));
   const xi = new Set(s.xi);
+  const numbers = shirtNumbers(l,id);
   const t = l.teams[id]!;
   const rivals = Object.keys(l.teams).filter(x=>x!==id).map(x=>({id:x,...rivalry(l,id,x)}))
     .filter(r=>r.rating>0).sort((a,b)=>b.rating-a.rating).slice(0,4);
@@ -28,11 +30,11 @@ export function TeamPage({ l, id, onClose, onPlayer }: { l: League; id: TeamId; 
       </details>}
       <div className="split">
         <section><h3>Best XI on ratings</h3>
-          <ol className="rows">{squad.filter((p) => xi.has(p.id)).map((p) => <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}{p.injury ? `, injured (${p.injury.what})` : ''}</small></span></li>)}</ol>
+          <ol className="rows">{squad.filter((p) => xi.has(p.id)).map((p) => <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>#{numbers.get(p.id)} · {ROLE_LABEL[p.role]}, {p.age}{p.injury ? `, injured (${p.injury.what})` : ''}</small></span></li>)}</ol>
           <p className="muted">The strongest lawful side on current ratings, ignoring form and injuries. Team overall is its average.</p>
         </section>
         <section><h3>Rest of the squad</h3>
-          <ul className="rows">{squad.filter((p) => !xi.has(p.id)).map((p) => <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}{p.injury ? `, injured (${p.injury.what})` : ''}</small></span></li>)}</ul>
+          <ul className="rows">{squad.filter((p) => !xi.has(p.id)).map((p) => <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>#{numbers.get(p.id)} · {ROLE_LABEL[p.role]}, {p.age}{p.injury ? `, injured (${p.injury.what})` : ''}</small></span></li>)}</ul>
           <p className="muted">Depth is the average of the best five here.</p>
         </section>
       </div>

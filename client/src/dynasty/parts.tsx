@@ -1,3 +1,5 @@
+import { NationalRecord } from './International.tsx';
+import { nation } from '../../../shared/dynasty/international.ts';
 import { circuitReport } from '../../../shared/dynasty/development.ts';
 import { ground } from '../../../shared/dynasty/grounds.ts';
 import { roundName, venueFor } from '../../../shared/dynasty/season.ts';
@@ -24,7 +26,7 @@ export const rate = (a: number, b: number, k: number) => (b ? ((a / b) * k).toFi
 export const formWord = (f: number) => (f >= 3 ? 'Hot' : f >= 1 ? 'Good' : f > -1 ? 'Steady' : f > -3 ? 'Dipping' : 'Cold');
 
 export function PName({ p, onOpen }: { p: DPlayer; onOpen: (id: string) => void }) {
-  return <button className="pname" onClick={() => onOpen(p.id)}>{p.name}{p.overseas && <abbr title={`Overseas${p.country ? `, ${p.country}` : ''}`}>OS</abbr>}{p.origin === 'prospect' && <abbr className="fic" title="Fictional prospect">Fictional</abbr>}</button>;
+  return <button className="pname" onClick={() => onOpen(p.id)}>{p.name}{p.overseas && <abbr title={`Overseas${nation(p) ? `, ${nation(p)}` : ''}`}>OS</abbr>}{p.origin === 'prospect' && <abbr className="fic" title="Fictional prospect">Fictional</abbr>}</button>;
 }
 
 const TX: Record<Transaction['type'], string> = {
@@ -40,7 +42,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
   const start = p.ratings[0]?.[1];
   return (
     <Dialog wide title={p.name} onClose={onClose}>
-      <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${p.country ? `, ${p.country}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
+      <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
       <div className="split">
         <section>
           <h3>{p.origin === 'prospect' ? 'Identity' : p.origin === 'newcomer' ? 'Real player' : 'From the 2027 file'} {p.origin === 'prospect' ? <Src kind="sim">Fictional</Src> : p.origin === 'newcomer' ? <Src kind="real">Published roster</Src> : <Src kind="real" />}</h3>
@@ -63,6 +65,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
           </dl>
         </section>
       </div>
+      <NationalRecord p={p}/>
       <PlayerInsights p={p}/>
       <h3>Specialist ratings</h3>
       <div className="skill-grid">

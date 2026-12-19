@@ -44,6 +44,8 @@ export interface Career {
 }
 
 export interface DPlayer {
+  international?: import('./international.ts').NationalLine[];
+  nationalEnd?: number;
   domestic?: import('./development.ts').DomesticLine[];
   profile: Profile;
   id: string; name: string; role: Role; overseas: boolean; country: string | null;

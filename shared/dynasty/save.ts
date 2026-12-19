@@ -95,6 +95,9 @@ const rights = z.object({
   options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+  nationalEnd: int.optional(),
+  international: z.array(z.object({season:int, games:money, runs:money, wickets:money, hundreds:money,
+    captain:z.boolean(), debut:z.boolean(), cup:z.string(), cupRuns:money, cupWickets:money})).optional(),
   domestic: z.array(z.object({ event: z.string(), games: int.positive(), runs: money, wickets: money, rate: money, economy: num })).optional(),
   profile: z.object({
     talent: z.object({ bat: num.min(0).max(95), bowl: num.min(0).max(95) }),

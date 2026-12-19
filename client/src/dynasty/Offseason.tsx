@@ -1,3 +1,4 @@
+import { International } from './International.tsx';
 import { Circuit } from './Circuit.tsx';
 import { capped } from '../../../shared/dynasty/market.ts';
 import { Awards, RetainTalks, TransferWindow } from './Career.tsx';
@@ -49,6 +50,7 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
         </section>
       </div>
       <Awards l={l} year={l.season} onPlayer={onPlayer} />
+      <International l={l} onPlayer={onPlayer}/>
       <TeamOveralls l={l} onTeam={onTeam} />
       <RatingChanges l={l} onPlayer={onPlayer} />
     </div>

@@ -81,7 +81,7 @@ function openingPlayer(p: SourcePlayer, origin: DPlayer['origin'], seed: string)
   const role = gameRole(p.role, style);
   return {
     profile: profileFor({ id: p.id, age, bat, bowl }, seed),
-    id: p.id, name: p.name, role, overseas: p.overseas, country: p.country ?? (p.overseas ? null : 'India'), sourcedRole: p.role,
+    id: p.id, name: p.name, international: [], role, overseas: p.overseas, country: p.country ?? (p.overseas ? null : 'India'), sourcedRole: p.role,
     origin, ratingBasis: e ? 'game-estimate' : 'role-based', joined: 2027,
     age, bat, bowl, bowlStyle: style, potential: Math.min(95, Math.max(best, best + Math.round((27 - age) * (0.8 + 1.8 * fixed(p.id, 'potential')) * (1 - Math.max(0, best - 60) / 45)))), form: 0,
     basePrice: p.basePriceLakh ?? 30, availableAfter: p.availableAfterDate ?? null,
