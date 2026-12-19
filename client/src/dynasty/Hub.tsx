@@ -86,8 +86,12 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
         <section>
           {last?.result?.recap && <><h2>Match report</h2><p className="scout-note">{last.result.recap} Fan support · {l.career.fans}/100</p></>}
           {trends.length > 0 && <><h3>League headlines</h3><ul className="plain">{trends.map(p => <li key={p.id}><PName p={p} onOpen={onPlayer} /> {p.profile.streak > 0 ? 'shines' : 'struggles'} for {p.contract!.teamId} in {Math.abs(p.profile.streak)} straight games</li>)}</ul></>}
-          <h2>Latest results</h2>
-          {recent.length ? <ul className="fxs">{recent.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul> : <p className="muted">The season starts {niceDate(l.fixtures[0]!.date)}. Check your XI, then sim your first match.</p>}
+          {recent.length ? <><h2>Latest results</h2>
+            <ul className="fxs">{recent.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
+          </> : <>
+            <h2>Opening fixtures</h2>
+            <ul className="fxs">{l.fixtures.filter(f => f.home === me || f.away === me).slice(0, 5).map(f => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
+          </>}
           {last && !last.result?.recap && <p className="muted">Player of the last match: <PName p={l.players[last.result!.best]!} onOpen={onPlayer} /></p>}
         </section>
       </div>

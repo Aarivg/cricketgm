@@ -54,7 +54,7 @@ export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: 
       <p className="lede">{l.season === 2027
         ? <>The real pool, purses and retentions from your data file. From the first bid on, everything is your own alternate history. <Src kind="real" /></>
         : <>{plan.kind === 'mega' ? 'Almost everyone is back in the pool.' : 'Released, expired and unsigned players, plus this year’s new names.'} <Src kind="sim" /></>}</p>
-      <div className="pre">
+      <div className="pre auction-prep">
         <section>
           <TeamFacts state={{ purse: me.purse, squadCount: squad.length, overseasCount: squad.filter((p) => p.overseas).length }} limits={limits} />
           <p className="muted">{needsSummary(squad)}.{short ? ` You must reach ${limits.minSquad} players, so ${formatCr(short * limits.minFillCost)} of your purse is held for that.` : ''}</p>
@@ -74,6 +74,11 @@ export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: 
           </details>
           <GameSettings pace={pace} breaks={breaks} onChange={(a, b) => { setPace(a); setBreaks(b); }} />
           <button className="btn btn-main btn-wide" onClick={() => game.openAuction(pace, breaks)}>Enter the auction</button>
+          {watch.size > 0 && <><h2>My targets <span className="count">{watch.size}</span></h2>
+            <ul className="rows">{pool.filter(({p}) => watch.has(p.id)).map(({p,o}) => <li key={p.id}>
+              <span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]} · {plan.setNames[o.setId]}</small></span>
+              <span className="r-price">{formatCr(o.basePrice)}</span><button className="star star-s" aria-label={'Remove target '+p.name} aria-pressed="true" onClick={()=>game.toggleWatch(p.id)}>★</button>
+            </li>)}</ul></>}
           {l.notes.length > 0 && <><h2>What rivals did</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><Paddle id={n.teamId} size="s" /><span><strong>{l.rules.styles[l.teams[n.teamId]!.style].label}</strong> {n.text}</span></li>)}</ul></>}
         </section>
         <section>

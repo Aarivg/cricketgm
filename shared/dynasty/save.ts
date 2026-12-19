@@ -240,7 +240,7 @@ export type OpenResult = { ok: true; league: League; upgraded: boolean } | { ok:
 /** Never throws and never alters the input, so a save that can't be opened is always still there to export. */
 export function openSave(raw: unknown, migrations: Record<number, Migration> = MIGRATIONS, target = SCHEMA): OpenResult {
   const bad = (message: string): OpenResult => ({ ok: false, reason: 'damaged', message });
-  if (!raw || typeof raw !== 'object' || (raw as { app?: unknown }).app !== 'paddle-up-dynasty') return bad('This is not a Paddle Up dynasty save.');
+  if (!raw || typeof raw !== 'object' || (raw as { app?: unknown }).app !== 'paddle-up-dynasty') return bad('This is not an IPL Dynasty save.');
   let data = structuredClone(raw) as Record<string, unknown>;
   const from = data.schema;
   if (typeof from !== 'number' || !Number.isInteger(from)) return bad('This save has no version number.');
@@ -317,7 +317,7 @@ export function readExport(text: string): { ok: true; league: League; live: Auct
   let raw: unknown;
   try { raw = JSON.parse(text); } catch { return { ok: false, message: 'That file is not valid JSON.' }; }
   const file = raw as Partial<ExportFile> | null;
-  if (file?.app !== 'paddle-up-dynasty-export') return { ok: false, message: 'That file is not a Paddle Up dynasty export.' };
+  if (file?.app !== 'paddle-up-dynasty-export') return { ok: false, message: 'That file is not an IPL Dynasty export.' };
   const opened = openSave(file.league);
   if (!opened.ok) return { ok: false, message: opened.message };
   const live = file.live ? openLiveAuction(opened.league, file.live) : null;

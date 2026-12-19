@@ -113,10 +113,20 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
     onImport(league, r.live && { ...r.live, datasetId: swap(r.live.datasetId) });
   };
   return (
-    <div className="dyn-page">
-      <header className="bar flush"><span className="wordmark wordmark-s">Paddle Up</span><button className="btn btn-quiet" onClick={onExit}>Back to home</button></header>
-      <h1>Dynasty</h1>
-      <p className="lede">Redo the real 2027 mini-auction, play the season with the squad you build, and play through the last real intake in {DEFAULT_RULES.finalSeason}. From 2028 you can start five overseas players.</p>
+    <div className="dyn-page career-home">
+      <header className="bar flush"><span className="wordmark wordmark-s">IPL Dynasty</span><button className="btn btn-quiet" onClick={onExit}>Back to home</button></header>
+      <section className="dyn-card">
+        <div className="hero-content">
+          <div className="kicker">Career mode <span>2027 – {DEFAULT_RULES.finalSeason}</span></div>
+          <h1>Dynasty</h1>
+          <p>Take over a franchise at the 2027 mini-auction. Every bid shapes the squad you take into the season.</p>
+          <div className="row">
+            <button className="btn btn-main" disabled={full} onClick={onNew}>New dynasty</button>
+            <label className={full ? 'btn btn-line off' : 'btn btn-line'}>Import a save<input className="sr" type="file" accept="application/json,.json" disabled={full} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></label>
+          </div>
+        </div>
+      </section>
+      <h2>Saved dynasties <span className="count">{slots?.length ?? 0} / {MAX_SLOTS}</span></h2>
       {(error ?? problem) && <p className="dock-hint" role="alert">{error ?? problem}</p>}
       <ul className="slots">
         {slots?.map((s) => (
@@ -128,12 +138,13 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
         ))}
         {slots?.length === 0 && <li className="empty">No dynasties yet. Start one and it saves itself here as you play.</li>}
       </ul>
-      <div className="row">
-        <button className="btn btn-main" disabled={full} onClick={onNew}>New dynasty</button>
-        <label className={full ? 'btn btn-line off' : 'btn btn-line'}>Import a save<input className="sr" type="file" accept="application/json,.json" disabled={full} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></label>
-      </div>
       {full && <p className="muted">All {MAX_SLOTS} slots are in use. Delete one to make room.</p>}
       <p className="muted">Dynasties are kept in this browser only. Export one to back it up or move it.</p>
+      {slots?.length === 0 && <section className="career-intro">
+        <div><strong>{SOURCE.auctionPlayers.length} players</strong><h3>Opening auction</h3><p>Star targets before bidding. Check each rival’s purse and keep enough to fill your open slots.</p></div>
+        <div><strong>14 matches</strong><h3>League stage</h3><p>Adjust your XI for the pitch and the opposition. Finish in the top four to reach the playoffs.</p></div>
+        <div><strong>2028</strong><h3>New XI rule</h3><p>Start up to five overseas players from 2028. The squad limit stays at eight.</p></div>
+      </section>}
       {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onDeleted); setGone(null); }}>Delete dynasty</button></div></Dialog>}
     </div>
   );
@@ -149,8 +160,8 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
   const problems = rulesProblems(parsed);
   const num = (label: string, value: number, put: (n: number) => DynastyRules) => <label className="field"><span>{label}</span><input type="number" inputMode="decimal" value={Number.isNaN(value) ? '' : value} onChange={(e) => setRules(put(e.target.valueAsNumber))} /></label>;
   return (
-    <div className="dyn-page with-dock">
-      <header className="bar flush"><span className="wordmark wordmark-s">Paddle Up</span><button className="btn btn-quiet" onClick={onBack}>Back</button></header>
+    <div className="dyn-page with-dock new-dynasty">
+      <header className="bar flush"><span className="wordmark wordmark-s">IPL Dynasty</span><button className="btn btn-quiet" onClick={onBack}>Back</button></header>
       <h1>New dynasty</h1>
       <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length} in the pool, and each side’s real opening purse. The real winning bids are not loaded, because you are about to make your own. <Src kind="real" /></p>
       <h2 id="dyn-pick">Pick your franchise</h2>

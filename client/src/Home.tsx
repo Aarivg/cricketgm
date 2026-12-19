@@ -21,6 +21,7 @@ export function Home(p: Props) {
   const [pace, setPace] = useState<PaceId>('standard');
   const [breaks, setBreaks] = useState(true);
   const [code, setCode] = useState('');
+  const [help, setHelp] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -50,19 +51,26 @@ export function Home(p: Props) {
   return (
     <div className="home">
       <header className="home-head">
-        <h1 className="wordmark">Paddle Up</h1>
-        <p>Run a franchise through the {DATASET.season} mini-auction. {DATASET.sets.reduce((n, s) => n + s.playerIds.length, 0)} players, nine rivals.</p>
+        <h1 className="wordmark"><svg viewBox="0 0 44 52" aria-hidden="true"><g transform="rotate(-24 22 26)" fill="currentColor"><rect x="18" y="26" width="8" height="25" rx="3"/><rect x="4" y="2" width="36" height="33" rx="11"/><path fill="var(--night)" d="M22 7l3.3 7 7.7 1-5.7 5.4 1.4 7.6-6.7-3.7-6.8 3.7 1.5-7.6L11 15l7.7-1Z"/></g></svg>IPL Dynasty</h1>
+        <button className="btn btn-quiet home-help" onClick={() => setHelp(true)}><span aria-hidden="true">?</span>How to play</button>
       </header>
       {p.resumable && (
         <div className="banner"><span>Your solo auction as {TEAMS.get(p.resumable)?.name} is paused.</span><button className="btn btn-line" onClick={p.onResumeSolo}>Continue it</button></div>
       )}
       <section className="dyn-card">
-        <div><h2>Dynasty</h2><p>Redo the real 2027 mini-auction, then run your franchise for years: seasons, playoffs, retentions and mega auctions.</p></div>
-        <button className="btn btn-main" onClick={p.onDynasty}>Play dynasty</button>
+        <div className="hero-content">
+          <div className="kicker">Career mode <span>2027 – 2039</span></div>
+          <h2>Dynasty</h2>
+          <p>Sign real cricketers at auction, pick your XI and chase IPL titles across 13 seasons.</p>
+          <button className="btn btn-main" onClick={p.onDynasty}>Play dynasty <span aria-hidden="true">→</span></button>
+        </div>
       </section>
       <main>
-        <h2 id="pick">Single auction</h2>
-        <p className="muted">One auction with the 99 strongest players on the real list, solo or with friends. Pick a franchise to start.</p>
+        <div className="auction-intro">
+          <h2 id="pick">Single auction</h2>
+          <p className="muted">Pick your franchise for the {DATASET.season} mini-auction.</p>
+          <span>{DATASET.teams.length} teams · {DATASET.sets.reduce((n, s) => n + s.playerIds.length, 0)} players</span>
+        </div>
         <div className="team-grid" role="radiogroup" aria-labelledby="pick" ref={grid} onKeyDown={arrows}>
           {DATASET.teams.map((t, i) => {
             const on = p.team === t.id;
@@ -81,8 +89,12 @@ export function Home(p: Props) {
         </div>
       </main>
       <div className="dock">
-        <div className="dock-in">
+        <div className={SOLO_ONLY ? 'dock-in solo-dock' : 'dock-in'}>
           {(hint ?? p.error) && <p className="dock-hint" role="alert">{hint ?? p.error}</p>}
+          {SOLO_ONLY && <div className="pick-summary" aria-live="polite">
+            {chosen ? <><Paddle id={chosen.id} size="s" /><div><strong>{chosen.name}</strong><small>{formatCr(chosen.purse)} available · {RULES.maxSquad - chosen.retained.length} open slots</small></div></>
+              : <><span className="paddle-none" aria-hidden="true">?</span><div><strong>Choose a team</strong><small>Bid against nine rival franchises</small></div></>}
+          </div>}
           {!SOLO_ONLY && (
             <label className="field"><span>Display name</span>
               <input ref={nameRef} value={p.name} maxLength={NAME_MAX} autoComplete="nickname" placeholder="For rooms only" onChange={(e) => p.setName(e.target.value)} />
@@ -95,7 +107,14 @@ export function Home(p: Props) {
           </div>
         </div>
       </div>
-      <DataNotice />
+      {help && <Dialog title="How to play" onClose={() => setHelp(false)}>
+        <h3>Dynasty</h3>
+        <p>Start a career or resume a save. Sign players at auction, set your XI and simulate matches. Your progress saves in this browser.</p>
+        <h3>Single auction</h3>
+        <p>Pick a team and choose Play solo{!SOLO_ONLY && ', or create a room to play with friends'}. The amount on each card is the money left to fill the open squad slots.</p>
+        <p>Bid before the clock runs out or sit out to move on. Save enough for a balanced squad of up to {RULES.maxSquad} players.</p>
+        <DataNotice />
+      </Dialog>}
       {dialog === 'solo' && chosen && (
         <Dialog title={`Play solo as ${chosen.name}`} onClose={() => setDialog(null)}>
           <p>You start with {formatCr(chosen.purse)} and {RULES.maxSquad - chosen.retained.length} open slots. Nine AI teams bid against you.</p>

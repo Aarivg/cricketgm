@@ -17,7 +17,7 @@ export function Results({ g }: { g: GameView }) {
 
   return (
     <div className="results">
-      <header className="bar"><span className="wordmark wordmark-s">Paddle Up</span><button className="btn btn-quiet" onClick={g.leave}>Back to home</button></header>
+      <header className="bar"><span className="wordmark wordmark-s">IPL Dynasty</span><button className="btn btn-quiet" onClick={g.leave}>Back to home</button></header>
       <main>
         {mine && (
           <section className="verdict" style={teamStyle(mine.teamId)}>

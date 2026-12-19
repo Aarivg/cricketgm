@@ -1,10 +1,12 @@
-# Paddle Up
+# IPL Dynasty
 
-## [Play Paddle Up in your browser](https://aarivg.github.io/paddle-up/)
+## [Play IPL Dynasty in your browser](https://aarivg.github.io/paddle-up/)
+
+Sign real cricketers at auction, pick your XI and chase IPL titles across 13 seasons.
 
 You have enough money for one big signing. Do you bring back the opener who carried you to the playoffs, or spend it on a fast bowler who can defend ten runs in the final over?
 
-Paddle Up puts you in charge of an IPL franchise. Pick a team and start playing without an account or download.
+No account or download is required.
 
 ## Dynasty
 
@@ -28,4 +30,4 @@ Dynasty saves automatically in your browser, even during auctions. Export a back
 
 Read the [Dynasty guide](DYNASTY.md) or explore the [auction rules and scoring](GUIDE.md#single-auction-rules).
 
-*Paddle Up is an unofficial fan game. Ratings and results are simulated.*
+*IPL Dynasty is an unofficial fan game. Ratings and results are simulated.*

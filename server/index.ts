@@ -29,7 +29,7 @@ if (production) {
 }
 
 server.listen(port, process.env.HOST ?? '0.0.0.0', () => {
-  console.log(`Paddle Up is running at http://localhost:${port}`);
+  console.log(`IPL Dynasty is running at http://localhost:${port}`);
   if (production) return;
   for (const list of Object.values(networkInterfaces())) for (const a of list ?? []) {
     if (a.family === 'IPv4' && !a.internal) console.log(`On your network: http://${a.address}:${port}`);
