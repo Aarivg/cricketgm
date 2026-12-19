@@ -20,7 +20,7 @@ import { IDEAL, bowlingOptions, ratingValue, keepScore, roleDepth, squadOf } fro
 import { newcomersFor } from './newcomers.ts';
 import { progress, seasonForm, seasonNorms } from './progression.ts';
 import { DEFAULT_RULES, capFor, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
-import { makeSchedule, nextPlayoff, seededOrder, standings } from './season.ts';
+import { makeSchedule, nextPlayoff, seededOrder, standings, roundName, venueFor, isNeutral, playoffPlaces } from './season.ts';
 import { SOURCE_ID, openingOrder, openingPlayers, openingPurse } from './source.ts';
 import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture, League, MatchResult, RecordKey, SeasonStats, Transaction } from './types.ts';
 
@@ -186,7 +186,7 @@ export function lineupFor(l: League, teamId: TeamId, date: string | null): { ids
     const opponent = squadOf(l, fixture.home === teamId ? fixture.away : fixture.home);
     const attack = opponent.filter(p => p.bowlStyle && isAvailable(p, date)).sort((a, b) => b.bowl - a.bowl).slice(0, 5);
     const spinShare = attack.filter(p => p.bowlStyle === 'spin').length / Math.max(1, attack.length);
-    const { cond, dew } = forecast(`${l.seed}|match|${fixture.id}`, fixture.home, l.rules);
+    const { cond, dew } = forecast(`${l.seed}|match|${fixture.id}`, venueFor(l, fixture), l.rules);
     candidates = squad.map(p => {
       const { skills, recovery } = p.profile;
       const fit = skills.spin * spinShare + skills.pace * (1 - spinShare);
@@ -248,11 +248,11 @@ export function playMatch(l: League): League {
     const a = attributes(p);
     const form = seasonForm(p, l.seed, l.season, l.rules) * (1 + (68 - a.consistency) / 90) + confidence * 0.35
       + (pressure ? (a.composure - 70) / 6 : 0) + (a.fitness - 70) / 22
-      + (s.teamId !== f.home ? (a.adaptability - 70) / 18 : 0)
+      + ((s.teamId !== f.home || (f.stage === 'F' && playoffPlaces(l) === 6)) ? (a.adaptability - 70) / 18 : 0)
       + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
     boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7;
   }
-  const result = simulateMatch({ seed: `${l.seed}|match|${f.id}`, home, away, venue: f.home, neutral: f.stage !== 'league', rules: l.rules, boost });
+  const result = simulateMatch({ seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
 
   const players = { ...l.players };
   // Everyone who took the field, the Impact Player included.
@@ -406,7 +406,7 @@ function closeSeason(l: League): League {
   const bat = leaders(l, l.season, 'runs')[0], bowl = leaders(l, l.season, 'wkts')[0];
   const rank = rows.find((x) => x.teamId === l.userTeam)!.rank;
   const exit = po.filter((f) => (f.home === l.userTeam || f.away === l.userTeam) && f.result!.winner !== l.userTeam).pop();
-  const stage = (id: string) => l.rules.season.playoffs.find((p) => p.id === id)?.name ?? id;
+  const stage = (id: string) => roundName(l, id);
   const players = { ...l.players };
   for (const p of active(l)) players[p.id] = { ...p, ratings: [...p.ratings, [l.season, overall(p)]] };
   const { profit, fans, bonus } = finances(l);

@@ -142,7 +142,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
       <p className="muted">Dynasties are kept in this browser only. Export one to back it up or move it.</p>
       {slots?.length === 0 && <section className="career-intro">
         <div><strong>{SOURCE.auctionPlayers.length} players</strong><h3>Opening auction</h3><p>Star targets before bidding. Check each rival’s purse and keep enough to fill your open slots.</p></div>
-        <div><strong>14 matches</strong><h3>League stage</h3><p>Adjust your XI for the pitch and the opposition. Finish in the top four to reach the playoffs.</p></div>
+        <div><strong>14 matches</strong><h3>League stage</h3><p>Adjust your XI for the pitch and the opposition. Four qualify, rising to six with expansion.</p></div>
         <div><strong>2028</strong><h3>New XI rule</h3><p>Start up to five overseas players from 2028. The squad limit stays at eight.</p></div>
       </section>}
       {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onDeleted); setGone(null); }}>Delete dynasty</button></div></Dialog>}

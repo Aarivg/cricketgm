@@ -30,8 +30,19 @@ const saved = (p: Page) => p.waitForSelector('.save-saved');
 const check = async (p: Page, where: string) => { const r = openSave((await stored(p)).league); assert.ok(r.ok, `${where}: ${r.ok ? '' : r.message}`); return r.league; };
 const lotName = (p: Page) => p.textContent('.player h1');
 async function skipToEnd(p: Page) { await p.click('.skip-row >> text=To the end'); await p.click('.dialog .btn-main'); await p.waitForSelector('text=The hammer is down'); }
-async function toPlayoffs(p: Page) { while (await p.locator('.sim-row >> text=Sim to playoffs').count()) { await p.click('.sim-row >> text=Sim to playoffs'); await p.waitForSelector('.toast', { timeout: 60_000 }); await p.waitForSelector('.sim-row .btn-main:not(:disabled), .champ'); } while (await p.locator('text=Finish the league stage').count()) { await p.click('text=Finish the league stage'); await p.waitForSelector('text=Play Qualifier 1'); } }
-async function playoffs(p: Page) { for (let i = 0; i < 4; i++) { await p.waitForSelector('.sim-row .btn-main:not(:disabled)'); await p.click('.sim-row .btn-main'); await p.waitForSelector('.toast'); await saved(p); } await p.waitForSelector('.champ'); }
+async function toPlayoffs(p: Page) { while (await p.locator('.sim-row >> text=Sim to playoffs').count()) { await p.click('.sim-row >> text=Sim to playoffs'); await p.waitForSelector('.toast', { timeout: 60_000 }); await p.waitForSelector('.sim-row .btn-main:not(:disabled), .champ'); } while (await p.locator('text=Finish the league stage').count()) { await p.click('text=Finish the league stage'); await p.waitForSelector('.sim-row button:text-matches("Play (Qualifier|Wild card) 1")'); } }
+async function playoffs(p: Page) {
+  const l = await check(p, 'playoff draw');
+  const rounds = Object.keys(l.teams).length >= 12 ? 5 : 4;
+  for (let i = 0; i < rounds; i++) {
+    await p.waitForSelector('.sim-row .btn-main:not(:disabled)');
+    await p.click('.sim-row .btn-main');
+    await p.waitForSelector('.toast');
+    await saved(p);
+  }
+  await p.waitForSelector('.champ');
+  assert.equal((await check(p, 'final')).history.at(-1)!.playoffs.length, rounds);
+}
 
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, acceptDownloads: true });
@@ -156,7 +167,7 @@ try {
     if (l.season === 2039) break;
     await p.click('.btn-main >> text=offseason'); await p.waitForSelector('button:text-is("Lock decisions")'); await p.click('text=Suggest'); await saved(p);
     if (l.season === 2028) {
-      await p.click('.transfer summary');
+      await p.click('.transfer > summary');
       await p.fill('.transfer label:has-text("Annual salary") input', '0.1');
       await p.click('text=Make offer');
       await p.waitForSelector('text=The agent counters');

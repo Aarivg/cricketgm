@@ -1,3 +1,4 @@
+import { playoffPlaces } from '../../../shared/dynasty/season.ts';
 import { useMemo, useState } from 'react';
 import { forecasts, legends, projectedNRR } from '../../../shared/dynasty/analytics.ts';
 import { attributes, archetype } from '../../../shared/dynasty/development.ts';
@@ -39,7 +40,7 @@ export function Odds({l}:{l:League}) {
   const [runs,setRuns] = useState(185), [against,setAgainst] = useState(160);
   return <details className="adv"><summary>Playoff race · {mine.top.toFixed(1)}% to qualify · {mine.title.toFixed(1)}% to win</summary>
     <p className="muted">500 simulations using XI strength, remaining fixtures and current net run rate with estimated tie breaks. The wins column shows extra wins with at least a 75% qualification rate in five or more trials.</p>
-    <table className="stats card"><thead><tr><th>Team</th><th>Left</th><th>Wins</th><th>Top 4</th><th>Title</th></tr></thead>
+    <table className="stats card"><thead><tr><th>Team</th><th>Left</th><th>Wins</th><th>Top {playoffPlaces(l)}</th><th>Title</th></tr></thead>
       <tbody>{projections.map(r=><tr key={r.teamId}><td>{r.teamId}</td><td>{r.left}</td><td>{r.target??'—'}</td><td>{r.top.toFixed(1)}%</td><td>{r.title.toFixed(1)}%</td></tr>)}</tbody></table>
     {!!mine.left && <><h3>Next match · two full innings</h3><div className="filters">
       <label className="field">Runs for<input type="number" value={runs} min="0" onChange={e=>setRuns(Math.max(0,+e.target.value))}/></label>

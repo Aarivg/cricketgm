@@ -31,7 +31,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 
 - **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
 - **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
-- **Playoffs.** Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final.
+- **Playoffs.** Ten teams use Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final. With 12 or 14 teams the top six advance. Seeds 3 and 4 host 6 and 5. Seed 1 hosts the lower-ranked winner and seed 2 hosts the other. A predetermined venue hosts a neutral final. Existing saves already in Qualifier 1 finish the old bracket.
 - **Offseason.** Everyone ages once. Some retire, expired deals end, new players arrive. You retain (mega) or release (mini), and see the exact purse before you lock.
 
 ### Expansion draft
@@ -80,6 +80,8 @@ Each innings runs through a powerplay (overs 1 to 6), middle (7 to 15) and death
 - wickets in hand, and in a chase the rate required
 
 An innings stops at 20 overs, 10 wickets, or when the target is passed. Bowlers bowl at most four overs and never two in a row. Ties go to a seeded super over. It does not count towards stats or run rate.
+
+The match preview lists the ground, average first innings and successful chases this season. Ground profiles, seasonal pitch changes, Ahmedabad’s two soil types, crowd strength and dew chances are simulated. The same strip drives the preview, team selection and match.
 
 Set your toss preference on the Season page or let the captain read the pitch. Dew helps the chasing side and makes it harder for spinners to grip the ball. The bowling plan reacts to the striker, the score and specialist death skills. Playoff pressure affects confidence and form less for big-match performers.
 

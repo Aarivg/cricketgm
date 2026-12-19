@@ -37,7 +37,7 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
       <div className="pre">
         <section><h2>Playoffs</h2><ul className="fxs">{l.fixtures.filter((f) => f.stage !== 'league').map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul></section>
         <section><h2>Board review</h2>
-          {h.board && <p>{h.user.rank <= 4 ? 'Made playoffs' : 'Missed playoffs'} · {formatCr(h.board.profit)} net result · {formatCr(h.board.bonus)} board bonus · {h.board.fans}/100 fan support</p>}
+          {h.board && <p>{h.playoffs.some(f => f.home === l.userTeam || f.away === l.userTeam) ? 'Made playoffs' : 'Missed playoffs'} · {formatCr(h.board.profit)} net result · {formatCr(h.board.bonus)} board bonus · {h.board.fans}/100 fan support</p>}
           <dl className="kv">
 
             {best.map(({ p, s }) => <div key={p.id}><dt>Your standout</dt><dd><PName p={p} onOpen={onPlayer} /> {s!.runs} runs, {s!.wkts} wickets</dd></div>)}

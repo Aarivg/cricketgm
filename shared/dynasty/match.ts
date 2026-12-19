@@ -1,3 +1,4 @@
+import { ground, surface } from './grounds.ts';
 /**
  * T20 match model. Each innings runs through powerplay, middle and death phases. Within a phase every delivery is one
  * seeded draw from outcome odds set by: batter skill, bowler skill, pitch and home edge, wickets in hand, and the chase.
@@ -252,13 +253,14 @@ function superOver(rnd: () => number, sides: [Side, Side], r: DynastyRules): { w
 export function forecast(seed: string, venue: TeamId, r: DynastyRules) {
   const rnd = mulberry32(hash(seed + '|weather'));
   const v = r.venues[venue] ?? { name: venue, runs: 0, spin: 0, pace: 0 };
-  const swing = (rnd() + rnd() - 1) * 2 * r.match.pitchSwing;
-  const turn = Math.round((rnd() - 0.5) * 3);
+  const strip = surface(seed, venue);
+  const swing = strip.runs + (rnd() + rnd() - 1) * 2 * r.match.pitchSwing;
+  const turn = strip.turn + Math.round((rnd() - 0.5) * 3);
   const cond: Conditions = { runs: v.runs + swing, spin: v.spin + turn, pace: v.pace - turn };
-  const dew = rnd() < 0.4;
+  const dew = rnd() < strip.dew;
   const pitch = cond.runs > 0.06 ? 'Batting pitch' : cond.runs < -0.05 ? 'Slow pitch' : 'Even pitch';
   const movement = cond.spin >= 3 ? ', turning' : cond.pace >= 3 ? ', seam movement' : '';
-  return { cond, dew, text: `${pitch}${movement} · ${dew ? 'evening dew' : 'dry evening'}` };
+  return { cond, dew, text: `${strip.soil ? strip.soil + ' · ' : ''}${pitch}${movement} · ${dew ? 'evening dew' : 'dry evening'}` };
 }
 
 export function simulateMatch(m: MatchInput): MatchResult {
@@ -270,7 +272,7 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const chase = !captain.toss || captain.toss === 'auto' ? dew || cond.pace > cond.spin || cond.runs > 0.03 : captain.toss === 'field';
   const homeBatsFirst = homeWinsToss !== chase;
   const [first, second] = homeBatsFirst ? [m.home, m.away] : [m.away, m.home];
-  const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill : 0);
+  const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill * ground(m.venue).crowd : 0);
 
   const a = playInnings({ rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r, boost: m.boost ?? {} });
   // Innings break: each side may use its Impact Player.

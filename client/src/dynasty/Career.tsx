@@ -1,3 +1,4 @@
+import { playoffPlaces, standings } from '../../../shared/dynasty/season.ts';
 import { sellerPrice } from '../../../shared/dynasty/management.ts';
 import { tradeList, requestsMove } from '../../../shared/dynasty/career.ts';
 import { useState } from 'react';
@@ -19,7 +20,7 @@ export function Club({ l, game }: { l: League; game: DynastyGame }) {
     <section className="club-card">
       <h2>Board objectives</h2>
       <dl className="kv">
-        <div><dt>Make playoffs</dt><dd>{books.playoffs || l.fixtures.some(f => f.stage !== 'league' && [f.home, f.away].includes(l.userTeam)) ? 'Qualified' : l.phase === 'playoffs' ? 'Missed' : 'Finish in the top four'}</dd></div>
+        <div><dt>Make playoffs</dt><dd>{l.phase === 'playoffs' ? (standings(Object.keys(l.teams), l.fixtures, l.rules).find(r => r.teamId === l.userTeam)!.rank <= playoffPlaces(l) ? 'Qualified' : 'Missed') : 'Finish in the top ' + playoffPlaces(l)}</dd></div>
         <div><dt>Turn a profit</dt><dd>{formatCr(books.profit)} so far</dd></div>
         <div><dt>Fan support</dt><dd>{c.fans} / 100</dd></div>
         <div><dt>Revenue</dt><dd>{formatCr(books.revenue)}</dd></div>

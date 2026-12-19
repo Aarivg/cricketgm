@@ -1,3 +1,5 @@
+import { ground, groundRecord } from '../../../shared/dynasty/grounds.ts';
+import { bracket, playoffPlaces, venueFor } from '../../../shared/dynasty/season.ts';
 import { Odds, FranchiseReport, Legacy } from './Insights.tsx';
 import { Awards, Club, Hall } from './Career.tsx';
 import { forecast } from '../../../shared/dynasty/match.ts';
@@ -35,10 +37,12 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
   const next = nextFixture(l), nextMine = nextUserFixture(l);
   const played = l.fixtures.filter((f) => f.result);
   const last = played.findLast(f => f.home === me || f.away === me) ?? played.at(-1);
-  const conditions = nextMine && forecast(`${l.seed}|match|${nextMine.id}`, nextMine.home, l.rules);
+  const conditions = nextMine && forecast(`${l.seed}|match|${nextMine.id}`, venueFor(l, nextMine), l.rules);
   const trends = Object.values(l.players).filter(p => Math.abs(p.profile.streak) >= 3 && !!p.contract)
     .sort((a, b) => Math.abs(b.profile.streak) - Math.abs(a.profile.streak)).slice(0, 3);
   const inPlayoffs = l.phase === 'playoffs';
+  const fixture = inPlayoffs ? next : nextMine;
+  const venue = fixture && venueFor(l, fixture);
   const xi = lineupFor(l, me, nextMine?.date ?? null);
   const recent = [...played].reverse().slice(0, 4);
   return (
@@ -46,7 +50,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
       <section className="next">
         {inPlayoffs && next ? (
           <>
-            <p className="next-when">{stageName(l, next)}, {niceDate(next.date)}</p>
+            <p className="next-when">{stageName(l, next)}, {niceDate(next.date)} · {l.rules.venues[venueFor(l,next)]?.name}</p>
             <Versus l={l} f={next} rows={rows} />
             <div className="sim-row">
               <button className="btn btn-main" disabled={view.busy} onClick={() => void game.sim('match')}>Play {stageName(l, next)}</button>
@@ -66,6 +70,10 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
             {!nextMine && !view.busy ? <button className="btn btn-main" onClick={() => void game.sim('playoffs')}>Finish the league stage</button> : view.busy ? <button className="btn btn-line" onClick={game.stopSim}>Stop</button> : <button className="btn btn-line" onClick={() => void game.sim('playoffs')}>Sim to playoffs</button>}
           </div>
         )}
+        {venue && <div className="ground-report">
+          <strong>{ground(venue).name}</strong> · {ground(venue).profile}
+          <small>{groundRecord(l,venue)}</small>
+        </div>}
         {conditions && <div className="match-plan">
           <span>{conditions.text}<small>{l.teams[me]!.lineup ? 'Your saved batting order' : 'Auto XI adapts to the opposition and pitch'}</small></span>
           <label className="field">If we win the toss
@@ -81,7 +89,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
         <section>
           <h2>Where you stand</h2>
           {mine.played > 0 && <p><strong className="big">{ordinal(mine.rank)}</strong> {mine.points} points from {mine.played}, net run rate {signed(mine.nrr)}</p>}
-          <MiniTable l={l} rows={rows} me={me} cut={4} onTeam={onTeam} />
+          <MiniTable l={l} rows={rows} me={me} cut={playoffPlaces(l)} onTeam={onTeam} />
         </section>
         <section>
           {last?.result?.recap && <><h2>Match report</h2><p className="scout-note">{last.result.recap} Fan support · {l.career.fans}/100</p></>}
@@ -99,10 +107,10 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
     </>
   );
 }
-/** In the top four, and not yet beaten in a match that ends your run. */
+/** Qualified, and not yet beaten in a match that ends your run. */
 function stillIn(l: League, id: TeamId, rows: TableRow[]): boolean {
-  const second = new Set(l.rules.season.playoffs.flatMap((p) => [p.home, p.away]).filter((x) => x.startsWith('loser:')).map((x) => x.slice(6)));
-  return rows.findIndex((r) => r.teamId === id) < 4 && !l.fixtures.some((f) => f.stage !== 'league' && f.result && (f.home === id || f.away === id) && f.result.winner !== id && !second.has(f.stage));
+  const second = new Set(bracket(l.rules, playoffPlaces(l)).flatMap((p) => [p.home, p.away]).filter((x) => x.startsWith('loser:')).map((x) => x.slice(6)));
+  return rows.findIndex((r) => r.teamId === id) < playoffPlaces(l) && !l.fixtures.some((f) => f.stage !== 'league' && f.result && (f.home === id || f.away === id) && f.result.winner !== id && !second.has(f.stage));
 }
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 function Versus({ l, f, rows }: { l: League; f: Fixture; rows: TableRow[] }) {
@@ -204,9 +212,9 @@ function Table({ view, onTeam }: P) {
   return (
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
-      <MiniTable l={l} rows={rows} me={l.userTeam} cut={4} onTeam={onTeam} />
+      <MiniTable l={l} rows={rows} me={l.userTeam} cut={playoffPlaces(l)} onTeam={onTeam} />
       <Odds l={l}/>
-      <p className="muted">The top four reach the playoffs. First and second get two chances at the final. Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
+      <p className="muted">{playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
       <h2>Team overalls <Src kind="sim" /></h2>
       <StrengthBoard st={leagueStrengths(l)} me={l.userTeam} onTeam={onTeam} />

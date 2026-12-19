@@ -42,7 +42,7 @@ export function strategy(l: League, id: string) {
   const years = l.history.flatMap(h => h.table.filter(t => t.teamId === id));
   const last = years.at(-1);
   const rebuild = !!last && last.rank > 7;
-  const chase = !!last && last.rank <= 4;
+  const chase = !!l.history.at(-1)?.playoffs.some(f => f.home === id || f.away === id);
   const bowling = !!last && last.runsAgainst / last.ballsAgainst > 1.5;
   const focus = !last ? 'Best available' : bowling ? 'Contain runs' : 'Batting depth';
   const coach = l.teams[id]?.coach ? l.players[l.teams[id]!.coach!] : undefined;

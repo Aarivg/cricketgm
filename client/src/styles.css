@@ -741,3 +741,6 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
   :root { --frame: 100%; }
   .dyn-page > .pre { grid-template-columns: minmax(0, 1fr); }
 }
+
+.ground-report { margin-top: .8rem; border-left: 3px solid var(--flood); padding-left: .85rem; }
+.ground-report small { display: block; color: var(--haze); }

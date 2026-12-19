@@ -1,3 +1,5 @@
+import { ground } from '../../../shared/dynasty/grounds.ts';
+import { roundName, venueFor } from '../../../shared/dynasty/season.ts';
 import type { ReactNode } from 'react';
 import { brand } from '../../../shared/data.ts';
 import { formatCr } from '../../../shared/money.ts';
@@ -94,7 +96,7 @@ function StatCells({ s }: { s: Pick<SeasonStats, 'm' | 'runs' | 'outs' | 'balls'
   return <><td>{s.m}</td><td>{s.runs}</td><td>{s.hs}</td><td>{s.outs ? (s.runs / s.outs).toFixed(1) : '-'}</td><td>{rate(s.runs, s.balls, 100)}</td><td>{s.wkts}</td><td>{rate(s.conceded, s.bowlBalls, 6)}</td><td>{s.bestW ? `${s.bestW}/${s.bestR}` : '-'}</td></>;
 }
 
-export const stageName = (l: League, f: Pick<Fixture, 'stage' | 'round'>) => (f.stage === 'league' ? `Round ${f.round}` : l.rules.season.playoffs.find((p) => p.id === f.stage)?.name ?? f.stage);
+export const stageName = (l: League, f: Pick<Fixture, 'stage' | 'round'>) => (f.stage === 'league' ? `Round ${f.round}` : roundName(l, f.stage));
 export const inningsScore = (i: Innings) => `${i.runs}${i.wkts === 10 ? '' : `/${i.wkts}`}`;
 
 export function MatchLine({ l, f, onOpen }: { l: League; f: Fixture; onOpen: (f: Fixture) => void }) {
@@ -118,7 +120,7 @@ export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: (
   const name = (id: string) => l.players[id]?.name ?? id;
   return (
     <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
-      <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {f.stage === 'league' ? l.rules.venues[f.home]?.name : 'playoff venue'}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
+      <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
       {m.recap && <p className="scout-note">{m.recap}</p>}
       {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
       {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}

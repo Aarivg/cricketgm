@@ -1,3 +1,4 @@
+import { playoffPlaces } from './season.ts';
 import { hash, mulberry32 } from '../rng.ts';
 import { table } from './league.ts';
 import { autoPick } from './lineup.ts';
@@ -8,13 +9,13 @@ export function projectedNRR(row:TableRow, scored:number, allowed:number, balls:
   return 6*((row.runsFor+scored)/(row.ballsFor+balls)-(row.runsAgainst+allowed)/(row.ballsAgainst+balls));
 }
 
-// Independent random stream. Existing results are fixed, and the two qualifiers get a second chance.
+// Independent random stream. Existing results are fixed, including any completed knockout games.
 export function forecasts(l:League) {
   const rows = table(l), { strengths } = leagueStrengths(l);
   const rnd = mulberry32(hash(l.seed+'|forecast|'+l.season));
   const open = l.fixtures.filter(f => !f.result && f.stage==='league');
   const played = l.fixtures.filter(f => f.result && f.stage!=='league');
-  const sample = 500;
+  const sample = 500, places = playoffPlaces(l);
   const totals = Object.fromEntries(rows.map(r => [r.teamId,{ top:0, title:0, byWins:new Map<number,[number,number]>() }]));
   const win = (a:string,b:string,home=0) => rnd() < 1/(1+Math.exp((strengths[b]!.overall-strengths[a]!.overall-home)/8)) ? a : b;
   for (let i=0;i<sample;i++) {
@@ -26,10 +27,19 @@ export function forecasts(l:League) {
       const stat = totals[id]!, n = extra[id]!;
       const line = stat.byWins.get(n) ?? [0,0];
       line[1]++;
-      if (rank<4) { stat.top++; line[0]++; }
+      if (rank<places) { stat.top++; line[0]++; }
       stat.byWins.set(n,line);
     }
     const [a,b,c,d] = order.map(x=>x.id) as [string,string,string,string];
+    if (places === 6) {
+      const seeds = order.map(x => x.id);
+      const wc = [played[0]?.result?.winner ?? win(c,seeds[5]!,1), played[1]?.result?.winner ?? win(d,seeds[4]!,1)]
+        .sort((x,y) => seeds.indexOf(y)-seeds.indexOf(x));
+      const first = played[2]?.result?.winner ?? win(a,wc[0]!,1);
+      const second = played[3]?.result?.winner ?? win(b,wc[1]!,1);
+      totals[played[4]?.result?.winner ?? win(first,second)]!.title++;
+      continue;
+    }
     const q1 = played[0]?.result?.winner ?? win(a,b);
     const elim = played[1]?.result?.winner ?? win(c,d);
     const q2 = played[2]?.result?.winner ?? win(q1 === a ? b : a,elim);

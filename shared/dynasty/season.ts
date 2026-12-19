@@ -1,7 +1,7 @@
 import { roll } from '../rng.ts';
 import type { TeamId } from '../types.ts';
 import type { DynastyRules } from './rules.ts';
-import type { Fixture, TableRow } from './types.ts';
+import type { Fixture, League, TableRow } from './types.ts';
 
 const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 export const seededOrder = <T extends string>(items: readonly T[], key: string): T[] =>
@@ -113,16 +113,38 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
   return list;
 }
 
+// Preserve the draw of an expanded save that has already started the old qualifiers.
+export function playoffPlaces(l: Pick<League, 'teams' | 'fixtures'>) {
+  return Object.keys(l.teams).length >= 12 && !l.fixtures.some(f => f.stage === 'Q1') ? 6 : 4;
+}
+
+const knockout = [
+  { id: 'WC1', name: 'Wild card 1', home: 'seed:3', away: 'seed:6' },
+  { id: 'WC2', name: 'Wild card 2', home: 'seed:4', away: 'seed:5' },
+  { id: 'SF1', name: 'Semifinal 1', home: 'seed:1', away: 'wild:lower' },
+  { id: 'SF2', name: 'Semifinal 2', home: 'seed:2', away: 'wild:higher' },
+  { id: 'F', name: 'Final', home: 'winner:SF1', away: 'winner:SF2' },
+];
+export const bracket = (r: DynastyRules, places: number) => places === 6 ? knockout : r.season.playoffs;
+export const roundName = (l: League, id: string) => bracket(l.rules, playoffPlaces(l)).find(p => p.id === id)?.name ?? id;
+export const finalGround = (l: League) => seededOrder(Object.keys(l.teams), l.seed + '|final|' + l.season)[0]!;
+export const venueFor = (l: League, f: Fixture) => f.stage === 'F' && playoffPlaces(l) === 6 ? finalGround(l) : f.home;
+export const isNeutral = (l: League, f: Fixture) => f.stage !== 'league' && (playoffPlaces(l) === 4 || f.stage === 'F');
+
 const winnerOf = (f: Fixture) => f.result!.winner;
 const loserOf = (f: Fixture) => (f.result!.winner === f.home ? f.away : f.home);
 
 /** The next playoff match, once everyone in it is known. Null when the final has been played. */
 export function nextPlayoff(table: readonly TableRow[], fixtures: readonly Fixture[], season: number, r: DynastyRules): Fixture | null {
   const done = new Map(fixtures.filter((f) => f.stage !== 'league').map((f) => [f.stage, f]));
-  const spec = r.season.playoffs.find((p) => !done.has(p.id));
+  const spec = bracket(r, table.length >= 12 && !done.has('Q1') ? 6 : 4).find((p) => !done.has(p.id));
   if (!spec) return null;
   const who = (ref: string): TeamId => {
     const [kind, arg] = ref.split(':') as [string, string];
+    if (kind === 'wild') {
+      const survivors = table.filter(t => [winnerOf(done.get('WC1')!), winnerOf(done.get('WC2')!)].includes(t.teamId));
+      return survivors[arg === 'higher' ? 0 : 1]!.teamId;
+    }
     if (kind === 'seed') return table[Number(arg) - 1]!.teamId;
     return kind === 'winner' ? winnerOf(done.get(arg)!) : loserOf(done.get(arg)!);
   };
