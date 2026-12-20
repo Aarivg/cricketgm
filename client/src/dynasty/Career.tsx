@@ -1,3 +1,4 @@
+import { salaryAt } from '../../../shared/dynasty/clubStats.ts';
 import { playoffPlaces, standings } from '../../../shared/dynasty/season.ts';
 import { sellerPrice, thirdClubOptions, tradeGrade } from '../../../shared/dynasty/management.ts';
 import { tradeList, requestsMove } from '../../../shared/dynasty/career.ts';
@@ -13,10 +14,21 @@ import { PName } from './parts.tsx';
 
 interface Props { l: League; onPlayer: (id: string) => void }
 
-export function Club({ l, game }: { l: League; game: DynastyGame }) {
+export function Club({ l, game, onPlayer }: Props & { game: DynastyGame }) {
   const c = l.career, books = finances(l);
   const price = academyPrice(c.academy);
-  return <div className="pre">
+  const payroll = Object.values(l.players).map(p => ({p, salary:salaryAt(l,p.id,l.season,l.userTeam)}))
+    .filter(r => r.salary > 0).sort((a,b) => b.salary-a.salary);
+  const years = l.history.filter(h => h.board).slice().reverse();
+  return <>
+    <div className="roster-overview">
+      <strong>{l.userTeam} · {l.season}</strong>
+      <span>Revenue <b>{formatCr(books.revenue)}</b></span>
+      <span>Expenses <b>{formatCr(books.payroll + c.spent)}</b></span>
+      <span>Net <b className={books.profit < 0 ? 'trade-error' : 'trade-ready'}>{formatCr(books.profit)}</b></span>
+      <span>Salary room <b>{formatCr(l.teams[l.userTeam]!.purse)}</b></span>
+    </div>
+    <div className="pre finances">
     <section className="club-card">
       <h2>Board objectives</h2>
       <dl className="kv">
@@ -39,7 +51,37 @@ export function Club({ l, game }: { l: League; game: DynastyGame }) {
       {c.academy < 3 && l.phase === 'season' && <button className="btn btn-main" disabled={price > c.budget} onClick={game.academy}>Upgrade for {formatCr(price)}</button>}
       <p>Negotiate renewals and transfers during the offseason before each mini-auction.</p>
     </section>
-  </div>;
+  </div>
+  <div className="pre">
+    <section>
+      <h2>Payroll · {l.season}</h2>
+      <p className="muted">Traded players count for the portion of the season they spent here.</p>
+      <div className="gm-data gm-scroll"><table className="stats">
+        <thead><tr><th>Player</th><th>Role</th><th>Cost</th><th>Share</th></tr></thead>
+        <tbody>{payroll.map(({p,salary}) => <tr key={p.id}>
+          <td><PName p={p} onOpen={onPlayer}/></td><td>{p.role}</td><td>{formatCr(salary)}</td>
+          <td>{(100*salary/books.payroll).toFixed(1)}%</td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>
+    <section>
+      <h2>Yearly results</h2>
+      {years.length ? <div className="gm-data gm-scroll"><table className="stats">
+        <thead><tr><th>Season</th><th>Rank</th><th>Fans</th><th>Profit</th><th>Bonus</th></tr></thead>
+        <tbody>{years.map(h => <tr key={h.season}>
+          <td>{h.season}</td><td>#{h.user.rank}</td><td>{h.board!.fans}%</td>
+          <td className={h.board!.profit < 0 ? 'trade-error' : 'trade-ready'}>{formatCr(h.board!.profit)}</td>
+          <td>{formatCr(h.board!.bonus)}</td>
+        </tr>)}</tbody>
+      </table></div> : <p className="muted">The board posts its first annual results after the final.</p>}
+      <h2>Where the money goes</h2>
+      {([['Payroll',books.payroll], ['Club spending',c.spent], ['Revenue',books.revenue]] as const).map(([name,value]) =>
+        <div className="money-bar" key={name}>
+          <span>{name}</span><div><i style={{ width: (value / Math.max(1,books.revenue,books.payroll,c.spent) * 100) + '%' }}/></div>
+          <b>{formatCr(value)}</b>
+        </div>)}
+    </section>
+  </div></>;
 }
 
 export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGame }) {

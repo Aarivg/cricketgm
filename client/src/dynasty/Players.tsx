@@ -1,6 +1,10 @@
+import { nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/league.ts';
+import { squadOf } from '../../../shared/dynasty/owners.ts';
+import { moved, tradeOpen } from '../../../shared/dynasty/trades.ts';
+import { Paddle } from '../ui.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playerTotals } from '../../../shared/dynasty/clubStats.ts';
-import { overall } from '../../../shared/dynasty/lineup.ts';
+import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
 import type { DPlayer, League } from '../../../shared/dynasty/types.ts';
 import { formatCr } from '../../../shared/money.ts';
 import { ROLES, ROLE_LABEL } from '../../../shared/types.ts';
@@ -8,7 +12,7 @@ import { Dialog } from '../ui.tsx';
 import type { DynastyGame } from './game.ts';
 import { formWord, overs, PName, teamName } from './parts.tsx';
 
-const views = ['Ratings', 'Contracts', 'Batting', 'Bowling'] as const;
+const views = ['Overview', 'Ratings', 'Contracts', 'Batting', 'Bowling'] as const;
 type View = typeof views[number];
 type Row = { p: DPlayer; stats: ReturnType<typeof playerTotals> };
 type Column = {
@@ -52,7 +56,7 @@ const bowling: Column[] = [
   { label:'Avg', title:'Bowling average', value: ({stats:s}) => ratio(s.conceded,s.wickets), format:fixed },
   { label:'SR', title:'Balls per wicket', value: ({stats:s}) => ratio(s.bowled,s.wickets), format:fixed },
 ];
-const byView = { Ratings: skills, Contracts: contracts, Batting: batting, Bowling: bowling };
+const byView = { Overview: [skills[0]!, skills[7]!, contracts[1]!, contracts[2]!, matches, batting[1]!, batting[4]!, bowling[1]!, bowling[4]!], Ratings: skills, Contracts: contracts, Batting: batting, Bowling: bowling };
 function show(c: Column, r: Row) {
   const value = c.value(r);
   return typeof value === 'number' && c.format ? c.format(value) : value ?? '—';
@@ -67,10 +71,27 @@ export function Pager({ page, size, count, change }: { page: number; size: numbe
 }
 const pageSize = 30;
 export type PlayerPage = 'roster' | 'players' | 'shortlist' | 'numbers' | 'contracts';
-export function Players({ l, game, start, onPlayer }: {
+function TeamSummary({ l, team, editXI }: { l: League; team: string; editXI: () => void }) {
+  const squad = squadOf(l, team);
+  const row = table(l).find(r => r.teamId === team);
+  const payroll = squad.reduce((sum,p) => sum + p.contract!.salary,0);
+  const active = l.phase === 'season' || l.phase === 'playoffs';
+  return <div className="roster-overview">
+    <div><Paddle id={team} size="s"/><strong>{teamName(team)}</strong></div>
+    {row && row.played > 0 && <span>{row.wins}–{row.losses} · #{row.rank}</span>}
+    <span>Squad <b>{squad.length}/{l.rules.squad.max}</b></span>
+    <span>Overseas <b>{squad.filter(p => p.overseas).length}/{l.rules.squad.maxOverseas}</b></span>
+    <span>Payroll <b>{formatCr(payroll)}</b></span>
+    <span>Purse <b>{formatCr(l.teams[team]!.purse)}</b></span>
+    {active && team === l.userTeam && <button className="btn btn-line" onClick={editXI}>Edit XI</button>}
+  </div>;
+}
+
+export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
+  tradeFor: (id: string) => void; editXI: () => void;
   l: League; game: DynastyGame; start: PlayerPage; onPlayer: (id: string) => void;
 }) {
-  const [mode, setMode] = useState<View>(start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
+  const [mode, setMode] = useState<View>(start === 'roster' ? 'Overview' : start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
   const [team, setTeam] = useState(start === 'roster' ? l.userTeam : '');
   const [year, setYear] = useState(l.season);
   const [q, setQ] = useState('');
@@ -83,15 +104,27 @@ export function Players({ l, game, start, onPlayer }: {
   const stats = mode === 'Batting' || mode === 'Bowling';
   const shortlist = new Set(l.shortlist);
   const years = [...new Set([l.season, ...l.history.map(h => h.season)])].sort((a,b) => b-a);
+  const overview = mode === 'Overview';
+  const showTrade = !stats && tradeOpen(l,l.userTeam) && Object.keys(l.teams).some(id => id !== l.userTeam && tradeOpen(l,id));
+  const next = l.fixtures.find(f => !f.result && [f.home,f.away].includes(team));
+  const xi = next ? lineupFor(l,team,next.date).ids : [];
+  const subs = next ? subsFor(l,team,xi,next.date) : [];
+  const selection: Column = {
+    label: 'XI', title: 'Next match selection',
+    value: ({p}) => xi.includes(p.id) ? xi.indexOf(p.id) + 1 : subs.includes(p.id) ? 12 : 13,
+    format: n => n === 13 ? 'Bench' : n === 12 ? 'Sub' : String(n),
+  };
+  const club: Column = { label:'Team', value: ({p,stats:s}) => stats ? s.clubs : p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned') };
   const cols: Column[] = [
     { label:'Player', value: ({p}) => p.name },
-    { label:'Team', value: ({p,stats:s}) => stats ? s.clubs : p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned') },
+    overview && next ? selection : club,
     { label:'Role', value: ({p}) => p.role },
     ...(!stats ? [{ label:'Age', title:'Estimated age', value: ({p}: Row) => p.age }] : []),
     ...byView[mode],
   ];
-  const sortCol = cols.find(c => c.label === sort.key) ?? byView[mode][mode === 'Ratings' ? 0 : 1]!;
-  const pool = useMemo(() => Object.values(l.players).map(p => ({ p, stats: playerTotals(p,year,stats ? team : '') })), [l.players, year, team, stats]);
+  const sortCol = cols.find(c => c.label === sort.key) ?? (overview && next ? selection : byView[mode][mode === 'Ratings' || overview ? 0 : 1]!);
+  const descending = sort.key ? sort.desc : sortCol !== selection;
+  const pool = useMemo(() => Object.values(l.players).map(p => ({ p, stats: playerTotals(p,stats ? year : l.season,(stats || overview) && l.teams[team] ? team : '') })), [l.players, l.season, year, team, stats, overview]);
   const rows = pool.filter(({p,stats:s}) => {
     if (start === 'shortlist' && !shortlist.has(p.id)) return false;
     if (role && p.role !== role || !p.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
@@ -106,14 +139,15 @@ export function Players({ l, game, start, onPlayer }: {
     const x = sortCol.value(a), y = sortCol.value(b);
     if (x === null || y === null) return Number(x === null) - Number(y === null);
     const diff = typeof x === 'number' && typeof y === 'number' ? x-y : String(x).localeCompare(String(y));
-    return (sort.desc ? -diff : diff) || a.p.name.localeCompare(b.p.name);
+    return (descending ? -diff : diff) || (sortCol === selection ? overall(b.p)-overall(a.p) : 0) || a.p.name.localeCompare(b.p.name);
   });
   const page = Math.min(index, Math.max(0,Math.ceil(rows.length/pageSize)-1));
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [page, mode, year, team, q, role, filter, sort]);
   const selected = picked.map(id => ({ p:l.players[id]!, stats:playerTotals(l.players[id]!) }));
   return <>
-    <div className="gm-tabs">{views.map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
+    {start === 'roster' && l.teams[team] && <TeamSummary l={l} team={team} editXI={editXI}/>}
+    <div className="gm-tabs">{views.filter(v => v !== 'Overview' || start === 'roster').map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
       setMode(v); setSort({ key:'', desc:true }); setIndex(0);
       if (!l.teams[team]) setTeam('');
     }}>{v}</button>)}</div>
@@ -139,22 +173,27 @@ export function Players({ l, game, start, onPlayer }: {
       {picked.map(id => <button key={id} className="linkish" onClick={() => setPicked(picked.filter(x => x !== id))}>{l.players[id]!.name} ×</button>)}
       {!picked.length && <small>Check up to three players to compare. Stars save players to your career shortlist.</small>}
     </div>
+    {overview && next && <p className="lineup-note">Next match · {next.home} v {next.away} · {l.teams[team]!.lineup ? 'Saved XI' : 'Projected XI'}</p>}
     <div className="gm-data gm-scroll" ref={scroller}>
       <table className="stats">
-        <thead><tr>{cols.map(c => <th key={c.label} aria-sort={sortCol === c ? sort.desc ? 'descending' : 'ascending' : 'none'}>
+        <thead><tr>{cols.map(c => <th key={c.label} aria-sort={sortCol === c ? descending ? 'descending' : 'ascending' : 'none'}>
           <button title={c.title ?? c.label} onClick={() => {
-            setSort({ key:c.label, desc:sortCol === c ? !sort.desc : !['Player','Team','Role','Age','Econ'].includes(c.label) }); setIndex(0);
-          }}>{c.label}{sortCol === c ? sort.desc ? ' ↓' : ' ↑' : ''}</button>
-        </th>)}</tr></thead>
+            setSort({ key:c.label, desc:sortCol === c ? !descending : !['XI','Player','Team','Role','Age','Econ'].includes(c.label) }); setIndex(0);
+          }}>{c.label}{sortCol === c ? descending ? ' ↓' : ' ↑' : ''}</button>
+        </th>)}{showTrade && <th>Trade</th>}</tr></thead>
         <tbody>{rows.slice(page * pageSize,(page+1)*pageSize).map(row => {
           const {p} = row, checked = picked.includes(p.id), saved = shortlist.has(p.id);
-          return <tr key={p.id} className={checked ? 'mine' : ''}>
+          const canTrade = p.contract && tradeOpen(l,p.contract.teamId) && !moved(l,p.id) && isAvailable(p,nextFixture(l)?.date ?? null);
+          return <tr key={p.id} className={checked ? 'mine' : overview && xi.includes(p.id) ? 'in-xi' : ''}>
             <td><div><input type="checkbox" aria-label={'Compare ' + p.name} checked={checked} disabled={!checked && picked.length === 3}
               onChange={() => setPicked(checked ? picked.filter(id => id !== p.id) : [...picked,p.id])}/>
               <button className="gm-star" disabled={game.view.busy} aria-pressed={saved} aria-label={'Shortlist ' + p.name} onClick={() => game.shortlist(p.id)}>{saved ? '★' : '☆'}</button>
               <PName p={p} onOpen={onPlayer}/>{p.injury && <span title={p.injury.what} className="gm-hurt">+{p.injury.left}</span>}
             </div></td>
             {cols.slice(1).map(c => <td key={c.label} className={sortCol === c ? 'sorted' : ''}>{show(c,row)}</td>)}
+            {showTrade && <td>{canTrade && <button className="linkish start-deal" disabled={game.view.busy} onClick={() => tradeFor(p.id)}>
+              {p.contract?.teamId === l.userTeam ? 'Offer' : 'Acquire'}
+            </button>}</td>}
           </tr>;
         })}</tbody>
       </table>

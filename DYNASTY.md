@@ -12,12 +12,18 @@ Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a 
 
 ## Around the league
 
-Use the sidebar or the menu icon on a phone. Press **/** or **Ctrl/⌘ K** to search players, teams and pages. Arrow keys move through results and Enter opens one.
+Use the sidebar or the menu icon on a phone. On desktop, the same icon collapses the sidebar to leave more space for tables. Press **/** or **Ctrl/⌘ K** to search players, teams and pages. Arrow keys move through results and Enter opens one.
 
 - **Play** follows the calendar. It lets you start an auction, simulate from any league page, watch the playoffs and move into the offseason. Save XI edits before simulating. Offseason decisions still need confirmation.
 - **Dashboard** shows the next match, form, points, team leaders and accounts. Click a W or L or a completed match in the score strip for the scorecard.
-- **Roster** starts with your team. **Player ratings** starts with the full league. Choose columns to sort, star players to shortlist them and check two or three rows for a comparison. During auction preparation, filter the pool by your career shortlist. Star a target in that pool to make auction skips stop for him.
+- **Roster** opens on your team’s projected XI, substitutes and bench alongside salaries, expiry dates, form and current-season totals. Choose **Edit XI** to change the lineup. During the trade window, **Offer** and **Acquire** open a proposal with that player selected.
+- **Trades** has separate tabs for building a deal, answering offers in the inbox and reviewing trade history. Select one or two players from your side and leave the other side empty to compare cash bids. A bid loads a proposal for review. Only **Confirm trade** completes it.
+- **Schedule** filters by team, round and match status. Open a result for the scorecard.
+- **Finances** breaks payroll down by player and tracks revenue, expenses and annual board results.
+- **Team stats** compares batting and bowling by phase, with separate regular-season and playoff filters. Select a heading to sort.
+- **Player ratings** starts with the full league. Choose columns to sort, star players to shortlist them and check two or three rows for a comparison. During auction preparation, filter the pool by your career shortlist. Star a target in that pool to make auction skips stop for him.
 - **Player stats** includes batting and bowling. Choose Career for all years. Team filters count just the matches each player played for that club, including partial seasons after trades.
+- **History** separates season results, franchise records, individual records, moves and house rules. The Hall of Fame is on the Seasons tab after the first final.
 - **Franchises** compares payroll, purse, depth and needs. **Transactions** filters league moves by season, destination team, type and player name.
 
 ## What is real and what is simulated

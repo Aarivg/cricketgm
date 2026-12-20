@@ -67,3 +67,52 @@ export function Transactions({ l, onPlayer }: { l: League; onPlayer: (id: string
     <Pager page={page} size={size} count={rows.length} change={setPage}/>
   </>;
 }
+
+/** Each completed fixture contributes its two recorded innings once. */
+export function TeamStats({ l, onTeam }: { l: League; onTeam: (id: string) => void }) {
+  const [bat,setBat] = useState(true);
+  const [stage,setStage] = useState('Regular season');
+  const [sort,setSort] = useState({ column:0, asc:false });
+  const played = l.fixtures.filter(f => f.result && (stage === 'All matches' || (stage === 'Playoffs') === (f.stage !== 'league')));
+  const labels = ['M', 'Runs', 'Wkts', '4s', '6s', 'Extras', bat ? 'Run rate' : 'Economy', 'Powerplay', 'Middle', 'Death'];
+  const rows = Object.keys(l.teams).map(id => {
+    const innings = played.filter(f => f.home === id || f.away === id)
+      .map(f => f.result!.innings.find(i => (i.teamId === id) === bat)!);
+    const sum = (field: 'runs' | 'wkts' | 'extras' | 'balls') => innings.reduce((n,i) => n+i[field],0);
+    const boundaries = (key: 'f'|'s') => innings.reduce((n,i) => n + i.bat.reduce((a,b) => a+b[key],0),0);
+    const rate = (runs:number,balls:number) => balls ? 6*runs/balls : null;
+    const phaseRate = (index:number) => rate(innings.reduce((n,i) => n+(i.phases[index]?.runs ?? 0),0),
+      innings.reduce((n,i) => n+(i.phases[index]?.balls ?? 0),0));
+    return { id, cells:[innings.length, sum('runs'), sum('wkts'), boundaries('f'), boundaries('s'), sum('extras'),
+      rate(sum('runs'),sum('balls')),phaseRate(0),phaseRate(1),phaseRate(2)] };
+  }).sort((a,b) => {
+    const x = a.cells[sort.column], y = b.cells[sort.column];
+    if (x == null || y == null) return Number(x == null)-Number(y == null);
+    return (sort.asc ? x-y : y-x) || a.id.localeCompare(b.id);
+  });
+  return <>
+    <div className="gm-tabs">
+      <button aria-pressed={bat} onClick={() => setBat(true)}>Batting</button>
+      <button aria-pressed={!bat} onClick={() => setBat(false)}>Bowling</button>
+    </div>
+    <div className="gm-filters">
+      <select aria-label="Stage" value={stage} onChange={e => setStage(e.target.value)}>
+        {['Regular season','Playoffs','All matches'].map(s => <option key={s}>{s}</option>)}
+      </select>
+      <span className="muted">{l.season} · {played.length} completed matches</span>
+    </div>
+    {played.length ? <div className="gm-scroll gm-data">
+      <table className="stats"><thead><tr><th>Franchise</th>
+        {labels.map((label,i) => <th key={label} aria-sort={sort.column !== i ? 'none' : sort.asc ? 'ascending' : 'descending'}>
+          <button onClick={() => setSort({ column:i, asc:sort.column === i ? !sort.asc : !bat && i >= 6 })}>
+            {label}{sort.column === i && (sort.asc ? ' ↑' : ' ↓')}
+          </button>
+        </th>)}</tr></thead>
+        <tbody>{rows.map(({id,cells}) => <tr key={id} className={id === l.userTeam ? 'mine' : ''}>
+          <td><button className="gm-team" onClick={() => onTeam(id)}><Paddle id={id} size="s"/>{teamName(id)}</button></td>
+          {cells.map((v,i) => <td key={i} className={sort.column === i ? 'sorted' : ''}>{v === null ? '—' : i >= 6 ? v.toFixed(2) : v}</td>)}
+        </tr>)}</tbody></table>
+    </div> : <p>No matches completed in this stage.</p>}
+    <p className="muted">{bat ? 'Runs scored and wickets lost.' : 'Runs conceded including extras and opposition wickets lost.'} Phase columns show runs per over using actual balls played. Super Overs are excluded.</p>
+  </>;
+}

@@ -4,7 +4,7 @@ import { nation } from '../../../shared/dynasty/international.ts';
 import { circuitReport } from '../../../shared/dynasty/development.ts';
 import { ground } from '../../../shared/dynasty/grounds.ts';
 import { roundName, venueFor } from '../../../shared/dynasty/season.ts';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { brand } from '../../../shared/data.ts';
 import { formatCr } from '../../../shared/money.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
@@ -36,6 +36,7 @@ export const TX: Record<Transaction['type'], string> = {
 export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}${t.note ? ` · ${t.note}` : ''}`;
 
 export function PlayerDialog({ game, l, id, onClose, children }: { game?: DynastyGame; l: League; id: string; onClose: () => void; children?: ReactNode }) {
+  const [page,setPage] = useState('Overview');
   const p = circuitReport(l, l.players[id]!);
   const { skills, confidence, recovery, injuries, streak } = p.profile;
   const sum = (k: keyof SeasonStats) => p.seasons.reduce((n, s) => n + (s[k] as number), 0);
@@ -46,6 +47,9 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       {game && <button className="btn btn-line" aria-pressed={!!l.shortlist?.includes(id)} disabled={game.view.busy}
         onClick={() => game.shortlist(id)}>{l.shortlist?.includes(id) ? '★ Shortlisted' : '☆ Add to shortlist'}</button>}
       <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
+      <div className="gm-tabs">{['Overview','Stats','Scouting','History'].map(name =>
+        <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
+      {page === 'Overview' && <>
       <div className="split">
         <section>
           <h3>{p.origin === 'prospect' ? 'Identity' : p.origin === 'newcomer' ? 'Real player' : 'From the 2027 file'} {p.origin === 'prospect' ? <Src kind="sim">Fictional</Src> : p.origin === 'newcomer' ? <Src kind="real">Published roster</Src> : <Src kind="real" />}</h3>
@@ -68,8 +72,6 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
           </dl>
         </section>
       </div>
-      <NationalRecord p={p}/>
-      <PlayerInsights p={p}/>
       <h3>Specialist ratings</h3>
       <div className="skill-grid">
         {Object.entries({ 'Powerplay hitting': skills.powerplay, 'Vs spin': skills.spin, 'Vs pace': skills.pace, 'Death bowling': skills.death }).map(([label, value]) =>
@@ -78,13 +80,18 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       <p>Confidence {confidence > 0 ? '+' : ''}{confidence} / 10 · {streak ? `${Math.abs(streak)} ${streak > 0 ? 'strong' : 'quiet'} in a row` : 'No active streak'}{recovery > 0 && !p.injury && ` · Return dip for ${recovery} more appearance(s)`}</p>
       {l.career.scouts.includes(id) ? <p className="scout-note">Scout report · {scoutReport(l, p)}</p> :
         game && !p.retired && l.phase !== 'recap' && <button className="btn btn-line" disabled={l.career.budget < scoutPrice} onClick={() => game.scout(id)}>Scout for {formatCr(scoutPrice)} · {formatCr(l.career.budget)} available</button>}
+      {children}
+      </>}
+      {page === 'Scouting' && <><PlayerInsights p={p}/><NationalRecord p={p}/></>}
+      {page === 'History' && <>
       {injuries.length > 0 && <><h3>Injury history</h3>
         <ul className="plain">{injuries.map((x, i) => <li key={i}>{x.since} · {x.what}, {x.matches} matches{x.kind === 'long' && ' · −2 skill points'}</li>)}</ul></>}
-      {children}
       {p.progress.length > 0 && <>
         <h3>Rating changes <Src kind="sim" /></h3>
         <ul className="rows">{[...p.progress].reverse().map((c) => { const d = c.to - c.from; return <li key={c.season}><span className={`r-rating move ${d > 0 ? 'up' : d < 0 ? 'down' : ''}`}>{d > 0 ? `+${d}` : d || '0'}</span><span className="r-name">After {c.season}: {c.from} to {c.to}<small>{c.why}</small></span></li>; })}</ul>
       </>}
+      </>}
+      {page === 'Stats' && <>
       <h3>Seasons <Src kind="sim" /></h3>
       {p.seasons.length ? (
         <div className="scroll"><table className="stats"><thead><tr><th>Season</th><th>Team</th><th>M</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th><th>Wkts</th><th>Econ</th><th>Best</th></tr></thead>
@@ -93,8 +100,11 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
             {(p.seasons.length > 1 || p.seasons[0]?.stints) && <tr className="total"><td>Career</td><td /><StatCells s={{ m: sum('m'), runs: sum('runs'), outs: sum('outs'), balls: sum('balls'), wkts: sum('wkts'), conceded: sum('conceded'), bowlBalls: sum('bowlBalls'), hs: Math.max(...p.seasons.map((x) => x.hs)), ...bestOf(p.seasons) }} /></tr>}
           </tbody></table></div>
       ) : <p className="muted">No matches yet.</p>}
+      </>}
+      {page === 'History' && <>
       <h3>Moves</h3>
       {moves.length ? <ul className="plain">{[...moves].reverse().map((t, i) => <li key={i}><strong>{t.season}</strong> {txText(t)}</li>)}</ul> : <p className="muted">No moves yet.</p>}
+      </>}
     </Dialog>
   );
 }

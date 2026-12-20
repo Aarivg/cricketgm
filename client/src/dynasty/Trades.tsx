@@ -5,11 +5,11 @@ import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
 import { findTrade, inbox, moved, reviewTrade, tradeBudget, tradeOpen, type DealType } from '../../../shared/dynasty/trades.ts';
 import type { League, TradeInquiry, TradeOffer } from '../../../shared/dynasty/types.ts';
-import { Dialog } from '../ui.tsx';
+import { Dialog, Paddle } from '../ui.tsx';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { niceDate, PName, teamName } from './parts.tsx';
 
-type Props = { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void };
+type Props = { target?: string; game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void };
 const fee = (cash: number) => cash === 0 ? 'No cash' : (cash > 0 ? 'You pay ' : 'You receive ') + formatCr(Math.abs(cash));
 
 function Terms({ l, offer, club = l.userTeam }: { l: League; offer: TradeOffer; club?: string }) {
@@ -27,44 +27,64 @@ function Roster({ l, id, selected, toggle, onPlayer, after, cash }: {
   onPlayer: Props['onPlayer']; after?: number; cash: number;
 }) {
   const [filter,setFilter] = useState('');
+  const [sort,setSort] = useState<'Ovr'|'Age'|'Salary'|'Ends'>('Ovr');
+  const [reverse,setReverse] = useState(false);
   const squad = squadOf(l,id);
+  const value = (p: typeof squad[number]) => sort === 'Ovr' ? overall(p) : sort === 'Age' ? p.age :
+    sort === 'Ends' ? p.contract!.until : p.contract!.salary;
   const visible = squad.filter(p => selected.includes(p.id) ||
     (p.name + ' ' + p.role).toLowerCase().includes(filter.trim().toLowerCase()))
-    .sort((a,b) => Number(selected.includes(b.id))-Number(selected.includes(a.id)) || overall(b)-overall(a));
+    .sort((a,b) => Number(selected.includes(b.id))-Number(selected.includes(a.id)) || (reverse ? value(a)-value(b) : value(b)-value(a)));
   const date = nextFixture(l)?.date ?? null;
   const budget = tradeBudget(l,id);
   const balance = (now: number, next?: number) => <>{formatCr(now)}{next !== undefined && now !== next &&
     <strong className={next < 0 ? 'trade-error' : ''}> → {formatCr(next)}</strong>}</>;
   return <section className="club-card trade-roster">
-    <h2>{id} · {id === l.userTeam ? 'You send' : 'You receive'} ({selected.length}/2)</h2>
+    <header className="deal-side"><Paddle id={id} size="s"/><h2>{teamName(id)}</h2>
+      <strong>{id === l.userTeam ? 'Send' : 'Receive'} {selected.length}/2</strong></header>
     <div className="muted">{squad.length} players · {needsSummary(squad)}</div>
     <dl className="kv">
       <div><dt>Club cash</dt><dd>{balance(budget,budget - cash)}</dd></div>
       <div><dt>Salary room</dt><dd>{balance(l.teams[id]!.purse,after)}</dd></div>
     </dl>
     <label className="field"><input aria-label={'Search ' + id} type="search" placeholder="Search name or role" value={filter} onChange={e => setFilter(e.target.value)} /></label>
-    <ul className="trade-list">
-      {visible.map(p => {
+    <div className="trade-list"><table className="stats">
+      <thead><tr><th>Player</th><th>Role</th>
+        {(['Age','Ovr','Salary','Ends'] as const).map(k =>
+          <th key={k} aria-sort={sort !== k ? 'none' : reverse ? 'ascending' : 'descending'}>
+            <button onClick={() => { setSort(k); setReverse(sort === k ? !reverse : k === 'Age' || k === 'Ends'); }}>
+              {k}{k === sort ? reverse ? ' ↑' : ' ↓' : ''}
+            </button>
+          </th>)}
+      </tr></thead>
+      <tbody>{visible.map(p => {
         const picked = selected.includes(p.id);
-        const status = moved(l,p.id) ? 'Traded' : !isAvailable(p,date) ? 'Unavailable' : '';
-        return <li key={p.id} className={picked ? 'picked' : ''}>
-          <input type="checkbox" aria-label={'Select ' + p.name} checked={picked}
-            disabled={!picked && (!!status || selected.length === 2)} onChange={() => toggle(p.id)} />
-          <div><PName p={p} onOpen={onPlayer} />
-            <small>{p.role} · {overall(p)} OVR · Age {p.age}{status && ' · ' + status}</small></div>
-          <div>{formatCr(p.contract!.salary)}<small>until {p.contract!.until}</small></div>
-        </li>;
-      })}
-      {!visible.length && <li>No players found.</li>}
-    </ul>
+        const status = moved(l,p.id) ? 'Already traded' : !isAvailable(p,date) ? 'Unavailable' : '';
+        return <tr key={p.id} className={picked ? 'picked' : ''}>
+          <td><div>
+            <input type="checkbox" aria-label={'Select ' + p.name} checked={picked}
+              disabled={!picked && (!!status || selected.length === 2)} onChange={() => toggle(p.id)} />
+            <span><PName p={p} onOpen={onPlayer}/>{status && <small>{status}</small>}</span>
+          </div></td>
+          <td>{p.role}</td><td>{p.age}</td><td><b>{overall(p)}</b></td>
+          <td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td>
+        </tr>;
+      })}</tbody>
+    </table>{!visible.length && <p className="muted">No players found.</p>}</div>
   </section>;
 }
 
-export function Trades({ game, view, onPlayer }: Props) {
+export function Trades({ game, view, onPlayer, target }: Props) {
   const l = view.league;
   const rivals = Object.keys(l.teams).filter(t => t !== l.userTeam && tradeOpen(l,t));
   const open = tradeOpen(l,l.userTeam) && rivals.length > 0;
-  const [draft,setDraft] = useState<Omit<TradeOffer,'cash'>>({ partner: rivals[0] ?? '', give: [], get: [] });
+  const initialClub = target && l.players[target]?.contract?.teamId;
+  const [page,setPage] = useState<'Build trade'|'Inbox'|'Trade history'>(!open ? 'Trade history' : target === 'inbox' ? 'Inbox' : 'Build trade');
+  const [draft,setDraft] = useState<Omit<TradeOffer,'cash'>>({
+    partner: initialClub && initialClub !== l.userTeam ? initialClub : rivals[0] ?? '',
+    give: target && initialClub === l.userTeam ? [target] : [],
+    get: target && initialClub && initialClub !== l.userTeam ? [target] : [],
+  });
   const [receive,setReceive] = useState(false);
   const [amount,setAmount] = useState('');
   const [confirm,setConfirm] = useState(false);
@@ -91,7 +111,7 @@ export function Trades({ game, view, onPlayer }: Props) {
   }
   const toggle = (side: 'give' | 'get', id: string) => {
     const ids = draft[side];
-    change({ ...draft, [side]: ids.includes(id) ? ids.filter(x => x !== id) : [...ids,id] });
+    change({ ...draft, [side]: ids.includes(id) ? ids.filter(x => x !== id) : [...ids,id] },cash);
   };
   function suggest(kind: DealType) {
     const match = findTrade(l,kind);
@@ -105,27 +125,40 @@ export function Trades({ game, view, onPlayer }: Props) {
   }
   function respond(q: TradeInquiry, accept: boolean) {
     change({ partner: q.partner, give: q.give, get: q.get },q.cash);
+    setPage('Build trade');
     setReply(q.id);
     if (accept) setConfirm(true);
     else requestAnimationFrame(() => {
       input.current?.focus({ preventScroll: true });
       input.current?.select();
-      input.current?.scrollIntoView({ block: 'center' });
+      input.current?.scrollIntoView({ block: 'nearest' });
     });
   }
   const reset = review.ok && review.ours.reset;
+  const markets = give.length && !get.length ? rivals.flatMap(id => {
+    const terms = reviewTrade(l,{ partner:id, give, get:[], cash:0 });
+    if (!terms.ok || terms.counter >= 0) return [];
+    const bid = { partner:id, give, get:[], cash:terms.counter };
+    return reviewTrade(l,bid).issue ? [] : [bid];
+  }).sort((a,b) => a.cash-b.cash) : [];
   return <div className="trade-room">
-    <div className="trade-bar">
-      <div><h2>Trade centre</h2><span className="muted">{open ?
-        'Trade until either club finishes its regular season. Each player can move once per season.' :
-        'Trading is closed for this season.'}</span></div>
+    <div className="gm-tabs">{(['Build trade','Inbox','Trade history'] as const).map(name =>
+      <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>
+        {name}{name === 'Inbox' && responses.length > 0 && <b className="trade-count">{responses.length}</b>}
+      </button>)}</div>
+    {page === 'Build trade' && <div className="trade-bar deal-tools">
+      {open ? <>
+        <strong>Find a deal</strong>
+        {(['Buy','Sell','Swap'] as const).map(k => <button key={k} className="btn btn-line" onClick={() => suggest(k)}>{k}</button>)}
+      </> : <p>Trading is closed for this season.</p>}
       {open && <label className="field">Trade partner
         <select value={partner} onChange={e => change({ partner: e.target.value, give, get: [] })}>
           {rivals.map(id => <option key={id} value={id}>{id} · {teamName(id)}</option>)}
         </select>
       </label>}
-    </div>
-    {responses.map(q => {
+    </div>}
+    {page === 'Inbox' && !responses.length && <p className="muted">No pending offers. Rival franchises can send offers during the regular season.</p>}
+    {page === 'Inbox' && responses.map(q => {
       const deadline = l.fixtures.find(f => f.round === q.deadline && [f.home,f.away].includes(l.userTeam));
       const terms = reviewTrade(l,q);
       return <article key={q.id} className="club-card trade-grid trade-inbox">
@@ -156,19 +189,22 @@ export function Trades({ game, view, onPlayer }: Props) {
         </div>
       </article>;
     })}
-    {open && <>
-      <div className="trade-bar">
-        <strong>Find a deal</strong>
-        {(['Buy','Sell','Swap'] as const).map(k => <button key={k} className="btn btn-line" onClick={() => suggest(k)}>{k}</button>)}
-        <span className="muted">Preview an offer from across the league.</span>
-      </div>
+    {open && page === 'Build trade' && <>
       {message && <div role="status" className="trade-error">{message}</div>}
-      <div className="trade-grid">
+      <div className="trade-grid deal-sides">
         <Roster l={l} id={l.userTeam} selected={give} toggle={id => toggle('give',id)} onPlayer={onPlayer}
           after={review.ok ? review.ours.team.purse : undefined} cash={cash} />
         <Roster key={partner} l={l} id={partner} selected={get} toggle={id => toggle('get',id)} onPlayer={onPlayer}
           after={review.ok ? review.theirs.team.purse : undefined} cash={-cash} />
       </div>
+      {give.length > 0 && !get.length && <div className="trade-bar market">
+        <strong>Cash bids</strong>
+        {markets.length === 0 && <span className="muted">No clubs can take this package for cash.</span>}
+        {markets.map(bid => <button className="btn btn-line" key={bid.partner}
+          onClick={() => change({ partner:bid.partner, give, get:[] },bid.cash)}>
+          {bid.partner} · {formatCr(-bid.cash)}
+        </button>)}
+      </div>}
       <section className="club-card trade-grid trade-offer">
         <div>
           <h2>{reply ? 'Counteroffer to' : 'Offer to'} {partner}</h2>
@@ -192,7 +228,9 @@ export function Trades({ game, view, onPlayer }: Props) {
             <button className="btn btn-line" onClick={() => setCash(review.counter)}>
               {issue ? 'Counteroffer' : 'Best terms'} · {fee(review.counter)}
             </button>}
-          <p className="muted">Cash uses club funds. The full salary moves with the contract and counts against the new club’s purse.</p>
+          {review.ok && <p className="deal-effect">Your payroll change · {formatCr(l.teams[l.userTeam]!.purse - review.ours.team.purse)}<br/>
+            Remaining salary room · {formatCr(review.ours.team.purse)}</p>}
+          <small className="muted">Cash comes from club funds. Full salaries count against the receiving club’s purse.</small>
           <div className="trade-bar">
             <button className="btn btn-main" disabled={!!issue || view.busy} onClick={() => setConfirm(true)}>Review trade</button>
             <button className="btn btn-line" onClick={() => change({ partner, give: [], get: [] })}>Clear</button>
@@ -212,6 +250,7 @@ export function Trades({ game, view, onPlayer }: Props) {
         </div>
       </Dialog>}
     </>}
+    {page === 'Trade history' && <>
     {!!l.inquiries?.length && <details className="adv">
       <summary>Offer history · {l.season}</summary>
       {[...l.inquiries].reverse().map(q => <div key={q.id} className="club-card">
@@ -228,5 +267,6 @@ export function Trades({ game, view, onPlayer }: Props) {
       <h3>{niceDate(t.date)} {t.season} · {t.club} ↔ {t.partner}</h3><Terms l={l} offer={t} club={t.club} />
       {t.reason && <p className="muted">{t.reason}</p>}
     </article>)}
+    </>}
   </div>;
 }

@@ -10,7 +10,7 @@ Choose **New league** or resume a save. No login or download required.
 
 Open **Play** from any league page to advance the season. Follow playoff matches ball by ball, change the speed or skip to the result.
 
-Press **/** to find a player, franchise or page. Sort ratings, compare three players and build a shortlist for the auction. Check **Trades** for incoming offers and **Transactions** for rival moves.
+Press **/** to find a player, franchise or page. Sort ratings, compare three players and build a shortlist for the auction. Check your **Trades** inbox and compare offers from rival franchises.
 
 ## Dynasty
 

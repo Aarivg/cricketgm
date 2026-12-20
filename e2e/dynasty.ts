@@ -114,6 +114,12 @@ try {
   assert.equal(l.teams.DC!.purse, 3950 - spent);
   step(`Won Pathirana for ${mp.contract!.salary} lakh, purse debited once`);
 
+  await navigate('Roster');
+  await p.waitForSelector('tr.in-xi');
+  assert.equal(await p.locator('tr.in-xi').count(), 11);
+  await p.locator('button.start-deal').first().click();
+  assert.equal(await p.locator('.trade-list tr.picked').count(), 1);
+  await shot(p, 'build-trade');
   await navigate('Player ratings');
   await p.locator('.gm-star').first().click();
   await saved(p);
@@ -124,7 +130,10 @@ try {
   await navigate('Shortlist');
   assert.equal(await p.locator('.gm-data tbody tr').count(), 1);
   await p.keyboard.press('/'); await p.fill('.gm-query', 'Kohli'); await p.keyboard.press('Enter');
-  await p.waitForSelector('.player-tags'); await p.keyboard.press('Escape');
+  await p.waitForSelector('.player-tags');
+  await p.click('dialog .gm-tabs >> text=Stats');
+  await p.waitForSelector('dialog h3:has-text("Seasons")');
+  await p.keyboard.press('Escape');
   await navigate('Dashboard');
   await p.selectOption('.match-plan select', 'field');
   await navigate('Finances');
@@ -149,6 +158,12 @@ try {
   assert.equal(club.scouts.length, 1);
   assert.equal((await check(p, 'after reload')).fixtures.filter((f) => f.result).length, played);
   await toPlayoffs(p); await saved(p);
+  await navigate('Team stats');
+  const sumRuns = () => p.locator('.gm-data tbody tr').evaluateAll(rows => rows.reduce((n,row) => n + Number(row.children[2]?.textContent),0));
+  const scored = await sumRuns();
+  assert.ok(scored > 0);
+  await p.getByRole('button',{ name: 'Bowling', exact: true }).click();
+  assert.equal(await sumRuns(),scored);
   for (const t of ['Standings', 'Leaders', 'Schedule', 'History']) { await navigate(t); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
   await navigate('Dashboard'); await playoffs(p); await shot(p, 'champions');
   await p.locator('section:has(> h2:has-text("Team overalls"))').screenshot({ path: `${OUT}/dynasty-overalls-recap.png` });

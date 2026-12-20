@@ -5,6 +5,7 @@ import { venueFor } from '../../../shared/dynasty/season.ts';
 import { inbox } from '../../../shared/dynasty/trades.ts';
 import { draftDone, nextFixture, nextUserFixture } from '../../../shared/dynasty/league.ts';
 import type { Fixture, League } from '../../../shared/dynasty/types.ts';
+import { store } from '../util.ts';
 import { Dialog, Paddle } from '../ui.tsx';
 import type { AuctionOptions } from './AuctionParts.tsx';
 import type { DynastyGame, DynastyView } from './game.ts';
@@ -27,6 +28,7 @@ const paths = {
   roster: 'M3 20v-2q0-5 6-5t6 5v2zM5 7a4 4 0 1 0 8 0 4 4 0 1 0-8 0M17 4q6 4 0 7m1 3q4 1 3 6',
   players: 'M2 4h20v16H2z M5 16q3-6 6 0M6 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0M14 9h5m-5 5h5',
   shortlist: 'm12 2 3 7 7 .5-5.4 5 1.8 7-6.4-4-6.4 4 1.8-7-5.4-5L9 9Z',
+  teamStats: 'M3 20h18M5 16V8m5 8V3m5 13V9m5 7v-4',
   numbers: 'M3 20h18M4 15l5-6 5 3 6-8m-6 1 6-1v6',
   contracts: 'M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h3',
   search: 'M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0m12 5 6 6',
@@ -54,9 +56,11 @@ function sections(l: League, complete: boolean): [string, Page[]][] {
   team.push(['club', 'Finances'], ['shortlist','Shortlist']);
   const league: Page[] = [['news', 'News'], ['teams','Franchises'], ['transactions','Transactions']];
   if (l.fixtures.length) league.push(['fixtures', 'Schedule'], ['table', 'Standings'], ['playoffs', 'Playoff bracket']);
+  const reports: Page[] = [['stats','Leaders'],['circuit','Domestic circuit'],['history','History']];
+  if (l.fixtures.length) reports.unshift(['teamStats','Team stats']);
   return [['Office', [['home', home]]], ['Team', team], ['League', league],
     ['Players', [['players','Player ratings'], ['contracts','Contracts'], ['numbers','Player stats']]],
-    ['Stats & history', [['stats', 'Leaders'], ['circuit', 'Domestic circuit'], ['history', 'History']]]];
+    ['Stats & history', reports]];
 }
 
 interface Props {
@@ -126,6 +130,7 @@ function Search({ l, pages, go, player, team, close }: {
 }
 
 export function Shell({ game, view, editing, options, phase, tab, navigate, menu, onPlayer, onTeam, onMatch, children }: Props) {
+  const [compact, setCompact] = useState(() => store.get('local','cricketgm.compactNav') === '1');
   const [popup, setPopup] = useState<'play' | 'search' | 'nav' | null>(null);
   const l = view.league;
   const groups = sections(l, !!view.live);
@@ -167,9 +172,12 @@ export function Shell({ game, view, editing, options, phase, tab, navigate, menu
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, []);
-  return <div className="gm-shell">
+  return <div className={compact ? 'gm-shell compact-nav' : 'gm-shell'}>
     <header className="gm-top">
       <button className="gm-toggle" aria-label={popup === 'nav' ? 'Hide navigation' : 'Open navigation'} aria-expanded={popup === 'nav'} onClick={() => setPopup(popup === 'nav' ? null : 'nav')}><Icon name="menu" /></button>
+      <button className="gm-collapse" aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'} aria-expanded={!compact} onClick={() => {
+        store.set('local','cricketgm.compactNav',compact ? null : '1'); setCompact(!compact);
+      }}><Icon name="menu"/></button>
       <button className="gm-logo" onClick={() => go('home')}><Brand /></button>
       <div className="gm-play">
         {view.busy ? <button className="btn btn-line" onClick={game.stopSim}>Stop</button> :
@@ -188,11 +196,11 @@ export function Shell({ game, view, editing, options, phase, tab, navigate, menu
     </header>
     {popup === 'nav' && <button className="gm-scrim" aria-label="Close navigation" onClick={() => setPopup(null)}/>}
     <nav className={'gm-nav' + (popup === 'nav' ? ' open' : '')} aria-label="League pages">
-      <button className="gm-franchise" onClick={() => { setPopup(null); onTeam(l.userTeam); }}>
+      <button className="gm-franchise" title={teamName(l.userTeam)} onClick={() => { setPopup(null); onTeam(l.userTeam); }}>
         <Paddle id={l.userTeam} size="s"/><span>{teamName(l.userTeam)}<small>{l.name}</small></span>
       </button>
       {groups.map(([group, items]) => <div key={group}><div className="gm-label">{group}</div>
-        {items.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
+        {items.map(([id, label]) => <button key={id} title={label} aria-label={label} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
           <Icon name={id}/><span>{label}</span>{id === 'trades' && offers > 0 && <b className="trade-count">{offers}</b>}
         </button>)}</div>)}
     </nav>

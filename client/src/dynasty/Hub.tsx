@@ -1,4 +1,4 @@
-import { Franchises, Transactions } from './LeagueOffice.tsx';
+import { Franchises, Transactions, TeamStats } from './LeagueOffice.tsx';
 import { Players } from './Players.tsx';
 import { finances } from '../../../shared/dynasty/career.ts';
 import { inbox } from '../../../shared/dynasty/trades.ts';
@@ -26,7 +26,7 @@ import { Paddle, TeamFacts } from '../ui.tsx';
 import { StrengthBoard, StrengthLine } from '../Strength.tsx';
 import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
-import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
+import { inningsScore, MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
 import type { HubTab } from './Shell.tsx';
 interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
@@ -34,14 +34,18 @@ interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => vo
 export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing: boolean) => void; tab: HubTab; setTab: (t: HubTab) => void }) {
   const l = p.view.league;
   const offer = inbox(l)[0];
+  const [target, setTarget] = useState<string>();
+  useEffect(() => { if (target) setTarget(undefined); }, [target]);
+  const tradeFor = (id: string) => { setTarget(id); setTab('trades'); };
   function page() {
     switch (tab) {
       case 'home': return <Season {...p} go={setTab}/>;
-      case 'trades': return <Trades {...p}/>;
+      case 'trades': return <Trades key={nextFixture(l)?.id} {...p} target={target}/>;
       case 'news': return <News l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
-      case 'club': return <Club game={p.game} l={l}/>;
+      case 'club': return <Club game={p.game} l={l} onPlayer={p.onPlayer}/>;
       case 'squad': return <Squad {...p} onEditing={onEditing}/>;
       case 'fixtures': return <Fixtures {...p}/>;
+      case 'teamStats': return <TeamStats l={l} onTeam={p.onTeam}/>;
       case 'teams': return <Franchises l={l} onTeam={p.onTeam}/>;
       case 'transactions': return <Transactions l={l} onPlayer={p.onPlayer}/>;
       case 'table': return <Table {...p}/>;
@@ -49,14 +53,14 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'stats': return <Stats {...p}/>;
       case 'circuit': return <Circuit l={l} onPlayer={p.onPlayer}/>;
       case 'history': return <History {...p}/>;
-      default: return <Players key={tab} l={l} game={p.game} start={tab} onPlayer={p.onPlayer}/>;
+      default: return <Players key={tab} l={l} game={p.game} start={tab} onPlayer={p.onPlayer} tradeFor={tradeFor} editXI={() => setTab('squad')}/>;
     }
   }
   return <div className="dyn-page">
     {tab === 'home' && offer && <aside className="club-card trade-bar trade-alert">
       <div><strong>Trade offer from {teamName(offer.partner)}</strong>
         <div className="muted">Respond before your round {offer.deadline} match.</div></div>
-      <button className="btn btn-main" onClick={() => setTab('trades')}>View offer</button>
+      <button className="btn btn-main" onClick={() => { setTarget('inbox'); setTab('trades'); }}>View offer</button>
     </aside>}
     {page()}
   </div>;
@@ -155,7 +159,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
               <div key={p.id}><PName p={p} onOpen={onPlayer}/><b>{Math.round(key === 'runs' ? p.bat : p.bowl)}</b></div>)}
         </div>)}</div>
       </section>
-      <section className="gm-panel">
+      <section className="gm-panel office-finance">
         <header><h2>Front office</h2>{link('club','Finances')}</header>
         <dl className="kv">
           <div><dt>Franchise purse</dt><dd>{formatCr(l.teams[me]!.purse)}</dd></div>
@@ -170,12 +174,25 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
         <ul className="fxs">{(recent.length ? recent : l.fixtures.filter(f => f.home === me || f.away === me).slice(0, 3)).map(f =>
           <MatchLine key={f.id} l={l} f={f} onOpen={onMatch}/>)}</ul>
       </section>
-      <section className="gm-panel">
+      <section className="gm-panel office-news">
         <header><h2>League news</h2>{link('news', 'All stories')}</header>
         {last?.result && <><button className="linkish" onClick={() => onMatch(last)}>{last.home} v {last.away} · {niceDate(last.date)}</button>
           <p>{last.result.recap ?? <>Player of the match · <PName p={l.players[last.result.best]!} onOpen={onPlayer}/></>}</p></>}
         {!last && <p>The {l.season} season opens with {next?.home} against {next?.away}. {playoffPlaces(l)} teams will reach the playoffs.</p>}
         <ul className="plain">{trends.map(p => <li key={p.id}><PName p={p} onOpen={onPlayer}/> {p.profile.streak > 0 ? 'shines' : 'struggles'} for {p.contract!.teamId} in {Math.abs(p.profile.streak)} straight games</li>)}</ul>
+      </section>
+      <section className="gm-panel office-squad">
+        <header><h2>{xi.ids.length ? 'Playing XI' : 'Squad report'}</h2>{link('roster','Roster')}</header>
+        <table className="stats"><thead><tr><th>Player</th><th>Role</th><th>Ovr</th><th>Form</th></tr></thead>
+          <tbody>{(xi.ids.length ? xi.ids.map(id => l.players[id]!) : roster.slice(0,11)).map(p => <tr key={p.id}>
+            <td><PName p={p} onOpen={onPlayer}/></td><td>{p.role}</td><td>{overall(p)}</td>
+            <td className={p.form >= 1 ? 'trade-ready' : p.form <= -1 ? 'trade-error' : ''}>{formWord(p.form)}</td>
+          </tr>)}</tbody></table>
+      </section>
+      <section className="gm-panel office-moves">
+        <header><h2>Recent moves</h2>{link('transactions','Transactions')}</header>
+        <ul>{l.transactions.slice(-4).reverse().map((t,i) =>
+          <li key={i}><PName p={l.players[t.playerId]!} onOpen={onPlayer}/> <small>{txText(t)}</small></li>)}</ul>
       </section>
       </div>
       {inPlayoffs && <Bracket l={l} rows={rows} onMatch={onMatch}/>}
@@ -275,17 +292,55 @@ function Squad({ game, view, onPlayer, onEditing }: P & { onEditing: (editing: b
 }
 const Check = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => <li className={ok ? 'ok' : 'no'}><span aria-hidden="true">{ok ? '✓' : '✕'}</span> {children}<span className="sr">{ok ? ', fine' : ', not met'}</span></li>;
 
-function Fixtures({ view, onMatch }: P) {
+function Fixtures({ view, onMatch, onTeam }: P) {
   const l = view.league;
-  const [only, setOnly] = useState(true);
-  const list = l.fixtures.filter((f) => !only || f.home === l.userTeam || f.away === l.userTeam || f.stage !== 'league');
-  return (
-    <section>
-      <div className="mini-tabs two-up" role="group" aria-label="Show fixtures"><button aria-pressed={only} onClick={() => setOnly(true)}>My matches</button><button aria-pressed={!only} onClick={() => setOnly(false)}>All {l.fixtures.length}</button></div>
-      <p className="muted">{Object.keys(l.teams).length} teams · {leagueRounds(l.fixtures)} league matches per team · {playoffPlaces(l)} playoff spots. <Src kind="sim" /></p>
-      <ul className="fxs fxs-wide">{list.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
-    </section>
-  );
+  const [team,setTeam] = useState(l.userTeam);
+  const [scope,setScope] = useState('All matches');
+  const [round,setRound] = useState('');
+  const matches = l.fixtures.filter(f => (!team || f.home === team || f.away === team) &&
+    (scope === 'All matches' || (scope === 'Results' ? !!f.result : !f.result)) &&
+    (!round || round === stageName(l,f)));
+  const next = matches.find(f => !f.result);
+  return <>
+    <div className="gm-tabs">{['All matches','Upcoming','Results'].map(label =>
+      <button key={label} aria-pressed={scope === label} onClick={() => setScope(label)}>{label}</button>)}
+    </div>
+    <div className="gm-filters">
+      <select aria-label="Franchise" value={team} onChange={e => setTeam(e.target.value)}>
+        <option value="">All franchises</option>
+        {Object.keys(l.teams).sort().map(id => <option key={id} value={id}>{teamName(id)}</option>)}
+      </select>
+      <select aria-label="Round" value={round} onChange={e => setRound(e.target.value)}>
+        <option value="">All rounds</option>
+        {[...new Set(l.fixtures.map(f => stageName(l,f)))].map(label => <option key={label}>{label}</option>)}
+      </select>
+      <span className="muted">{leagueRounds(l.fixtures)} league matches per team · {playoffPlaces(l)} playoff spots</span>
+    </div>
+    <div className="gm-data gm-scroll season-log" key={team+scope+round}>
+      <table className="stats"><thead><tr>
+        <th>Date</th><th>Round</th><th>Home</th><th>Score</th><th>Away</th><th>Score</th><th>Result / conditions</th><th>Ground</th>
+      </tr></thead><tbody>
+      {matches.map(f => {
+        const venue = venueFor(l,f);
+        const score = (id: string) => {
+          const inn = f.result?.innings.find(i => i.teamId === id);
+          return inn ? <>{inningsScore(inn)} <small>({overs(inn.balls)})</small></> : '—';
+        };
+        const side = (id: string) => <button className="linkish" onClick={() => onTeam(id)}>{teamName(id)}</button>;
+        const m = f.result;
+        return <tr key={f.id} className={next === f ? 'mine' : ''}>
+          <td>{niceDate(f.date)}</td><td>{stageName(l,f)}</td>
+          <td>{side(f.home)}</td><td>{score(f.home)}</td><td>{side(f.away)}</td><td>{score(f.away)}</td>
+          <td>{m ? <button className="linkish" onClick={() => onMatch(f)}>
+            {team && <b className={m.winner === team ? 'trade-ready' : 'trade-error'}>{m.winner === team ? 'W' : 'L'} · </b>}
+            {m.winner} {m.superOver ? 'won in a Super Over' : 'by ' + m.margin.split(',')[0]}
+          </button> : forecast(`${l.seed}|match|${f.id}`,venue,l.rules).text}</td>
+          <td>{ground(venue).name}</td>
+        </tr>;
+      })}</tbody></table>
+    </div>
+    {!matches.length && <p className="muted">No matches for these filters.</p>}
+  </>;
 }
 
 function Table({ view, onTeam, onMatch }: P) {
@@ -329,6 +384,7 @@ function Stats({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
 const RECORDS: [RecordKey, string][] = [['teamTotal', 'Highest total'], ['lowTotal', 'Lowest all-out total'], ['innings', 'Highest score'], ['bowling', 'Best bowling'], ['seasonRuns', 'Most runs in a season'], ['seasonWickets', 'Most wickets in a season']];
 export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
   const l = view.league;
+  const [page,setPage] = useState('Seasons');
   const seasons = [...new Set(l.transactions.map((t) => t.season))].sort((a, b) => b - a);
   const [season, setSeason] = useState(l.season);
   const [team, setTeam] = useState<TeamId>(l.userTeam);
@@ -338,6 +394,9 @@ export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
   const megaText = `Next mega auction: ${nextMegaAfter(l.rules, l.season)}`;
   return (
     <>
+      <div className="gm-tabs">{['Seasons','Franchises','Records','Moves','House rules'].map(name =>
+        <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
+      {page === 'Seasons' && <>
       <section>
         <h2>Season timeline <Src kind="sim" /></h2>
         <ol className="timeline">
@@ -348,22 +407,23 @@ export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
         </ol>
         {titles.length > 0 && <p>Titles: {titles.map(([id, n]) => `${id} ${n}`).join(', ')}</p>}
       </section>
-      <FranchiseHistory l={l} onPlayer={onPlayer}/>
+
       {l.phase === 'recap' && <details className="adv"><summary>Season leaderboards and awards</summary><Stats view={view} onPlayer={onPlayer} /></details>}
       {!!l.history.length && <International l={l} onPlayer={onPlayer}/>}
       <Hall l={l} onPlayer={onPlayer} />
-      <Legacy l={l} onPlayer={onPlayer}/>
-      <section><h2>Records</h2>
+      </>}
+      {page === 'Franchises' && <><FranchiseHistory l={l} onPlayer={onPlayer}/><Legacy l={l} onPlayer={onPlayer}/></>}
+      {page === 'Records' && <section><h2>Records</h2>
         <dl className="kv">{RECORDS.map(([k, label]) => { const r = l.records[k]; return <div key={k}><dt>{label}</dt><dd>{r ? <>{r.playerId ? <PName p={l.players[r.playerId]!} onOpen={onPlayer} /> : r.teamId} {r.text}, {r.season}</> : 'Not set yet'}</dd></div>; })}</dl>
-      </section>
-      <section><h2>Moves</h2>
+      </section>}
+      {page === 'Moves' && <section><h2>Moves</h2>
         <div className="filters">
           <label className="field"><span>Season</span><select value={season} onChange={(e) => setSeason(Number(e.target.value))}>{seasons.map((s) => <option key={s}>{s}</option>)}</select></label>
           <label className="field"><span>Team</span><select value={team} onChange={(e) => setTeam(e.target.value)}>{Object.keys(l.teams).map((id) => <option key={id}>{id}</option>)}</select></label>
         </div>
         <ul className="rows">{[...moves].sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || (b.amount ?? 0) - (a.amount ?? 0)).map((t, i) => <li key={i}><span className="r-name"><PName p={l.players[t.playerId]!} onOpen={onPlayer} /><small>{txText(t)}</small></span></li>)}{!moves.length && <li className="muted">No moves for {team} in {season}.</li>}</ul>
-      </section>
-      <section><h2>House rules</h2><RulesSummary l={l} /></section>
+      </section>}
+      {page === 'House rules' && <section><h2>House rules</h2><RulesSummary l={l} /></section>}
     </>
   );
 }

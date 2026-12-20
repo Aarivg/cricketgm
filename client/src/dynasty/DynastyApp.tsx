@@ -23,7 +23,7 @@ import { PlayerDialog, Scorecard, Src, teamName } from './parts.tsx';
 
 const MAX_SLOTS = 8;
 const PHASE: Record<string, string> = { auction: 'auction', season: 'regular season', playoffs: 'playoffs', recap: 'season finished', offseason: 'offseason decisions', draft: 'expansion draft' };
-type Screen = { at: 'slots' } | { at: 'new' } | { at: 'problem'; slot: Slot; title: string; text: string; raw: unknown; restart?: () => void } | { at: 'play'; game: DynastyGame };
+type Screen = { at: 'slots' } | { at: 'new'; team?: TeamId } | { at: 'problem'; slot: Slot; title: string; text: string; raw: unknown; restart?: () => void } | { at: 'play'; game: DynastyGame };
 
 function download(name: string, text: string): boolean {
   try {
@@ -80,7 +80,7 @@ export function DynastyApp({ openId, onOpen, onExit }: { openId: string | null; 
   };
 
   if (screen.at === 'play') return <Play key={screen.game.view.league.id} game={screen.game} onLeave={toSlots} />;
-  if (screen.at === 'new') return <NewDynasty onBack={() => setScreen({ at: 'slots' })} onCreate={(l) => play(l, null, true)} />;
+  if (screen.at === 'new') return <NewDynasty initial={screen.team} onBack={() => setScreen({ at: 'slots' })} onCreate={(l) => play(l, null, true)} />;
   if (screen.at === 'problem') return (
     <main className="message">
       <h1>{screen.title}</h1><p>{screen.text}</p><p className="muted">{screen.slot.name} has not been changed or deleted.</p>
@@ -93,12 +93,12 @@ export function DynastyApp({ openId, onOpen, onExit }: { openId: string | null; 
       </div>
     </main>
   );
-  return <Slots slots={slots} error={error} onExit={onExit} onNew={() => setScreen({ at: 'new' })} onResume={(id) => void resume(id)} onDeleted={refresh}
+  return <Slots slots={slots} error={error} onExit={onExit} onNew={team => setScreen({ at: 'new', team })} onResume={(id) => void resume(id)} onDeleted={refresh}
     onImport={(l, live) => play(l, live, true)} />;
 }
 
 function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
-  slots: Slot[] | null; error: string | null; onExit: () => void; onNew: () => void; onResume: (id: string) => void; onDeleted: () => void; onImport: (l: League, live: AuctionState | null) => void;
+  slots: Slot[] | null; error: string | null; onExit: () => void; onNew: (team?: TeamId) => void; onResume: (id: string) => void; onDeleted: () => void; onImport: (l: League, live: AuctionState | null) => void;
 }) {
   const [gone, setGone] = useState<Slot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -119,25 +119,12 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
     <div className="gm-start"><div className="dyn-page career-home">
       <header className="gm-launch"><Brand /><button className="btn btn-line" onClick={onExit}>Single auction</button></header>
       <section className="gm-welcome">
-        <div className="gm-label">Indian Premier League · 2027 – {DEFAULT_RULES.finalSeason}</div>
-        <h1>Run an IPL franchise</h1>
-        <p>Build your squad at auction, choose your XI and chase a title across 13 seasons.</p>
+        <h1>My leagues <span className="count">{slots?.length ?? 0} / {MAX_SLOTS}</span></h1>
         <div className="row">
-          <button className="btn btn-main" disabled={full} onClick={onNew}>＋ New league</button>
+          <button className="btn btn-main" disabled={full} onClick={() => onNew()}>＋ New league</button>
           <label className={full ? 'btn btn-line off' : 'btn btn-line'}>Import league<input className="sr" type="file" accept="application/json,.json" disabled={full} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
-        <svg className="gm-field" viewBox="0 0 400 310" fill="none" stroke="currentColor" aria-hidden="true">
-          <g transform="rotate(25 200 155)">
-            <ellipse cx="200" cy="155" rx="174" ry="164" strokeWidth="20" opacity=".14"/>
-            <ellipse cx="200" cy="155" rx="151" ry="141"/>
-            <rect x="124" y="50" width="152" height="210" rx="76" strokeDasharray="4 5"/>
-            <path d="M183 100h34v110h-34zM176 109h48m-48 92h48" fill="currentColor" fillOpacity=".18"/>
-            <path d="M200 201 102 79M200 201 318 139M200 201 289 48M200 201 126 257" opacity=".5"/>
-            {[[102,79],[318,139],[289,48],[126,257],[200,201]].map(([x,y])=><circle key={x} cx={x} cy={y} r="5" fill="currentColor"/>)}
-          </g>
-        </svg>
       </section>
-      <h2>My leagues <span className="count">{slots?.length ?? 0} / {MAX_SLOTS}</span></h2>
       {(error ?? problem) && <p className="dock-hint" role="alert">{error ?? problem}</p>}
       <ul className="slots">
         {slots?.map((s) => (
@@ -151,18 +138,24 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
       </ul>
       {full && <p className="muted">All {MAX_SLOTS} slots are in use. Delete one to make room.</p>}
       <p className="muted">Leagues autosave in this browser. Use Menu inside your league to export a backup.</p>
-      {slots?.length === 0 && <section className="career-intro">
-        <div><strong>{SOURCE.auctionPlayers.length} players</strong><h3>Opening auction</h3><p>Star targets before bidding. Check each rival’s purse and keep enough to fill your open slots.</p></div>
-        <div><strong>14–18 matches</strong><h3>League stage</h3><p>Play 14 matches with 10 teams, 16 with 12 and 18 with 14. Six teams qualify after expansion.</p></div>
-        <div><strong>2028</strong><h3>New XI rule</h3><p>Start up to five overseas players from 2028. The squad limit stays at eight.</p></div>
+      {!full && <section>
+        <h2>Start with a franchise</h2>
+        <p className="muted">2027 IPL mini-auction · {SOURCE.auctionPlayers.length} players in the pool · Play through {DEFAULT_RULES.finalSeason}</p>
+        <div className="gm-choose">{[0, 5].map(start => <div key={start}>
+          {SOURCE.teams.slice(start,start+5).map(t => <button key={t.id} onClick={() => onNew(t.id)}>
+            <Paddle id={t.id} size="s" />
+            <span>{t.name}<small>{t.retainedPlayers.length} retained · {DEFAULT_RULES.squad.max - t.retainedPlayers.length} open slots</small></span>
+            <b>{formatCr(t.remainingPurseLakh)}<small>Purse left</small></b>
+          </button>)}
+        </div>)}</div>
       </section>}
       {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onDeleted); setGone(null); }}>Delete dynasty</button></div></Dialog>}
     </div></div>
   );
 }
 
-function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: League) => void }) {
-  const [team, setTeam] = useState<TeamId | null>(null);
+function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: () => void; onCreate: (l: League) => void }) {
+  const [team, setTeam] = useState<TeamId | null>(initial ?? null);
   const [name, setName] = useState('');
   const [seed, setSeed] = useState(() => randomId().slice(0, 8));
   const [rules, setRules] = useState<DynastyRules>({ ...DEFAULT_RULES, ipl: true });
