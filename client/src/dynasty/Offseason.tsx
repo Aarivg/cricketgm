@@ -1,3 +1,4 @@
+import { clubLines, clubSeason } from '../../../shared/dynasty/clubStats.ts';
 import { International } from './International.tsx';
 import { Circuit } from './Circuit.tsx';
 import { capped } from '../../../shared/dynasty/market.ts';
@@ -21,7 +22,7 @@ import { MatchLine, PName, Src, teamName } from './parts.tsx';
 export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: string) => void; onHistory: () => void }) {
   const l = view.league, h = l.history[l.history.length - 1]!;
   const mega = isMegaSeason(l.rules, l.season + 1);
-  const best = squadOf(l, l.userTeam).map((p) => ({ p, s: p.seasons.find((x) => x.season === l.season) })).filter((x) => x.s).sort((a, b) => (b.s!.runs + b.s!.wkts * 22) - (a.s!.runs + a.s!.wkts * 22)).slice(0, 3);
+  const best = Object.values(l.players).map(p => ({ p, s: clubSeason(p,l.season,l.userTeam) })).filter((x) => x.s).sort((a, b) => (b.s!.runs + b.s!.wkts * 22) - (a.s!.runs + a.s!.wkts * 22)).slice(0, 3);
   const joining = joiningIn(l.rules, l.teams, l.season + 1);
   const finale = l.season === l.rules.finalSeason;
   const mine = l.history.filter((x) => x.champion === l.userTeam).length;
@@ -145,7 +146,7 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
       {l.transactions.filter(t => t.season === l.season && t.type === 'transferred').map(t => <p key={t.playerId} className="muted">{l.players[t.playerId]!.name} → {t.teamId} · {t.note}</p>)}
       {joining && <div className="banner"><span><strong>{joinNames(joining)} join this season.</strong> Before the mega auction they draft from the players nobody retained, up to {r.expansion.picks} each and at most {r.expansion.maxFromOneTeam} from your squad.</span></div>}
       {news.filter(t => t.type === 'retired').map(t => {
-        const p = l.players[t.playerId]!, games = p.seasons.filter(s => s.teamId === l.userTeam);
+        const p = l.players[t.playerId]!, games = p.seasons.flatMap(clubLines).filter(s => s.teamId === l.userTeam);
         const titles = games.filter(s => l.history.some(h=>h.season===s.season && h.champion===l.userTeam)).length;
         return games.length ? <section className="club-card" key={p.id}>
           <h2>Farewell, <PName p={p} onOpen={onPlayer}/></h2>

@@ -1,3 +1,4 @@
+import { salaryAt } from './clubStats.ts';
 import { rivalryIncome } from './rivalry.ts';
 import { squadOf, ratingValue } from './owners.ts';
 import { capFor, isMegaSeason } from './rules.ts';
@@ -12,13 +13,14 @@ export function finances(l: League) {
   const played = l.fixtures.filter(f => f.result && (f.home === l.userTeam || f.away === l.userTeam));
   const wins = played.filter(f => f.result!.winner === l.userTeam).length;
   const playoffs = played.some(f => f.stage !== 'league');
-  const payroll = squadOf(l, l.userTeam).reduce((sum, p) => sum + p.contract!.salary, 0);
+  const payroll = Object.keys(l.players).reduce((sum, id) => sum + salaryAt(l,id,l.season,l.userTeam), 0);
+  const sales = (l.trades ?? []).reduce((sum, t) => sum + (t.club === l.userTeam && t.season === l.season ? Math.max(0,-t.cash) : 0), 0);
   const cap = l.season === 2027 ? 13000 : capFor(l.rules, l.season);
   const gates = rivalryIncome(l);
-  const revenue = gates + cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
+  const revenue = sales + gates + cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
   const profit = revenue - payroll - l.career.spent;
   const bonus = (playoffs ? 300 : 0) + (profit > 0 ? 200 : 0);
-  return { fans: l.career.fans, payroll, gates, revenue, profit, playoffs, bonus };
+  return { fans: l.career.fans, payroll, gates, sales, revenue, profit, playoffs, bonus };
 }
 
 export function matchRecap(m: MatchResult, players: League['players']): string {

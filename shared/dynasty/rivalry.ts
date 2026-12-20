@@ -1,3 +1,4 @@
+import { clubLines } from './clubStats.ts';
 import type { Fixture, League } from './types.ts';
 
 const regional = ['CSK-RCB','MI-RCB','DC-PBKS','DC-LSG','GT-MI','SRH-VZG','IDR-MI','KKR-RNC','GUW-KKR','GT-RR'];
@@ -42,7 +43,7 @@ export function rivalry(l: League, a: string, b: string, before = l.fixtures.len
   else if (playoffs) reasons.push('Playoff history');
   if (thrillers) reasons.push(thrillers + (thrillers===1?' close finish':' close finishes'));
   const crossed = Object.values(l.players).filter(p => p.contract && [a,b].includes(p.contract.teamId) &&
-    p.seasons.some(s=>s.season===l.season-1 && meets(s.teamId,p.contract!.teamId) && s.m>=5));
+    p.seasons.flatMap(clubLines).some(s=>s.season===l.season-1 && meets(s.teamId,p.contract!.teamId) && s.m>=5));
   if (crossed.length) { reasons.push(crossed[0]!.name + ' faces former club'); heat += Math.min(24,crossed.length*12); }
   if (wins+losses>=3 && Math.abs(wins-losses)<=1) { heat+=12; reasons.push('Evenly matched'); }
   const rating = Math.min(100,Math.round(heat));

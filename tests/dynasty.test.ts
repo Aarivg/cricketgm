@@ -73,15 +73,19 @@ describe('different bids, different dynasty', () => {
     expect(a.history[0]!.table).not.toEqual(b.history[0]!.table);
   });
   it('uses the exact rosters in every fixture', () => {
-    const l = season27();
-    const on = new Map(TEAM_IDS.map((t) => [t, new Set(squadOf(l, t).map((p) => p.id))]));
-    const end = playSeason(l);
-    expect(end.fixtures).toHaveLength(74);
-    for (const f of end.fixtures) for (const [i, o] of [[0, 1], [1, 0]] as const) {
-      const bat = f.result!.innings[i], bowl = f.result!.innings[o];
-      expect(bat.bat.every((x) => on.get(bat.teamId)!.has(x.id))).toBe(true);
-      expect(bat.bowl.every((x) => on.get(bowl.teamId)!.has(x.id))).toBe(true);
+    let l = season27();
+    while (l.phase !== 'recap') {
+      // A deal after this fixture may already have changed the next match's squads.
+      const before = l, fixture = nextFixture(l)!;
+      l = playMatch(l);
+      const innings = l.fixtures.find(f => f.id === fixture.id)!.result!.innings;
+      for (const [i, o] of [[0, 1], [1, 0]] as const) {
+        const bat = innings[i], bowl = innings[o];
+        expect(bat.bat.every(x => before.players[x.id]!.contract?.teamId === bat.teamId)).toBe(true);
+        expect(bat.bowl.every(x => before.players[x.id]!.contract?.teamId === bowl.teamId)).toBe(true);
+      }
     }
+    expect(l.fixtures).toHaveLength(74);
   });
 });
 

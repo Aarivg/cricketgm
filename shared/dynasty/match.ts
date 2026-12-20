@@ -82,7 +82,7 @@ const byId = (a: DPlayer, b: DPlayer) => (a.id < b.id ? -1 : 1);
  * specialist batter. The side about to chase brings on its best bench batter for the bowler who bats worst. A swap is made
  * only if it helps, and never leaves more than the overseas limit on the field.
  */
-function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRules): { side: Side; swap: ImpactSwap } | null {
+export function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRules): { side: Side; swap: ImpactSwap } | null {
   const subs = side.subs ?? [];
   if (!subs.length) return null;
   const xi = side.xi, keepers = xi.filter((p) => p.role === 'WK').length;

@@ -9,6 +9,8 @@ import type { Career, League, DPlayer, Transaction } from './types.ts';
 function update(l: League, changes: Partial<Career>, cost = 0): League {
   if (l.career.budget < cost) throw new RuleError('The club budget cannot cover this expense.');
   return { ...l, revision: l.revision + 1,
+    inquiries: cost ? l.inquiries?.map(q => q.status === 'pending' && q.cash > l.career.budget - cost
+      ? { ...q, status: 'withdrawn' as const } : q) : l.inquiries,
     career: { ...l.career, ...changes, spent: l.career.spent + cost, budget: l.career.budget - cost } };
 }
 

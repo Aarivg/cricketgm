@@ -11,6 +11,16 @@ export interface Story {
 
 export function newsroom(l: League, mine=false): Story[] {
   const stories:Story[] = [];
+  const trades = (l.trades ?? []).filter(t => t.season === l.season && (!mine || t.club === l.userTeam));
+  const reported = new Set(trades.flatMap(t => [...t.give,...t.get]));
+  for (const t of trades.slice(-3).reverse()) {
+    const packageText = (ids: string[], cash: number) => [
+      ...ids.map(id => l.players[id]!.name), ...(cash > 0 ? [formatCr(cash)] : []),
+    ].join(' and ');
+    stories.push({ tag: 'Trade confirmed', player: t.get[0] ?? t.give[0],
+      title: t.club + ' receive ' + packageText(t.get,-t.cash) + ' from ' + t.partner,
+      detail: t.partner + ' receive ' + packageText(t.give,t.cash) + ' in return.' + (t.reason ? ' ' + t.reason : '') });
+  }
   const played = l.fixtures.filter(f=>f.result && (!mine || [f.home,f.away].includes(l.userTeam)));
   for (const m of played.slice(-10).reverse()) {
     const result = m.result!, f = archiveMatch(m), loser = f.winner===f.home ? f.away : f.home;
@@ -39,7 +49,7 @@ export function newsroom(l: League, mine=false): Story[] {
     stories.push({tag:'Transfer rumour', title:'Could '+p.name+' leave '+p.contract!.teamId+'?',
       detail:'Limited appearances last season could prompt a move. No deal confirmed.',player:p.id});
   }
-  for (const move of l.transactions.filter(t=>t.season===l.season && t.teamId && (!mine || t.teamId===l.userTeam)
+  for (const move of l.transactions.filter(t=>t.season===l.season && !(t.type === 'transferred' && reported.has(t.playerId)) && t.teamId && (!mine || t.teamId===l.userTeam)
     && ['bought','drafted','transferred','retired','renewed'].includes(t.type)).reverse()
     .sort((a,b)=>Number(b.type==='transferred')-Number(a.type==='transferred') || (b.amount??0)-(a.amount??0)).slice(0,10)) {
     stories.push({tag:'Confirmed · '+move.type, title:move.teamId+' · '+l.players[move.playerId]!.name,

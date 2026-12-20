@@ -81,14 +81,20 @@ export const MIGRATIONS: Record<number, Migration> = {
       lineup: { ...l.rules.lineup, maxOverseas: l.season >= 2028 ? 5 : 4 } };
     return { ...old, rules };
   },
+  // Older trades always involved the manager's franchise.
+  8: old => {
+    const l = old as unknown as League;
+    return { ...old, trades: l.trades?.map(t => ({ ...t, club: t.club ?? l.userTeam })) };
+  },
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
 const teamId = z.string().refine((s) => TEAM_IDS.includes(s) || EXPANSION_IDS.includes(s), 'Unknown franchise');
 const role = z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']);
 const stand = z.object({ pair: z.tuple([z.string(),z.string()]), runs: money, teamId }).optional();
-const stats = z.object({ salary: money.optional(), catches: money.optional(),
+const clubStats = z.object({ salary: money.optional(), catches: money.optional(),
   splits: z.record(z.string(),z.tuple([money,money,money,money,money])).optional(), season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
+const stats = clubStats.extend({ stints: z.array(clubStats).optional() });
 const skills = z.object({ powerplay: num.nonnegative(), death: num.nonnegative(), spin: num.nonnegative(), pace: num.nonnegative() });
 const rights = z.object({
   cards: z.record(teamId, money),
@@ -123,6 +129,9 @@ const limits = z.object({ maxSquad: int, maxOverseas: int, minSquad: int, minFil
 const leader = z.object({ playerId: z.string(), teamId, value: int }).nullable();
 const record = z.object({ value: int, text: z.string(), playerId: z.string().nullable(), teamId, season: int }).optional();
 
+const tradeOffer = z.object({
+  partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
+});
 const leagueSchema = z.object({
   career: z.object({
     academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
@@ -160,6 +169,13 @@ const leagueSchema = z.object({
     board: z.object({ profit: int, fans: int, bonus: money }).optional(),
     topBat: leader, topBowl: leader, user: z.object({ rank: int, note: z.string() }),
   })),
+  trades: z.array(tradeOffer.extend({
+    club: teamId, season: int, date: z.iso.date(), reason: z.string().optional(), earned: z.record(z.string(),money),
+  })).optional(),
+  inquiries: z.array(tradeOffer.extend({
+    id: z.string(), round: int.positive(), deadline: int.positive(), limit: int, reason: z.string(),
+    status: z.enum(['pending','accepted','declined','expired','withdrawn']),
+  })).optional(),
   transactions: z.array(z.object({
     season: int, type: z.enum(['opening', 'bought', 'retained', 'released', 'expired', 'retired', 'signed', 'newcomer', 'prospect', 'left', 'drafted', 'transferred', 'renewed']),
     playerId: z.string(), teamId: teamId.nullable(), amount: int.nullable(), note: z.string().optional(),
@@ -235,6 +251,28 @@ export function leagueProblems(l: League): string[] {
     if (![...i.bat, ...i.bowl].every((x) => known(x.id))) out.push(`Scorecard ${f.id} has an unknown player.`);
   }
   if (![...l.career.scouts, ...(l.career.tradeBlock ?? []), ...Object.keys(l.career.offers)].every(known)) out.push('Unknown player in career decisions.');
+  const traded = new Set<string>();
+  for (const deal of l.trades ?? []) {
+    const ids = [...deal.give, ...deal.get];
+    if (!Object.hasOwn(l.teams,deal.partner) || !Object.hasOwn(l.teams,deal.club) ||
+        deal.partner === deal.club || deal.partner === l.userTeam || !ids.length ||
+        deal.season > l.season || Object.keys(deal.earned).length !== ids.length ||
+        new Set(ids).size !== ids.length || !ids.every(id => Object.hasOwn(l.players,id) &&
+          Object.hasOwn(deal.earned,id) && !traded.has(deal.season + ':' + id))) {
+      out.push('Invalid regular-season trade.');
+    }
+    for (const id of ids) traded.add(deal.season + ':' + id);
+  }
+  const offers = new Set<string>();
+  for (const q of l.inquiries ?? []) {
+    const ids = [...q.give,...q.get];
+    if (!Object.hasOwn(l.teams,q.partner) || q.partner === l.userTeam || offers.has(q.id) ||
+        !ids.length || !ids.every(id => Object.hasOwn(l.players,id)) || new Set(ids).size !== ids.length ||
+        q.limit > q.cash || q.deadline <= q.round || (q.status === 'pending' && (l.phase !== 'season' ||
+          q.give.some(id => l.players[id]?.contract?.teamId !== l.userTeam) ||
+          q.get.some(id => l.players[id]?.contract?.teamId !== q.partner)))) out.push('Invalid trade inquiry.');
+    offers.add(q.id);
+  }
   if (!l.transactions.every((t) => known(t.playerId))) out.push('The transaction list has an unknown player.');
   if (l.agedFor !== l.season) out.push('Player ages do not match the season.');
   return out;

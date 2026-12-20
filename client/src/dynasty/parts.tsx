@@ -1,3 +1,4 @@
+import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { NationalRecord } from './International.tsx';
 import { nation } from '../../../shared/dynasty/international.ts';
 import { circuitReport } from '../../../shared/dynasty/development.ts';
@@ -86,8 +87,8 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       {p.seasons.length ? (
         <div className="scroll"><table className="stats"><thead><tr><th>Season</th><th>Team</th><th>M</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th><th>Wkts</th><th>Econ</th><th>Best</th></tr></thead>
           <tbody>
-            {[...p.seasons].reverse().map((s) => <tr key={s.season}><td>{s.season}</td><td>{s.teamId}</td><StatCells s={s} /></tr>)}
-            {p.seasons.length > 1 && <tr className="total"><td>Career</td><td /><StatCells s={{ m: sum('m'), runs: sum('runs'), outs: sum('outs'), balls: sum('balls'), wkts: sum('wkts'), conceded: sum('conceded'), bowlBalls: sum('bowlBalls'), hs: Math.max(...p.seasons.map((x) => x.hs)), ...bestOf(p.seasons) }} /></tr>}
+            {[...p.seasons].reverse().flatMap(clubLines).map((s) => <tr key={s.season+s.teamId}><td>{s.season}</td><td>{s.teamId}</td><StatCells s={s} /></tr>)}
+            {(p.seasons.length > 1 || p.seasons[0]?.stints) && <tr className="total"><td>Career</td><td /><StatCells s={{ m: sum('m'), runs: sum('runs'), outs: sum('outs'), balls: sum('balls'), wkts: sum('wkts'), conceded: sum('conceded'), bowlBalls: sum('bowlBalls'), hs: Math.max(...p.seasons.map((x) => x.hs)), ...bestOf(p.seasons) }} /></tr>}
           </tbody></table></div>
       ) : <p className="muted">No matches yet.</p>}
       <h3>Moves</h3>

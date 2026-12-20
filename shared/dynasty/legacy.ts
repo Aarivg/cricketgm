@@ -1,3 +1,4 @@
+import { clubLines, clubSeason } from './clubStats.ts';
 import { hash } from '../rng.ts';
 import { autoPick } from './lineup.ts';
 import type { League } from './types.ts';
@@ -19,7 +20,7 @@ export function shirtNumbers(l:League, team:string) {
         shirts.set(id,number);
         used.add(number);
       }
-      const played = l.players[id]?.seasons.find(s=>s.season===year && s.teamId===team)?.m ?? 0;
+      const played = l.players[id] ? clubSeason(l.players[id],year,team)?.m ?? 0 : 0;
       const count = (appearances.get(id)??0)+played;
       appearances.set(id,count);
       if (count>=30) reserved.add(shirts.get(id)!);
@@ -29,7 +30,9 @@ export function shirtNumbers(l:League, team:string) {
   for (const h of l.history) {
     const ids = h.payroll ? Object.keys(h.payroll).filter(id=>h.payroll![id]![0]===team)
       : Object.keys(l.players).filter(id=>l.players[id]!.seasons.some(s=>s.teamId===team && s.season===h.season));
-    assign(ids,h.season);
+    const former = (l.trades ?? []).filter(t => t.season === h.season)
+      .flatMap(t => team === t.club ? t.give : team === t.partner ? t.get : []);
+    assign([...new Set([...ids,...former])],h.season);
   }
   if (l.phase!=='recap') assign(Object.keys(l.players).filter(id=>l.players[id]!.contract?.teamId===team),l.season);
   return shirts;
@@ -40,7 +43,7 @@ export function franchiseLegacy(l:League,team:string) {
   const titles = years.filter(h=>h.champion===team);
   const numbers = shirtNumbers(l,team);
   const players = Object.values(l.players).flatMap(p=>{
-    const lines=p.seasons.filter(s=>s.teamId===team && s.m>0 && years.some(h=>h.season===s.season));
+    const lines=p.seasons.flatMap(clubLines).filter(s=>s.teamId===team && s.m>0 && years.some(h=>h.season===s.season));
     if (!lines.length || p.origin==='prospect') return [];
     const runs=lines.reduce((n,s)=>n+s.runs,0), wickets=lines.reduce((n,s)=>n+s.wkts,0);
     const games=lines.reduce((n,s)=>n+s.m,0);

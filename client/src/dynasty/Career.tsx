@@ -24,6 +24,7 @@ export function Club({ l, game }: { l: League; game: DynastyGame }) {
         <div><dt>Turn a profit</dt><dd>{formatCr(books.profit)} so far</dd></div>
         <div><dt>Fan support</dt><dd>{c.fans} / 100</dd></div>
         <div><dt>Rivalry gate bonus</dt><dd>{formatCr(books.gates)}</dd></div>
+        {books.sales > 0 && <div><dt>Trade income</dt><dd>{formatCr(books.sales)}</dd></div>}
         <div><dt>Revenue</dt><dd>{formatCr(books.revenue)}</dd></div>
         <div><dt>Payroll</dt><dd>{formatCr(books.payroll)}</dd></div>
         <div><dt>Club spending</dt><dd>{formatCr(c.spent)}</dd></div>

@@ -1,3 +1,5 @@
+import { tradeMarket } from './tradeMarket.ts';
+import { clubSeason } from './clubStats.ts';
 import { internationalSeason } from './international.ts';
 import { archiveMatch, rivalry } from './rivalry.ts';
 /**
@@ -26,7 +28,7 @@ import { leagueRounds, makeSchedule, nextPlayoff, seededOrder, standings, roundN
 import { SOURCE_ID, openingOrder, openingPlayers, openingPurse } from './source.ts';
 import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture, League, MatchResult, RecordKey, SeasonStats, Transaction } from './types.ts';
 
-export const SCHEMA = 8;
+export const SCHEMA = 9;
 /** Every franchise in this league right now, originals first. */
 export const teamIds = (l: Pick<League, 'teams'>): TeamId[] => [...TEAM_IDS, ...EXPANSION_IDS].filter((id) => id in l.teams);
 export class RuleError extends Error {}
@@ -181,6 +183,11 @@ export function lineupFor(l: League, teamId: TeamId, date: string | null): { ids
   const squad = squadOf(l, teamId);
   const own = l.teams[teamId]!.lineup;
   if (own) return { ids: own, problems: lineupProblems(own, squad, l.rules, date) };
+  return projectedXI(l,teamId,date,squad);
+}
+
+/** Run the same opposition and venue selection on a proposed squad before a transfer. */
+export function projectedXI(l: League, teamId: TeamId, date: string | null, squad: DPlayer[]): { ids: string[]; problems: string[] } {
   // If injuries leave no lawful side, injured players may be picked rather than the match being forfeited.
   const fixture = l.fixtures.find(f => !f.result && f.date === date && (f.home === teamId || f.away === teamId));
   let candidates = squad;
@@ -273,7 +280,10 @@ export function playMatch(l: League): League {
   const fans = Math.min(100, Math.max(0, l.career.fans + (result.winner === l.userTeam ? 4+extra : -3-extra)));
   const career = mine ? { ...l.career, fans } : l.career;
   let n = next(l, { players, fixtures, records, teams, career });
-  if (f.stage === 'league' && fixtures.some((x) => !x.result)) return n;
+  if (f.stage === 'league') {
+    n = tradeMarket(n,f);
+    if (fixtures.some(x => !x.result)) return n;
+  }
   const follow = nextPlayoff(table(n), fixtures, l.season, l.rules);
   if (follow) return { ...n, phase: 'playoffs', fixtures: [...fixtures, follow] };
   n = closeSeason(n);
@@ -281,6 +291,23 @@ export function playMatch(l: League): League {
 }
 
 const emptyStats = (season: number, teamId: TeamId): SeasonStats => ({ season, teamId, m: 0, inn: 0, runs: 0, balls: 0, outs: 0, hs: 0, fours: 0, sixes: 0, bowlBalls: 0, conceded: 0, wkts: 0, bestW: 0, bestR: 0 });
+
+function appearance(previous: SeasonStats, teamId: TeamId, p: DPlayer, m: MatchResult, f: Fixture): SeasonStats {
+  const s = { ...previous, teamId };
+  s.m++;
+  s.salary = p.contract!.salary;
+  addSplits(s,m.innings,p.id,f);
+  for (const inn of m.innings) {
+    const b = inn.bat.find((x) => x.id === p.id);
+    if (b && (b.b || b.how)) { s.inn++; s.runs += b.r; s.balls += b.b; s.fours += b.f; s.sixes += b.s; s.hs = Math.max(s.hs, b.r); if (b.how) s.outs++; }
+    const w = inn.bowl.find((x) => x.id === p.id);
+    if (w) {
+      s.bowlBalls += w.b; s.conceded += w.r; s.wkts += w.w;
+      if (w.w > s.bestW || (w.w === s.bestW && w.w > 0 && w.r < s.bestR)) { s.bestW = w.w; s.bestR = w.r; }
+    }
+  }
+  return s;
+}
 
 function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { teamId: TeamId; xi: DPlayer[] }[], m: MatchResult, f: Fixture): void {
   const score = impacts(m);
@@ -290,18 +317,12 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
     for (const p of squadOf(l, side.teamId)) if (!xi.has(p.id) && p.form) players[p.id] = { ...p, form: Math.abs(p.form) < 0.05 ? 0 : p.form * 0.94 };
     for (const p of side.xi) {
       const i = p.seasons.findIndex((x) => x.season === l.season);
-      const s = { ...(i >= 0 ? p.seasons[i]! : emptyStats(l.season, side.teamId)) };
-      s.m++;
-      s.salary = p.contract!.salary;
-      addSplits(s,m.innings,p.id,f);
-      for (const inn of m.innings) {
-        const b = inn.bat.find((x) => x.id === p.id);
-        if (b && (b.b || b.how)) { s.inn++; s.runs += b.r; s.balls += b.b; s.fours += b.f; s.sixes += b.s; s.hs = Math.max(s.hs, b.r); if (b.how) s.outs++; }
-        const w = inn.bowl.find((x) => x.id === p.id);
-        if (w) {
-          s.bowlBalls += w.b; s.conceded += w.r; s.wkts += w.w;
-          if (w.w > s.bestW || (w.w === s.bestW && w.w > 0 && w.r < s.bestR)) { s.bestW = w.w; s.bestR = w.r; }
-        }
+      const prev = p.seasons[i] ?? emptyStats(l.season, side.teamId);
+      const s = appearance(prev, side.teamId, p, m, f);
+      if (prev.stints || prev.teamId !== side.teamId) {
+        const prior = prev.stints ?? [prev];
+        const current = prior.find(x => x.teamId === side.teamId) ?? emptyStats(l.season, side.teamId);
+        s.stints = [...prior.filter(x => x.teamId !== side.teamId), appearance(current, side.teamId, p, m, f)];
       }
       // Form leans on the latest match but always drifts back towards zero.
       const swing = Math.max(-2.2, Math.min(3, ((score.get(p.id) ?? FORM_PAR[p.role]) - FORM_PAR[p.role]) / 14));
@@ -394,9 +415,9 @@ function updateRecords(l: League, players: Record<string, DPlayer>, f: Fixture, 
   return out;
 }
 
-export function leaders(l: League, season: number, key: 'runs' | 'wkts'): { p: DPlayer; s: SeasonStats }[] {
+export function leaders(l: League, season: number, key: 'runs' | 'wkts', team?: TeamId): { p: DPlayer; s: SeasonStats }[] {
   const econ = (s: SeasonStats) => (s.bowlBalls ? s.conceded / s.bowlBalls : 99);
-  return Object.values(l.players).flatMap((p) => { const s = p.seasons.find((x) => x.season === season); return s && s[key] > 0 ? [{ p, s }] : []; })
+  return Object.values(l.players).flatMap((p) => { const s = team ? clubSeason(p,season,team) : p.seasons.find((x) => x.season === season); return s && s[key] > 0 ? [{ p, s }] : []; })
     .sort((a, b) => b.s[key] - a.s[key] || (key === 'runs' ? a.s.balls - b.s.balls : econ(a.s) - econ(b.s)) || (a.p.id < b.p.id ? -1 : 1));
 }
 export const scoreLine = (m: MatchResult) => m.innings.map((i) => `${i.teamId} ${i.runs}${i.wkts === 10 ? '' : `/${i.wkts}`}`).join(', ');
@@ -412,10 +433,10 @@ function closeSeason(l: League): League {
   const stage = (id: string) => roundName(l, id);
   const players = { ...l.players };
   for (const p of active(l)) players[p.id] = { ...p, ratings: [...p.ratings, [l.season, overall(p)]] };
-  const { profit, fans, bonus } = finances(l);
+  const { profit, fans, bonus, sales } = finances(l);
   return developSeason(next(l, {
     phase: 'recap', players,
-    career: { ...l.career, budget: Math.max(0, l.career.budget + l.career.spent + profit) + bonus },
+    career: { ...l.career, budget: Math.max(0, l.career.budget + l.career.spent - sales + profit) + bonus },
     history: [...l.history, {
       payroll: Object.fromEntries(active(l).filter(p => p.contract).map(p => [p.id,[p.contract!.teamId,p.contract!.salary] as [string,number]])),
       matches: l.fixtures.map(archiveMatch),
@@ -450,6 +471,8 @@ export function* simulate(start: League, mode: SimMode): Generator<League, strin
     yield l;
     const m = l.fixtures.find((x) => x.id === f.id)!.result!;
     const told = `${m.winner} beat ${m.winner === f.home ? f.away : f.home} ${m.superOver ? 'in the super over' : `by ${m.margin.split(',')[0]}`}.`;
+    const offer = l.inquiries?.find(q => q.id === f.id && q.status === 'pending');
+    if (offer) return told + ' ' + offer.partner + ' sent a trade offer. Open Trades to respond.';
     if (mode === 'match' && f.stage !== 'league') return told;
     if (!mineNow) continue;
     if (mode === 'match') return told;
@@ -502,7 +525,7 @@ export function beginOffseason(l: League): League {
   for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed, l.rules.newcomers.indianPerSeason)) { players[p.id] = { ...p, domestic: domestic({ ...p, age: p.age - 1 }, season - 1, l.seed) }; log('newcomer', p, null, null); }
 
   const career = { ...l.career, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
-  const n = next(l, { rules: { ...l.rules, lineup: { ...l.rules.lineup, maxOverseas: 5 } }, career, season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const n = next(l, { rules: { ...l.rules, lineup: { ...l.rules.lineup, maxOverseas: 5 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   n.teams = appointCoaches(n);
   return !mega && n.rules.ipl ? rivalSwaps(n) : n;

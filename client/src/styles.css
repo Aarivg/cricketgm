@@ -765,3 +765,37 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
 .heritage summary { color: var(--flood); }
 .heritage .field { max-width: 26rem; }
 .heritage h3 { margin: 1.3rem 0 .5rem; }
+
+/* In-season trade centre */
+.trade-room, .trade-grid { display: grid; gap: 14px; grid-template-columns: minmax(0,1fr); }
+.trade-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.trade-bar > .field { min-width: 0; max-width: 100%; margin-left: auto; }
+.trade-bar > .field select { min-width: 0; }
+.trade-roster { min-width: 0; }
+.trade-roster .kv { margin: 8px 0; font-size: .92rem; }
+.trade-list { max-height: clamp(14rem, 32vh, 24rem); overflow: auto; margin-top: 8px; }
+.trade-list li { display: grid; grid-template-columns: auto 1fr auto; gap: 9px; align-items: center; padding: 8px; border-bottom: 1px solid var(--rail); }
+.trade-list li.picked { background: var(--rail); border-radius: 6px; }
+.trade-list input { width: 22px; height: 22px; margin: 0; accent-color: var(--flood); cursor: pointer; }
+.trade-list li > div:last-child { text-align: right; font-variant-numeric: tabular-nums; font-size: .92rem; }
+.trade-list small { color: var(--haze); display: block; }
+.trade-error { color: var(--unsold); }
+.trade-ready { color: var(--sold); font-weight: 700; }
+.trade-offer .filters { margin-bottom: 0; }
+@media (min-width: 820px) {
+  .trade-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .trade-offer { gap: 28px; }
+}
+@media (max-width: 819px) {
+  .trade-bar > .field { width: 100%; }
+  .trade-roster .trade-list { max-height: 12rem; }
+}
+
+.trade-count { margin-left: 6px; background: var(--flood); color: var(--night); border-radius: 1rem; padding: 1px 7px; font-size: .85rem; }
+.trade-alert, .trade-inbox { border-left: 4px solid var(--flood); }
+.trade-alert { justify-content: space-between; margin-bottom: 14px; }
+.trade-due { color: var(--flood); font-weight: 650; }
+.trade-inbox { align-items: center; }
+.trade-player { display: flex; gap: 4px 12px; flex-wrap: wrap; align-items: baseline; margin-top: 8px; }
+.trade-player small { color: var(--haze); }
+.trade-bar .check { margin-left: auto; min-height: 0; }

@@ -12,7 +12,11 @@ export type RatingBasis = 'game-estimate' | 'role-based' | 'prospect';
 export type Split = [balls: number, runs: number, outs: number, dots: number, boundaries: number];
 export type Splits = Record<string, Split>;
 export interface Stand { pair: [string,string]; runs: number; teamId: TeamId }
-export interface SeasonStats {
+export interface SeasonStats extends ClubStats {
+  /** Only needed when a player represented more than one club this season. */
+  stints?: ClubStats[];
+}
+export interface ClubStats {
   splits?: Splits; catches?: number; salary?: number;
   season: number; teamId: TeamId;
   m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;
@@ -130,7 +134,34 @@ export interface DraftPick { teamId: TeamId; playerId: string | null; from: Team
 export interface ExpansionDraft { teams: TeamId[]; order: TeamId[]; pool: { playerId: string; from: TeamId }[]; picks: DraftPick[] }
 export interface OwnerNote { teamId: TeamId; text: string }
 
+export interface TradeOffer {
+  partner: TeamId;
+  give: string[];
+  get: string[];
+  /** Net fee in lakh. Positive means the club sending "give" pays. */
+  cash: number;
+}
+export interface TradeInquiry extends TradeOffer {
+  id: string;
+  round: number;
+  deadline: number;
+  /** Lowest net payment the sending club will accept for this exact package. */
+  limit: number;
+  reason: string;
+  status: 'pending' | 'accepted' | 'declined' | 'expired' | 'withdrawn';
+}
+export interface SeasonTrade extends TradeOffer {
+  club: TeamId;
+  reason?: string;
+  season: number;
+  date: string;
+  /** Salary already earned by players who moved, before the trade took effect. */
+  earned: Record<string, number>;
+}
+
 export interface League {
+  trades?: SeasonTrade[];
+  inquiries?: TradeInquiry[];
   career: Career;
   app: 'paddle-up-dynasty'; schema: number; id: string; name: string; revision: number;
   seed: string; dataId: string; rules: DynastyRules;

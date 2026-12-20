@@ -1,3 +1,5 @@
+import { inbox } from '../../../shared/dynasty/trades.ts';
+import { Trades } from './Trades.tsx';
 import { FranchiseHistory } from './FranchiseHistory.tsx';
 import { Bracket } from './Bracket.tsx';
 import { International } from './International.tsx';
@@ -23,15 +25,22 @@ import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
-export type HubTab = 'home' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'circuit' | 'news' | 'history';
-const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['news', 'News'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['circuit', 'Circuit'], ['history', 'History']];
+export type HubTab = 'home' | 'trades' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'circuit' | 'news' | 'history';
+const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['trades', 'Trades'], ['news', 'News'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['circuit', 'Circuit'], ['history', 'History']];
 interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
+  const offers = inbox(p.view.league);
+  const offer = offers[0];
   return (
     <div className="dyn-page">
-      <nav className="hub-tabs" aria-label="Franchise hub">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }}>{label}</button>)}</nav>
-      {tab === 'home' ? <Season {...p} /> : tab === 'news' ? <News l={p.view.league} onMatch={p.onMatch} onPlayer={p.onPlayer}/> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : tab === 'circuit' ? <Circuit l={p.view.league} onPlayer={p.onPlayer}/> : <History {...p} />}
+      <nav className="hub-tabs" aria-label="Franchise hub">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }}>{label}{id === 'trades' && offer && <span className="trade-count">{offers.length}</span>}</button>)}</nav>
+      {tab === 'home' && offer && <aside className="club-card trade-bar trade-alert">
+        <div><strong>Trade offer from {teamName(offer.partner)}</strong>
+          <div className="muted">Respond before your round {offer.deadline} match.</div></div>
+        <button className="btn btn-main" onClick={() => setTab('trades')}>View offer</button>
+      </aside>}
+      {tab === 'home' ? <Season {...p} /> : tab === 'trades' ? <Trades {...p} /> : tab === 'news' ? <News l={p.view.league} onMatch={p.onMatch} onPlayer={p.onPlayer}/> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : tab === 'circuit' ? <Circuit l={p.view.league} onPlayer={p.onPlayer}/> : <History {...p} />}
     </div>
   );
 }
@@ -240,7 +249,7 @@ function Stats({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
   const seasons = [...new Set([...l.history.map((h) => h.season), ...(l.fixtures.some((f) => f.result) ? [l.season] : [])])].sort((a, b) => b - a);
   const [season, setSeason] = useState(seasons[0] ?? l.season);
   const [mine, setMine] = useState(false);
-  const pick = (k: 'runs' | 'wkts') => leaders(l, season, k).filter((x) => !mine || x.s.teamId === l.userTeam).slice(0, 15);
+  const pick = (k: 'runs' | 'wkts') => leaders(l, season, k, mine ? l.userTeam : undefined).slice(0, 15);
   if (!seasons.length) return <p className="muted">Player stats appear after the first match.</p>;
   return (
     <>

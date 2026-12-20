@@ -1,3 +1,4 @@
+import { clubSeason, salaryAt } from '../../../shared/dynasty/clubStats.ts';
 import { raceBounds, raceStatus, clinchScenario } from '../../../shared/dynasty/race.ts';
 import { playoffPlaces } from '../../../shared/dynasty/season.ts';
 import { useMemo, useState } from 'react';
@@ -66,10 +67,9 @@ export function FranchiseReport({l,year,onPlayer}:Props & {year:number}) {
   const matches = games.filter(([a,b])=>a===team || b===team);
   const wins = matches.filter(x=>x[2]===team).length;
   const stand = l.history.find(h=>h.season===year)?.stand ?? (year===l.season ? bestStand(l.fixtures) : undefined);
-  const payroll = l.history.find(h=>h.season===year)?.payroll;
   const rows = Object.values(l.players).flatMap(p=>{
-    const s=p.seasons.find(x=>x.season===year && x.teamId===team);
-    const salary=s?.salary ?? (payroll?.[p.id]?.[0]===team ? payroll[p.id]![1] : undefined) ?? (year===l.season && p.contract?.teamId===team ? p.contract.salary : undefined);
+    const s=clubSeason(p,year,team);
+    const salary=salaryAt(l,p.id,year,team);
     if (!salary) return [];
     const points=(s?.runs??0)+22*(s?.wkts??0);
     return [{p,points,salary,efficiency:100*points/salary}];

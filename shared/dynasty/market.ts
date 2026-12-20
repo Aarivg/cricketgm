@@ -1,3 +1,4 @@
+import { clubLines } from './clubStats.ts';
 import { roll } from '../rng.ts';
 import { ROLES, ROLE_PLURAL, type LotEntry } from '../types.ts';
 import { SOURCE } from './source.ts';
@@ -50,7 +51,7 @@ export function strategy(l: League, id: string) {
   const coach = l.teams[id]?.coach ? l.players[l.teams[id]!.coach!] : undefined;
   return { label: [identity[id] ?? 'Balance', rebuild ? 'Rebuilding' : chase ? 'Title push' : 'Competing', focus, coach && 'Coach ' + coach.name].filter(Boolean).join(' · '),
     fit(p: DPlayer) {
-      const a = attributes(p), familiar = p.seasons.some(s => s.teamId === id && s.m >= 6);
+      const a = attributes(p), familiar = p.seasons.flatMap(clubLines).some(s => s.teamId === id && s.m >= 6);
       const youth = p.age <= 24, star = overall(p) >= 83;
       const preferred = id === 'CSK' ? familiar : id === 'MI' ? youth && a.dedication > 68 : id === 'RCB' ? star :
         id === 'KKR' ? p.role === 'AR' : id === 'SRH' ? a.power >= 80 : id === 'LSG' ? Math.max(p.profile.skills.spin,p.profile.skills.pace) >= 83 :
@@ -67,7 +68,7 @@ export function appointCoaches(l: League) {
   const taken = new Set(Object.values(teams).map(t => t.coach));
   for (const t of Object.values(teams)) {
     if (l.history.length < 2 || !l.history.slice(-2).every(h => h.table.some(r => r.teamId === t.id && r.rank > h.table.length/2))) continue;
-    const score = (p: DPlayer) => attributes(p).leadership + (p.seasons.some(s => s.teamId === t.id) ? 20 : 0) + roll(l.seed + t.id + p.id);
+    const score = (p: DPlayer) => attributes(p).leadership + (p.seasons.flatMap(clubLines).some(s => s.teamId === t.id) ? 20 : 0) + roll(l.seed + t.id + p.id);
     const choice = Object.values(l.players).filter(p => p.retired && !taken.has(p.id) && p.origin !== 'prospect' && p.seasons.length).sort((a,b) => score(b)-score(a))[0];
     if (choice) {
       taken.add(choice.id);
