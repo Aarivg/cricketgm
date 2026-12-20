@@ -1,3 +1,4 @@
+import { Franchises, Transactions } from './LeagueOffice.tsx';
 import { Players } from './Players.tsx';
 import { finances } from '../../../shared/dynasty/career.ts';
 import { inbox } from '../../../shared/dynasty/trades.ts';
@@ -13,7 +14,7 @@ import { bracket, leagueRounds, playoffPlaces, venueFor } from '../../../shared/
 import { Odds, FranchiseReport, Legacy } from './Insights.tsx';
 import { Awards, Club, Hall } from './Career.tsx';
 import { forecast } from '../../../shared/dynasty/match.ts';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
 import { autoPick, battingOrder, isAvailable, lineupProblems, overall, unavailableWhy } from '../../../shared/dynasty/lineup.ts';
 import { leaders, lineupFor, nextFixture, nextUserFixture, subsFor, table } from '../../../shared/dynasty/league.ts';
@@ -30,7 +31,7 @@ import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageNa
 import type { HubTab } from './Shell.tsx';
 interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
-export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
+export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing: boolean) => void; tab: HubTab; setTab: (t: HubTab) => void }) {
   const l = p.view.league;
   const offer = inbox(l)[0];
   function page() {
@@ -39,8 +40,10 @@ export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab
       case 'trades': return <Trades {...p}/>;
       case 'news': return <News l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
       case 'club': return <Club game={p.game} l={l}/>;
-      case 'squad': return <Squad {...p}/>;
+      case 'squad': return <Squad {...p} onEditing={onEditing}/>;
       case 'fixtures': return <Fixtures {...p}/>;
+      case 'teams': return <Franchises l={l} onTeam={p.onTeam}/>;
+      case 'transactions': return <Transactions l={l} onPlayer={p.onPlayer}/>;
       case 'table': return <Table {...p}/>;
       case 'playoffs': return <Bracket l={l} rows={table(l)} onMatch={p.onMatch}/>;
       case 'stats': return <Stats {...p}/>;
@@ -198,7 +201,7 @@ function MiniTable({ l, rows, me, cut, onTeam }: { l: League; rows: TableRow[]; 
   );
 }
 
-function Squad({ game, view, onPlayer }: P) {
+function Squad({ game, view, onPlayer, onEditing }: P & { onEditing: (editing: boolean) => void }) {
   const st = leagueStrengths(view.league);
   const l = view.league, squad = squadOf(l, l.userTeam), r = l.rules;
   const next = nextUserFixture(l), date = next?.date ?? null;
@@ -206,6 +209,11 @@ function Squad({ game, view, onPlayer }: P) {
   const current = lineupFor(l, l.userTeam, date).ids;
   const own = l.teams[l.userTeam]!.lineup !== null;
   const [draft, setDraft] = useState<string[] | null>(null);
+  const editing = draft !== null;
+  useEffect(() => {
+    onEditing(editing);
+    return () => onEditing(false);
+  }, [editing, onEditing]);
   const ids = draft ?? current;
   const by = new Map(squad.map((p) => [p.id, p]));
   const problems = draft ? lineupProblems(draft, squad, r, date) : lineupFor(l, l.userTeam, date).problems;

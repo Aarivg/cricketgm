@@ -13,11 +13,11 @@ export function Lobby({ client, view, onLeave }: { client: RoomClient; view: Roo
   const link = `${location.origin}/room/${room.code}`;
   const claimed = room.members.filter((m) => m.teamId).length;
   const undecided = room.members.filter((m) => m.connected && !m.teamId);
-  const invite = `Join my ${DATASET.season} mini-auction on IPL Dynasty. Room ${room.code}: ${link}`;
+  const invite = `Join my ${DATASET.season} mini-auction on Cricket GM. Room ${room.code}: ${link}`;
 
   return (
     <div className="lobby">
-      <header className="bar"><span className="wordmark wordmark-s">IPL Dynasty</span><button className="btn btn-quiet" onClick={onLeave}>Leave room</button></header>
+      <header className="bar"><span className="wordmark wordmark-s">Cricket GM</span><button className="btn btn-quiet" onClick={onLeave}>Leave room</button></header>
       <main className="lobby-grid">
         <section className="lobby-invite">
           <h1>Room <span className="room-code" aria-label={room.code.split('').join(' ')}>{room.code}</span></h1>

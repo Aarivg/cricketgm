@@ -1,13 +1,5 @@
 /* League workspace and shared colour tokens */
 :root:has(.gm-shell, .gm-start) {
-  --night: #0c1522;
-  --stand: #152337;
-  --rail: #30435b;
-  --chalk: #f1f6fe;
-  --haze: #a8bbd2;
-  --flood: #46e0ad;
-  --sold: #60e7ba;
-  --unsold: #ff9887;
   --link: #87c6ff;
   --line: #27384d;
   --display: var(--body);
@@ -15,7 +7,6 @@
 }
 :is(.gm-start, .gm-shell) { --gap: clamp(14px, 1.5vw, 28px); font-variant-numeric: tabular-nums; }
 :is(.gm-start, .gm-shell, .gm-shell ~ .dialog) .btn { min-height: 38px; border-width: 1px; border-radius: 6px; padding: 6px 14px; font-size: .96rem; }
-:is(.gm-start, .gm-shell, .gm-shell ~ .dialog) .btn-main:not(:disabled):hover { background: #85f1ce; }
 :is(.gm-start, .gm-shell) h1 { font: 760 1.85rem/1.2 var(--body); letter-spacing: -.03em; }
 :is(.gm-start, .gm-shell) h2 { font: 710 1.28rem/1.2 var(--body); letter-spacing: -.016em; }
 :is(.gm-start, .gm-shell) :is(select, input:not([type=checkbox],[type=radio])) { min-height: 36px; padding-block: 5px; border-width: 1px; }
@@ -220,4 +211,23 @@
 }
 @container (max-width: 290px) {
   .gm-shell .fx-team { flex-direction: column; }
+}
+
+.gm-data .gm-team:not(.pname) { display: flex; gap: 10px; align-items: center; color: var(--link); font-weight: 630; padding: 4px 0; }
+.gm-team .paddle-face { font-size: .85rem; width: 3.1em; border-radius: 4px; }
+.gm-team .paddle-grip { display: none; }
+.gm-ledger li { display: grid; align-items: center; grid-template-columns: 42px minmax(140px,21%) 1fr; padding: 9px 12px; gap: 8px; border-bottom: 1px solid var(--line); }
+.gm-ledger li:nth-child(odd) { background: var(--stand); }
+.gm-ledger .pname { text-align: left; justify-self: start; }
+.gm-ledger small { color: var(--haze); }
+@media (max-width: 620px) {
+  .gm-ledger li { grid-template-columns: 40px 1fr; gap: 2px; }
+  .gm-ledger li > span { grid-column: 2; color: var(--haze); font-size: .9rem; }
+  .gm-team:not(.pname) { white-space: normal; max-width: 145px; }
+}
+
+.gm-unsaved { padding: 6px 11px; }
+.gm-shell .auction-prep > section:first-child { top: calc(var(--top) + 10px); max-height: calc(100dvh - var(--top) - 20px); }
+@media (max-width: 999px) {
+  .gm-shell .auction-prep > section:first-child { top: auto; max-height: none; position: static; }
 }

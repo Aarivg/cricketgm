@@ -31,18 +31,22 @@ export function MatchCard({ game, view }: { game: DynastyGame; view: DynastyView
   </section></main>;
 }
 
-export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void }) {
+export interface AuctionOptions { pace: PaceId; breaks: boolean }
+export function PreAuction({ game, view, onPlayer, options, setOptions }: {
+  game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void;
+  options: AuctionOptions; setOptions: (o: AuctionOptions) => void;
+}) {
   const l = view.league, plan = l.auction!;
   const me = l.teams[l.userTeam]!, squad = squadOf(l, l.userTeam);
-  const [pace, setPace] = useState<PaceId>('standard');
-  const [breaks, setBreaks] = useState(false);
+  const { pace, breaks } = options;
   const [role, setRole] = useState<Role | 'ALL'>('ALL');
   const [q, setQ] = useState('');
+  const [shortlisted, setShortlisted] = useState(false);
   const [debut,setDebut] = useState(false);
   const [circuit,setCircuit] = useState(false);
   const [show, setShow] = useState(40);
   const pool = useMemo(() => plan.setup.order.map((o) => ({ o, p: l.players[o.playerId]! })).sort((a, b) => overall(b.p) - overall(a.p)), [plan, l.players]);
-  const list = (circuit ? pool.filter(x => x.p.domestic?.length).sort((a,b) => circuitForm(b.p.domestic!) - circuitForm(a.p.domestic!)) : pool).filter(({ p }) => (!debut || p.joined===l.season) && (role === 'ALL' || p.role === role) && p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const list = (circuit ? pool.filter(x => x.p.domestic?.length).sort((a,b) => circuitForm(b.p.domestic!) - circuitForm(a.p.domestic!)) : pool).filter(({ p }) => (!shortlisted || l.shortlist?.includes(p.id)) && (!debut || p.joined===l.season) && (role === 'ALL' || p.role === role) && p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const watch = new Set(l.watch);
   const { limits, rights } = plan.setup;
   const eligible = Object.entries(rights?.options ?? {}).filter(([, option]) => option.teamId === l.userTeam);
@@ -72,7 +76,7 @@ export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: 
             {Object.keys(l.teams).map(id => <p key={id}><strong>{id}</strong> · {formatCr(l.teams[id]!.purse)} · {strategy(l,id).label}<br/>{needsSummary(squadOf(l,id))}</p>)}
             <p>Withdrawn this season · {Object.values(l.players).filter(p => p.availableAfter === l.season+'-12-31').map(p => p.name).join(', ') || 'None'}</p>
           </details>
-          <GameSettings pace={pace} breaks={breaks} onChange={(a, b) => { setPace(a); setBreaks(b); }} />
+          <GameSettings pace={pace} breaks={breaks} onChange={(pace, breaks) => setOptions({ pace, breaks })} />
           <button className="btn btn-main btn-wide" onClick={() => game.openAuction(pace, breaks)}>Enter the auction</button>
           {watch.size > 0 && <><h2>My targets <span className="count">{watch.size}</span></h2>
             <ul className="rows">{pool.filter(({p}) => watch.has(p.id)).map(({p,o}) => <li key={p.id}>
@@ -88,6 +92,7 @@ export function PreAuction({ game, view, onPlayer }: { game: DynastyGame; view: 
             <label className="field"><span>Find a player</span><input value={q} onChange={(e) => { setQ(e.target.value); setShow(40); }} /></label>
             <label className="field"><span>Role</span><select value={role} onChange={(e) => { setRole(e.target.value as Role | 'ALL'); setShow(40); }}><option value="ALL">All roles</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_PLURAL[r]}</option>)}</select></label>
           </div>
+          {!!l.shortlist?.length && <label className="check"><input type="checkbox" checked={shortlisted} onChange={e=>setShortlisted(e.target.checked)}/><span>Career shortlist only<small>Star a player here to target him in this auction.</small></span></label>}
           {l.season > 2027 && <label className="check"><input type="checkbox" checked={debut} onChange={e=>setDebut(e.target.checked)} /><span>First auction only<small>{pool.filter(x=>x.p.joined===l.season).length} new names, including {pool.filter(x=>x.p.joined===l.season && x.p.id.startsWith('youth-')).length} from published U19 squads</small></span></label>}
           {l.season > 2027 && <label className="check"><input type="checkbox" checked={circuit} onChange={e=>setCircuit(e.target.checked)} /><span>Domestic scouting board<small>Rank by simulated domestic form. Open a name for competition stats.</small></span></label>}
           <p className="muted">Nominate an unsold player for first recall in the accelerated round.</p>

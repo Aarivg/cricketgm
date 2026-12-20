@@ -1,14 +1,14 @@
 :root {
   --content: min(92vw, 1760px);
   --frame: calc(var(--content) + 32px);
-  --night: #10162f;
-  --stand: #1b2347;
-  --rail: #2d3870;
-  --chalk: #f3f6ff;
-  --haze: #a9b3d9;
-  --flood: #ffc53d;
-  --sold: #56e0a0;
-  --unsold: #ff8a7a;
+  --night: #0c1522;
+  --stand: #152337;
+  --rail: #30435b;
+  --chalk: #f1f6fe;
+  --haze: #a8bbd2;
+  --flood: #46e0ad;
+  --sold: #60e7ba;
+  --unsold: #ff9887;
   --team: var(--rail);
   --team-ink: var(--chalk);
   --display: 'Sofia Sans Extra Condensed Variable', 'Arial Narrow', sans-serif;
@@ -40,7 +40,7 @@ abbr { text-decoration: none; }
 .btn { min-height: 44px; padding: 0 18px; border-radius: 8px; border: 2px solid transparent; background: none; font-weight: 650; display: inline-flex; align-items: center; justify-content: center; gap: 10px; text-decoration: none; color: var(--chalk); touch-action: manipulation; }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn-main, .btn-bid { background: var(--flood); color: var(--night); }
-.btn-main:not(:disabled):hover, .btn-bid:not([aria-disabled='true']):hover { background: #ffd568; }
+.btn-main:not(:disabled):hover, .btn-bid:not([aria-disabled='true']):hover { background: #85f1ce; }
 .btn-line { border-color: var(--rail); background: var(--stand); }
 .btn-line:not(:disabled):hover { border-color: var(--haze); }
 .btn-quiet { padding: 0 10px; color: var(--haze); }

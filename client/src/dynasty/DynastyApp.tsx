@@ -10,7 +10,7 @@ import type { AuctionState, TeamId } from '../../../shared/types.ts';
 import { Auction } from '../Auction.tsx';
 import { Dialog, GameDataContext, Paddle, teamStyle } from '../ui.tsx';
 import { SOLO_ONLY, copyText, randomId } from '../util.ts';
-import { AuctionSummary, PreAuction, MatchCard } from './AuctionParts.tsx';
+import { AuctionSummary, PreAuction, MatchCard, type AuctionOptions } from './AuctionParts.tsx';
 import { TeamPage } from './TeamPage.tsx';
 import { deleteSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
 import { DynastyGame } from './game.ts';
@@ -223,20 +223,22 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const [player, setPlayer] = useState<string | null>(null);
   const [match, setMatch] = useState<Fixture | null>(null);
   const [team, setTeam] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [options, setOptions] = useState<AuctionOptions>({ pace: 'standard', breaks: false });
   const [tab, setTab] = useState<HubTab>('home');
   const [menu, setMenu] = useState(false);
   const navigate = (t: HubTab) => { game.hush(); setTab(t); window.scrollTo(0, 0); };
   const [copied, setCopied] = useState('');
-  const stage = `${l.season}|${l.phase}`;
+  const stage = `${l.season}|${l.phase}|${view.live?.phase === 'complete'}`;
   useEffect(() => { window.scrollTo(0, 0); setTab('home'); }, [stage]);
   const live = view.live && view.live.phase !== 'complete' && view.auction;
   const data = game.gameData();
 
-  const hub = <Hub game={game} view={view} tab={tab} setTab={navigate} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
+  const hub = <Hub onEditing={setEditing} game={game} view={view} tab={tab} setTab={navigate} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
   const body = view.broadcast ? <LivePlayoff match={view.broadcast} game={game} onScorecard={setMatch} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
     ? <Auction g={{ ...view.auction!, leave: onLeave }} />
     : tab !== 'home' ? hub
-      : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction game={game} view={view} onPlayer={setPlayer} />)
+      : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction options={options} setOptions={setOptions} game={game} view={view} onPlayer={setPlayer} />)
         : l.phase === 'draft' ? <ExpansionDraft game={game} view={view} onPlayer={setPlayer} />
         : l.phase === 'offseason' ? <Offseason game={game} view={view} onPlayer={setPlayer} />
           : l.phase === 'recap' ? <Recap game={game} view={view} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} onHistory={() => navigate('history')} />
@@ -257,7 +259,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   return (
     <GameDataContext.Provider value={data}>
       {live || view.broadcast ? content :
-        <Shell view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
+        <Shell editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
           onPlayer={setPlayer} onTeam={setTeam} onMatch={setMatch}>{content}</Shell>}
       {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
       {player && <PlayerDialog game={game} l={l} id={player} onClose={() => setPlayer(null)} />}

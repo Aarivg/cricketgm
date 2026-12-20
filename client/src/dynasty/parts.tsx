@@ -30,7 +30,7 @@ export function PName({ p, onOpen }: { p: DPlayer; onOpen: (id: string) => void 
   return <button className="pname" onClick={() => onOpen(p.id)}>{p.name}{p.overseas && <abbr title={`Overseas${nation(p) ? `, ${nation(p)}` : ''}`}>OS</abbr>}{p.origin === 'prospect' && <abbr className="fic" title="Fictional prospect">Fictional</abbr>}</button>;
 }
 
-const TX: Record<Transaction['type'], string> = {
+export const TX: Record<Transaction['type'], string> = {
   transferred: 'Transferred', renewed: 'Renewed', drafted: 'Expansion draft pick', opening: 'Retained for 2027', bought: 'Bought at auction', retained: 'Retained', released: 'Released', expired: 'Deal ended', retired: 'Retired (simulated)', signed: 'Signed at base price', newcomer: 'Joined the auction pool', prospect: 'Entered the game', left: 'Left the game',
 };
 export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}${t.note ? ` · ${t.note}` : ''}`;

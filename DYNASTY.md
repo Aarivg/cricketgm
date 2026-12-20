@@ -1,14 +1,24 @@
-# Dynasty
+# Cricket GM dynasty guide
 
 Run a ten-team franchise from the 2027 mini-auction to the last real player intake in 2039. Expansion is enabled by default. Turn it off under House rules when creating a dynasty to keep ten teams.
 
 ## Start or resume
 
-1. Run the game (`npm install && npm run dev`) and choose **Play dynasty**.
-2. **New dynasty** picks your team, name, seed and house rules. **Resume** opens a saved one at the exact step you left.
+1. [Play Cricket GM](https://aarivg.github.io/paddle-up/) or run the game locally with `npm install && npm run dev`.
+2. **New league** picks your team, name, seed and house rules. **Resume** opens a saved one at the exact step you left.
 3. It saves by itself after every decision, bid and match. You can close the tab at any point, including mid-auction.
 
-Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a file** makes a backup. In the single-file build, where downloads may be blocked, use **Copy export** instead. **Import a save** always creates a new slot and never overwrites one.
+Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a file** makes a backup. In the single-file build, where downloads may be blocked, use **Copy export** instead. **Import league** always creates a new slot and never overwrites one.
+
+## Around the league
+
+Use the sidebar or the menu icon on a phone. Press **/** or **Ctrl/⌘ K** to search players, teams and pages. Arrow keys move through results and Enter opens one.
+
+- **Play** follows the calendar. It lets you start an auction, simulate from any league page, watch the playoffs and move into the offseason. Save XI edits before simulating. Offseason decisions still need confirmation.
+- **Dashboard** shows the next match, form, points, team leaders and accounts. Click a W or L or a completed match in the score strip for the scorecard.
+- **Roster** starts with your team. **Player ratings** starts with the full league. Choose columns to sort, star players to shortlist them and check two or three rows for a comparison. During auction preparation, filter the pool by your career shortlist. Star a target in that pool to make auction skips stop for him.
+- **Player stats** includes batting and bowling. Choose Career for all years. Team filters count just the matches each player played for that club, including partial seasons after trades.
+- **Franchises** compares payroll, purse, depth and needs. **Transactions** filters league moves by season, destination team, type and player name.
 
 ## What is real and what is simulated
 
@@ -46,7 +56,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 2. The new teams take turns picking from those players, in snake order: up to six each, at most two from any one team, at most four overseas. Picks cost ₹15, 11, 7, 5, 3 and 2 Cr. After three picks a team may pass to save money.
 3. Anyone not picked goes into the mega auction, where the new teams bid with the rest of their purse.
 
-Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion can be switched off on the New dynasty screen. A dynasty saved before expansion existed gets its first new teams at its next mega auction.
+Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion can be switched off on the New league screen. A dynasty saved before expansion existed gets its first new teams at its next mega auction.
 
 ### Managing the club
 
@@ -54,7 +64,7 @@ News links simulated headlines to scorecards and player pages, distinguishes rum
 
 Team pages track rivalries. Finals, close scores, balanced records and regulars facing a previous club add heat. Older results fade. At 24 and 60 rivalry points, home league matches add ₹25 lakh and ₹50 lakh respectively. Rivalry matches also amplify fan reactions.
 
-**Club** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
+**Finances** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
 
 **In-season trades** are a dynasty house rule. Open **Trades** between matches to buy, sell or exchange up to two fit players per side, with optional cash. **Find a deal** previews a workable offer from any club. Choose a partner to build your own. Rivals weigh age, form, ability and positional depth. They start each season with ₹10 Cr in trade funds. Both clubs need a regular-season match remaining, a legal XI, squad space and salary room. A player can move once per regular season. The contract travels with the player. The receiving club takes the full cap charge, while payroll is split by the fraction of league games the former club has played. Fees count toward club profit. Personal season totals and cap races span both clubs.
 
@@ -64,7 +74,7 @@ Team pages track rivalries. Finals, close scores, balanced records and regulars 
 
 **Offseason transfers** open before mini-auctions and close when you confirm releases. Clubs protect their top eight. Other players with limited appearances can consent to a move. Offer an annual salary, cash to the selling club and up to two players in return. Squad and salary limits apply to both sides. The seller can counter, as can the agent. The trade finder remembers your block until the next offseason. Filter by position or build a three-club deal by selecting a single outgoing player and a third club. Each club must have room under its squad and purse limits. Grades compare incoming value with annual salary, fees and outgoing players. Rivals can swap players to fill each other’s gaps. Before mega auctions, select a retained player to negotiate wages. The purse charge is the higher of the agreed salary and the applicable slab.
 
-**Stats** shows the Orange and Purple Cap races, awards, head-to-head results, partnerships and points per crore. Player pages break performance down by batting position, bowling type, innings, phase, venue and playoffs. The table estimates qualification and title chances from 500 separate simulations, using current XI strength, remaining fixtures and an approximate tiebreak. Select a team in the playoff race to see its remaining opponents. Clinches and eliminations are conservative, independent of sampled odds. In the final 11 games, every win/loss combination is checked, allowing for tied records. Pick projected winners in the bracket to preview reseeding without changing results. The NRR calculator assumes two full innings. **History** includes a Hall of Fame, a balanced all-time XI chosen by runs and wickets, and retirement tributes.
+**Leaders** shows the Orange and Purple Cap races, awards, head-to-head results, partnerships and points per crore. Player pages break performance down by batting position, bowling type, innings, phase, venue and playoffs. The table estimates qualification and title chances from 500 separate simulations, using current XI strength, remaining fixtures and an approximate tiebreak. Select a team in the playoff race to see its remaining opponents. Clinches and eliminations are conservative, independent of sampled odds. In the final 11 games, every win/loss combination is checked, allowing for tied records. Pick projected winners in the bracket to preview reseeding without changing results. The NRR calculator assumes two full innings. **History** includes a Hall of Fame, a balanced all-time XI chosen by runs and wickets, and retirement tributes.
 
 ### Your XI
 
@@ -79,7 +89,7 @@ Eleven different players from your squad, at least one wicketkeeper, at least fi
 Every franchise has an overall: the average rating of its best lawful XI on current ratings (11 players, the season’s overseas limit, a keeper, five bowling options), found exactly. Batting is the average batting skill of the XI's top seven, bowling the bowling skill of its top five bowlers, and depth the average of the best five players outside the XI. A squad that cannot field a lawful XI yet, early in a mega auction say, has its gaps filled with replacement players rated 55 and is marked incomplete. Form and injuries are left out: it measures the squad, not this week's side. The code is in `shared/strength.ts`.
 
 - **Auction.** The Teams tab ranks every franchise, with each team's change from its latest buy. Your squad tab and the set breaks show your overall and rank. After every sale the stage says what the buy did, for example "Pathirana takes DC from 78.6 to 79.0 (+0.4), 8th to 7th."
-- **Season.** The table has an overall column, the Table tab has the full breakdown, and each team opens a team page with its overall, rank, best XI and squad. The recap shows each team's overall during the season and after the rating changes, next to where it finished.
+- **Season.** The table has an overall column, the Standings page has the full breakdown, and each team opens a team page with its overall, rank, best XI and squad. The recap shows each team's overall during the season and after the rating changes, next to where it finished.
 
 ## Match engine
 
@@ -141,7 +151,7 @@ At season close, ratings partly follow performance. The code is in `shared/dynas
 
 ## Default house rules
 
-The New dynasty screen starts with ten teams and the IPL auction format. Turn off that format for custom slabs and rating-tier auctions. The saved rules include your choice. The five-starter rule is a game setting requested for this career.
+The New league screen starts with ten teams and the IPL auction format. Turn off that format for custom slabs and rating-tier auctions. The saved rules include your choice. The five-starter rule is a game setting requested for this career.
 
 | Rule | Default |
 | --- | --- |

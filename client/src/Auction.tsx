@@ -42,7 +42,7 @@ export function Auction({ g }: { g: GameView }) {
   return (
     <div className="auction">
       <header className="bar">
-        <span className="wordmark wordmark-s">IPL Dynasty</span>
+        <span className="wordmark wordmark-s">Cricket GM</span>
         <span className="bar-note">{data.label}<span className="wide-only">{data.note}</span></span>
         {g.togglePause && a.phase === 'live' && <button className="btn btn-quiet" onClick={g.togglePause}>{a.pausedRemaining === null ? 'Pause' : 'Resume'}</button>}
         <button className="btn btn-quiet" onClick={() => setLeaving(true)}>Leave</button>

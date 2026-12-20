@@ -1,33 +1,37 @@
-# IPL Dynasty
+# Cricket GM
 
-## [Play IPL Dynasty in your browser](https://aarivg.github.io/paddle-up/)
+## [Play Cricket GM in your browser](https://aarivg.github.io/paddle-up/)
 
 Sign real cricketers at auction, pick your XI and chase IPL titles across 13 seasons.
 
-You have enough money for one big signing. Do you bring back the opener who carried you to the playoffs, or spend it on a fast bowler who can defend ten runs in the final over?
+Choose **New league** or resume a save. No login or download required.
 
-No account or download is required.
+## Front office
+
+Open **Play** from any league page to advance the season. Follow playoff matches ball by ball, change the speed or skip to the result.
+
+Press **/** to find a player, franchise or page. Sort ratings, compare three players and build a shortlist for the auction. Check **Trades** for incoming offers and **Transactions** for rival moves.
 
 ## Dynasty
 
-Run your franchise from the 2027 mini-auction through 2039. By default, 12 teams play 16 matches from 2028, then 14 teams play 18 from 2031.
+Play from the 2027 mini-auction through 2039. By default, 12 teams play 16 matches from 2028, then 14 teams play 18 from 2031.
 
-Scout players on the domestic circuit, invest in your academy and give prospects time in the XI. A batter’s overall rating can hide a weakness against spin or a knack for scoring in the powerplay. Check the pitch, study the opposition and pick your XI.
+Scout players on the domestic circuit, invest in your academy and give prospects time in the XI. A batter’s overall rating can hide a weakness against spin or a knack for scoring in the powerplay. Study the pitch and opposition.
 
 At each mega auction, decide who to retain and when to use a Right to Match card. From 2028, you can start five overseas players. The squad limit stays at eight.
 
-Every player is a real cricketer. The game introduces 162 players from published U19 squads over several seasons. Your career ends after the final intake in 2039.
+Auctions introduce 162 players from published U19 squads.
 
 ## Single auction
 
-Take on nine computer-controlled franchises in an auction featuring 99 players. Star your targets, watch rival purses and leave enough money to fill your squad. Your score rewards quality, balance, depth and value for money.
+Take on nine computer-controlled franchises in an auction featuring 99 players. Star your targets, watch rival purses and leave enough money to fill your squad. Scoring rewards quality, balance, depth and value.
 
 Want to bid against friends? [Host a multiplayer auction](GUIDE.md#run-it) on your server.
 
 ## Save your career
 
-Dynasty saves automatically in your browser, even during auctions. Export a backup before clearing browser data or switching devices. Importing a save creates a new slot.
+Cricket GM saves automatically in your browser, even during auctions. Export a backup before clearing browser data or switching devices. Importing a save creates a new slot.
 
 Read the [Dynasty guide](DYNASTY.md) or explore the [auction rules and scoring](GUIDE.md#single-auction-rules).
 
-*IPL Dynasty is an unofficial fan game. Ratings and results are simulated.*
+*Cricket GM is an unofficial fan game. Ratings and results are simulated.*

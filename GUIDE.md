@@ -1,4 +1,4 @@
-# IPL Dynasty guide
+# Cricket GM guide
 
 [Play in your browser](https://aarivg.github.io/paddle-up/) · [Dynasty guide](DYNASTY.md)
 
