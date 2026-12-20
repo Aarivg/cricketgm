@@ -15,7 +15,17 @@ import type { BatLine, BowlLine, DPlayer, ImpactSwap, Innings, MatchResult, Care
 
 /** A side: the eleven in batting order, and up to five Impact Player substitutes. */
 export interface Side { teamId: TeamId; xi: DPlayer[]; toss?: Career['toss']; fixedOrder?: boolean; subs?: DPlayer[] }
+/** An optional feed for the live viewer. All numbers describe the score just after the ball. */
+export interface LiveBall {
+  teamId: TeamId;
+  innings: number; // 1 and 2, then successive pairs of Super Over innings
+  balls: number; runs: number; wkts: number;
+  scored: number; wide: boolean; wicket: boolean;
+  target: number | null;
+  batter?: BatLine; partner?: BatLine; bowler?: BowlLine; caughtBy?: string;
+}
 export interface MatchInput {
+  feed?: LiveBall[];
   seed: string; home: Side; away: Side; venue: TeamId; neutral: boolean; rules: DynastyRules;
   /** Extra skill per player id for this match, such as a season-long lift. */
   boost?: Record<string, number>;
@@ -106,6 +116,7 @@ export function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRule
 }
 
 function playInnings(o: {
+  feed?: LiveBall[];
   rnd: () => number; bat: Side; bowl: Side; batEdge: number; bowlEdge: number; cond: Conditions; target: number | null; r: DynastyRules;
   boost: Record<string, number>;
 }): Innings {
@@ -144,8 +155,18 @@ function playInnings(o: {
     const craft = pi === 2 ? a.yorkers : pi === 0 && style === 'pace' ? a.swing : a.variations;
     const bowlSkill = b.profile.talent.bowl + (craft + a.movement - 2*b.bowl) * .17 + death + (boost[b.id] ?? 0) + b.form * r.match.formWeight + o.bowlEdge + (b.bowlStyle === 'spin' ? cond.spin : cond.pace);
 
+    const emit = (scored: number, wide = false, caughtBy?: string) => {
+      o.feed?.push({ teamId: o.bat.teamId, innings: target === null ? 1 : 2, target, balls, runs, wkts,
+        scored, wide, wicket: !!bat[striker]!.how, batter: { ...bat[striker]! }, partner: { ...bat[other]! },
+        bowler: { ...line }, caughtBy });
+    };
     for (let legal = 0; legal < 6 && !done();) {
-      if (rnd() < odds.wide * (1 + (b.bowl - a.accuracy) / 50)) { delivery(figures,bowlKeys,1,false,true); runs++; extras++; line.r++; ph.runs++; continue; }
+      if (rnd() < odds.wide * (1 + (b.bowl - a.accuracy) / 50)) {
+        delivery(figures,bowlKeys,1,false,true);
+        runs++; extras++; line.r++; ph.runs++;
+        if (o.feed) emit(1,true);
+        continue;
+      }
       const me = bat[striker]!, p = order[striker]!;
       usage(p.id)[style]++;
       if (over <= 6) usage(p.id).powerplay++;
@@ -190,6 +211,7 @@ function playInnings(o: {
         delivery(figures,bowlKeys,0,me.how !== 'run out');
         partnership(); start = runs;
         if (me.how !== 'run out') { me.by = b.id; line.w++; }
+        if (o.feed) emit(0,false,me.how === 'caught' ? fielder.id : undefined);
         if (nextIn < 11) {
           // Promote a better matchup when rebuilding or when the required rate climbs.
           if (!o.bat.fixedOrder && nextIn < 8) {
@@ -216,6 +238,7 @@ function playInnings(o: {
       runs += scored; me.r += scored; line.r += scored; ph.runs += scored;
       if (scored === 4) me.f++;
       if (scored === 6) me.s++;
+      if (o.feed) emit(scored);
       if (scored % 2) [striker, other] = [other, striker];
     }
     [striker, other] = [other, striker];
@@ -225,25 +248,29 @@ function playInnings(o: {
 }
 
 /** One over a side, two wickets, best hitters against the best bowler. Repeats if level, then a seeded draw decides. */
-function superOver(rnd: () => number, sides: [Side, Side], r: DynastyRules): { winner: 0 | 1; runs: [number, number]; note: string } {
+function superOver(rnd: () => number, sides: [Side, Side], r: DynastyRules, feed?: LiveBall[]): { winner: 0 | 1; runs: [number, number]; note: string } {
   const bats = (s: Side) => [...s.xi].sort((a, b) => b.bat - a.bat || (a.id < b.id ? -1 : 1)).slice(0, 3).reduce((t, p) => t + p.profile.talent.bat, 0) / 3;
   const ball = (s: Side) => Math.max(...s.xi.filter((p) => isBowler(p.role)).map((p) => p.profile.talent.bowl + (p.profile.skills.death - p.bowl) * 0.65));
-  const over = (bat: Side, bowl: Side, target: number | null) => {
+  const over = (bat: Side, bowl: Side, target: number | null, innings: number) => {
     const edge = clamp((bats(bat) - ball(bowl)) / 10, -3, 3);
     let runs = 0, out = 0;
     for (let i = 0; i < 6 && out < 2 && (target === null || runs < target); i++) {
       const x = rnd(), w = 0.1 * Math.exp(-0.17 * edge), hit = 0.36 * Math.exp(0.125 * edge);
+      const before = runs;
       if (x < w) out++;
       else if (x < w + hit) runs += rnd() < 0.5 ? 4 : 6;
       else runs += rnd() < 0.62 ? 1 : rnd() < 0.4 ? 2 : 0;
+      // This tiebreak uses aggregate team skills, so do not attribute balls to individuals.
+      feed?.push({ teamId: bat.teamId, innings, target, balls: i+1, runs, wkts: out,
+        scored: runs-before, wide: false, wicket: x < w });
     }
     return runs;
   };
   let runs: [number, number] = [0, 0];
   for (let n = 1; n <= r.match.superOverMaxRounds; n++) {
     // The side that batted second bats first in the super over.
-    const b = over(sides[1], sides[0], null);
-    const a = over(sides[0], sides[1], b + 1);
+    const b = over(sides[1], sides[0], null, n*2+1);
+    const a = over(sides[0], sides[1], b + 1, n*2+2);
     runs = [a, b];
     if (a !== b) return { winner: a > b ? 0 : 1, runs, note: n > 1 ? `after ${n} super overs` : '' };
   }
@@ -274,7 +301,7 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const [first, second] = homeBatsFirst ? [m.home, m.away] : [m.away, m.home];
   const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill * ground(m.venue).crowd : 0);
 
-  const a = playInnings({ rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r, boost: m.boost ?? {} });
+  const a = playInnings({ feed: m.feed, rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r, boost: m.boost ?? {} });
   // Innings break: each side may use its Impact Player.
   const impact: ImpactSwap[] = [];
   const x1 = impactSwap(first, 'bowler', r), x2 = impactSwap(second, 'batter', r);
@@ -282,14 +309,14 @@ export function simulateMatch(m: MatchInput): MatchResult {
   if (x2) impact.push(x2.swap);
   const first2 = x1?.side ?? first, second2 = x2?.side ?? second;
   const edge2 = (s: Side) => (s.teamId === m.home.teamId ? edge(m.home) : 0);
-  const b = playInnings({ rnd, bat: second2, bowl: first2, batEdge: edge2(second2), bowlEdge: edge2(first2), cond: dew ? { runs: cond.runs + 0.04, spin: cond.spin - 4, pace: cond.pace - 1 } : cond, target: a.runs + 1, r, boost: m.boost ?? {} });
+  const b = playInnings({ feed: m.feed, rnd, bat: second2, bowl: first2, batEdge: edge2(second2), bowlEdge: edge2(first2), cond: dew ? { runs: cond.runs + 0.04, spin: cond.spin - 4, pace: cond.pace - 1 } : cond, target: a.runs + 1, r, boost: m.boost ?? {} });
 
   let winner: TeamId, margin: string, so: MatchResult['superOver'] = null;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
   if (b.runs > a.runs) { winner = second.teamId; margin = `${plural(10 - b.wkts, 'wicket')}, ${plural(r.season.maxOvers * 6 - b.balls, 'ball')} left`; }
   else if (a.runs > b.runs) { winner = first.teamId; margin = plural(a.runs - b.runs, 'run'); }
   else {
-    const s = superOver(rnd, [first2, second2], r);
+    const s = superOver(rnd, [first2, second2], r, m.feed);
     winner = s.winner === 0 ? first.teamId : second.teamId;
     margin = `super over${s.note ? `, ${s.note}` : ''}`;
     so = { runs: s.runs, note: s.note };

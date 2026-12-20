@@ -69,7 +69,10 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
             <p className="next-when">{stageName(l, next)}, {niceDate(next.date)} · {l.rules.venues[venueFor(l,next)]?.name}</p>
             <Versus l={l} f={next} rows={rows} />
             <div className="sim-row">
-              <button className="btn btn-main" disabled={view.busy} onClick={() => void game.sim('match')}>Play {stageName(l, next)}</button>
+              <button className="btn btn-main" disabled={view.busy || view.save.state === 'conflict'} onClick={game.watchPlayoff}>
+                <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l12-7z" /></svg>Watch live
+              </button>
+              <button className="btn btn-line play-now" disabled={view.busy} onClick={() => void game.sim('match')}>Play {stageName(l, next)} instantly</button>
             </div>
             {next.home !== me && next.away !== me && <p className="muted">{stillIn(l, me, rows) ? 'You are still in it. Your next match depends on this one.' : 'You are out, but the title is still to be won.'}</p>}
           </>

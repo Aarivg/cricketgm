@@ -1,0 +1,38 @@
+import { nextFixture, playMatch, RuleError } from './league.ts';
+import type { LiveBall } from './match.ts';
+import type { League } from './types.ts';
+
+/** Keep the simulation private until the viewer reaches the last delivery. */
+export function preparePlayoff(before: League) {
+  const fixture = nextFixture(before);
+  if (before.phase !== 'playoffs' || !fixture || fixture.stage === 'league') {
+    throw new RuleError('Live coverage starts in the playoffs.');
+  }
+  const feed: LiveBall[] = [];
+  const after = playMatch(before,feed);
+  const played = after.fixtures.find(f => f.id === fixture.id)!;
+  return { before, after, played, feed };
+}
+export type Broadcast = ReturnType<typeof preparePlayoff>;
+
+export function finishPlayoff(current: League, match: Broadcast): League {
+  if (current !== match.before) throw new RuleError('This fixture has changed. Return to the season screen.');
+  return match.after;
+}
+
+// Wides belong to the following legal ball, including the first ball of an over.
+export const overIndex = (b: LiveBall) => Math.floor((b.balls - Number(!b.wide)) / 6);
+export const ballLabel = (b: LiveBall) => overIndex(b) + '.' + (b.balls - 6 * overIndex(b) + Number(b.wide));
+export type Jump = 'ball' | 'over' | 'wicket' | 'innings' | 'result';
+/** Cursor counts revealed deliveries. Zero is the toss, length is match complete. */
+export function advance(feed: LiveBall[], cursor: number, to: Jump) {
+  if (to === 'result' || cursor >= feed.length) return feed.length;
+  const first = feed[cursor]!;
+  let end = cursor;
+  do {
+    const ball = feed[end++]!;
+    if (to === 'ball' || (to === 'wicket' && ball.wicket)) break;
+    if (to === 'over' && !ball.wide && ball.balls % 6 === 0) break;
+  } while (feed[end]?.innings === first.innings);
+  return end;
+}

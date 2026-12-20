@@ -35,9 +35,26 @@ async function playoffs(p: Page) {
   const l = await check(p, 'playoff draw');
   const rounds = Object.keys(l.teams).length >= 12 ? 5 : 4;
   for (let i = 0; i < rounds; i++) {
-    await p.waitForSelector('.sim-row .btn-main:not(:disabled)');
-    await p.click('.sim-row .btn-main');
-    await p.waitForSelector('.toast');
+    await p.waitForSelector('.sim-row .play-now:not(:disabled)');
+    if (i === 0 && l.season === 2027) {
+      const press = (name: string) => p.getByRole('button',{ name, exact:true }).click();
+      await press('Watch live');
+      await press('Pause');
+      await press('End over');
+      const score = await p.innerText('.live-score');
+      assert.ok(score.includes('1.0'));
+      await press('Back');
+      await press('Watch live');
+      assert.equal(await p.innerText('.live-score'),score);
+      await press('End innings');
+      await press('Next ball');
+      await shot(p,'live-playoff');
+      await press('Skip to result');
+      await press('Continue playoffs');
+    } else {
+      await p.click('.sim-row .play-now');
+      await p.waitForSelector('.toast');
+    }
     await saved(p);
   }
   await p.waitForSelector('.champ');

@@ -19,7 +19,7 @@ import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
 import { autoPick, autoSubs, isAvailable, lineupProblems, overall, selectionValue, subsProblems } from './lineup.ts';
 import { finances, matchRecap, newCareer } from './career.ts';
 import { afterMatch, hurtPlayer } from './profile.ts';
-import { forecast, impacts, simulateMatch } from './match.ts';
+import { forecast, impacts, simulateMatch, type LiveBall } from './match.ts';
 import { IDEAL, bowlingOptions, ratingValue, keepScore, roleDepth, squadOf } from './owners.ts';
 import { newcomersFor } from './newcomers.ts';
 import { progress, seasonForm, seasonNorms } from './progression.ts';
@@ -239,7 +239,7 @@ export function setLineup(l: League, ids: string[] | null): League {
 }
 
 /** Plays exactly one match, the next on the list, and everything that follows from it. */
-export function playMatch(l: League): League {
+export function playMatch(l: League, feed?: LiveBall[]): League {
   if (l.phase !== 'season' && l.phase !== 'playoffs') throw new RuleError('There is no match to play.');
   const f = nextFixture(l);
   if (!f) throw new RuleError('There is no match to play.');
@@ -261,7 +261,7 @@ export function playMatch(l: League): League {
       + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
     boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7;
   }
-  const result = simulateMatch({ seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
+  const result = simulateMatch({ feed, seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
 
   const players = { ...l.players };
   // Everyone who took the field, the Impact Player included.

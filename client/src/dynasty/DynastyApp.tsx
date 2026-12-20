@@ -1,3 +1,4 @@
+import { LivePlayoff } from './LivePlayoff.tsx';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { formatCr } from '../../../shared/money.ts';
 import { createLeague } from '../../../shared/dynasty/league.ts';
@@ -221,7 +222,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const live = view.live && view.live.phase !== 'complete' && view.auction;
   const data = game.gameData();
 
-  const body = view.live?.rtm ? <MatchCard game={game} view={view} /> : live
+  const body = view.broadcast ? <LivePlayoff match={view.broadcast} game={game} onScorecard={setMatch} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
     ? <Auction g={{ ...view.auction!, leave: onLeave }} />
     : past ? <div className="dyn-page"><button className="btn btn-line" onClick={() => setPast(false)}>Back</button><History view={view} onPlayer={setPlayer} /></div>
       : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction game={game} view={view} onPlayer={setPlayer} />)
@@ -236,7 +237,8 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
         <header className="bar dyn-bar" style={teamStyle(l.userTeam)}>
           <Paddle id={l.userTeam} size="s" /><span className="dyn-title"><strong>{l.name}</strong><small>{l.season}, {PHASE[l.phase]}</small></span>
           <span className={`save save-${view.save.state}`} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>
-          <button className="btn btn-quiet" onClick={() => setMenu(true)}>Menu</button>
+          {view.broadcast ? <button className="btn btn-quiet" onClick={game.leaveBroadcast}>Back</button> :
+            <button className="btn btn-quiet" onClick={() => setMenu(true)}>Menu</button>}
         </header>
       )}
       {(view.save.state === 'failed' || view.save.state === 'conflict') && <div className="banner banner-warn" role="alert"><span>{view.save.text}</span>{view.save.state === 'conflict' ? <button className="btn btn-line" onClick={() => location.reload()}>Reload</button> : <button className="btn btn-line" onClick={() => setMenu(true)}>Export</button>}</div>}

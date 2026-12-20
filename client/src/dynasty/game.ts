@@ -1,3 +1,4 @@
+import { finishPlayoff, preparePlayoff, type Broadcast } from '../../../shared/dynasty/playback.ts';
 import { completeTrade, declineOffer } from '../../../shared/dynasty/trades.ts';
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
 import { AuctionRunner } from '../../../shared/runner.ts';
@@ -18,6 +19,7 @@ import { ConflictError, writeLeague, writeLive } from './db.ts';
 export const basisText = { 'game-estimate': 'Game estimate', 'role-based': 'Role-based start', prospect: 'Fictional prospect' } as const;
 
 export interface DynastyView {
+  broadcast: Broadcast | null;
   league: League;
   live: AuctionState | null;
   auction: GameView | null;
@@ -41,7 +43,7 @@ export class DynastyGame {
 
   constructor(league: League, live: AuctionState | null, isNew: boolean) {
     this.lastRevision = isNew ? null : league.revision;
-    this.view = { league, live, auction: null, busy: false, message: null, save: { state: 'saved', text: 'Saved' } };
+    this.view = { league, live, broadcast: null, auction: null, busy: false, message: null, save: { state: 'saved', text: 'Saved' } };
     if (live) { this.startRunner(live); }
     if (isNew) this.saveLeague();
   }
@@ -185,6 +187,17 @@ export class DynastyGame {
   };
 
   // ---- season ----
+
+  watchPlayoff = () => {
+    if (this.view.busy || this.view.broadcast || this.conflicted()) return;
+    try { this.set({ broadcast: preparePlayoff(this.view.league), message: null }); }
+    catch (e) { if (!(e instanceof RuleError)) throw e; this.say(e.message,'bad'); }
+  };
+  finishBroadcast = (match: Broadcast) => {
+    if (this.view.broadcast !== match || this.view.league === match.after) return;
+    this.apply(current => finishPlayoff(current,match));
+  };
+  leaveBroadcast = () => this.set({ broadcast: null });
 
   async sim(mode: SimMode): Promise<void> {
     if (this.view.busy || this.view.save.state === 'conflict') return;
