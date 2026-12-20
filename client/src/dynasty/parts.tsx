@@ -43,6 +43,8 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
   const start = p.ratings[0]?.[1];
   return (
     <Dialog wide title={p.name} onClose={onClose}>
+      {game && <button className="btn btn-line" aria-pressed={!!l.shortlist?.includes(id)} disabled={game.view.busy}
+        onClick={() => game.shortlist(id)}>{l.shortlist?.includes(id) ? '★ Shortlisted' : '☆ Add to shortlist'}</button>}
       <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
       <div className="split">
         <section>

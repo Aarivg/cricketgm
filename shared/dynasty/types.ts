@@ -179,6 +179,8 @@ export interface League {
   decisions: { retain: string[]; release: string[] };
   notes: OwnerNote[];
   watch: string[];
+  /** Career shortlist, independent of the current auction's bidding alerts. */
+  shortlist?: string[];
   history: SeasonRecord[];
   transactions: Transaction[];
   records: Partial<Record<RecordKey, RecordEntry>>;

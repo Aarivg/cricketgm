@@ -1,0 +1,174 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { playerTotals } from '../../../shared/dynasty/clubStats.ts';
+import { overall } from '../../../shared/dynasty/lineup.ts';
+import type { DPlayer, League } from '../../../shared/dynasty/types.ts';
+import { formatCr } from '../../../shared/money.ts';
+import { ROLES, ROLE_LABEL } from '../../../shared/types.ts';
+import { Dialog } from '../ui.tsx';
+import type { DynastyGame } from './game.ts';
+import { formWord, overs, PName, teamName } from './parts.tsx';
+
+const views = ['Ratings', 'Contracts', 'Batting', 'Bowling'] as const;
+type View = typeof views[number];
+type Row = { p: DPlayer; stats: ReturnType<typeof playerTotals> };
+type Column = {
+  label: string; value: (row: Row) => number | string | null;
+  title?: string; format?: (n: number) => string;
+};
+const ratio = (x: number, y: number) => y ? x / y : null;
+const fixed = (n: number) => n.toFixed(2);
+const skills: Column[] = [
+  { label: 'Ovr', title: 'Overall', value: ({p}) => overall(p) },
+  { label: 'Bat', title: 'Batting', value: ({p}) => Math.round(p.bat) },
+  { label: 'Bowl', title: 'Bowling', value: ({p}) => Math.round(p.bowl) || null },
+  { label: 'PP', title: 'Powerplay hitting', value: ({p}) => Math.round(p.profile.skills.powerplay) || null },
+  { label: 'v Pace', value: ({p}) => Math.round(p.profile.skills.pace) || null },
+  { label: 'v Spin', value: ({p}) => Math.round(p.profile.skills.spin) || null },
+  { label: 'Death', title: 'Death bowling', value: ({p}) => Math.round(p.profile.skills.death) || null },
+  { label: 'Form', value: ({p}) => p.form, format: formWord },
+];
+const contracts: Column[] = [
+  skills[0]!,
+  { label: 'Salary', value: ({p}) => p.contract?.salary ?? null, format: formatCr },
+  { label: 'Until', value: ({p}) => p.contract?.until ?? null },
+  { label: 'Via', value: ({p}) => p.contract?.via ?? null },
+  { label: 'Base', title: 'Base price', value: ({p}) => p.basePrice || null, format: formatCr },
+  { label: 'Injury', value: ({p}) => p.injury?.what ?? null },
+];
+const matches: Column = { label: 'M', title: 'Matches', value: ({stats:s}) => s.matches };
+const batting: Column[] = [
+  matches, { label:'Runs', value: ({stats:s}) => s.runs },
+  { label:'Balls', value: ({stats:s}) => s.balls },
+  { label:'Avg', title:'Batting average', value: ({stats:s}) => ratio(s.runs,s.outs), format:fixed },
+  { label:'SR', title:'Strike rate', value: ({stats:s}) => ratio(s.runs*100,s.balls), format:fixed },
+  { label:'HS', title:'High score', value: ({stats:s}) => s.high },
+  { label:'4s', value: ({stats:s}) => s.fours }, { label:'6s', value: ({stats:s}) => s.sixes },
+];
+const bowling: Column[] = [
+  matches, { label:'Wkts', title:'Wickets', value: ({stats:s}) => s.wickets },
+  { label:'Overs', value: ({stats:s}) => s.bowled, format:overs },
+  { label:'Runs', title:'Runs conceded', value: ({stats:s}) => s.conceded },
+  { label:'Econ', title:'Economy', value: ({stats:s}) => ratio(6*s.conceded,s.bowled), format:fixed },
+  { label:'Avg', title:'Bowling average', value: ({stats:s}) => ratio(s.conceded,s.wickets), format:fixed },
+  { label:'SR', title:'Balls per wicket', value: ({stats:s}) => ratio(s.bowled,s.wickets), format:fixed },
+];
+const byView = { Ratings: skills, Contracts: contracts, Batting: batting, Bowling: bowling };
+function show(c: Column, r: Row) {
+  const value = c.value(r);
+  return typeof value === 'number' && c.format ? c.format(value) : value ?? '—';
+}
+
+export function Pager({ page, size, count, change }: { page: number; size: number; count: number; change: (page: number) => void }) {
+  return <div className="gm-pager">
+    <span>{count ? (page * size + 1) + '–' + Math.min((page+1) * size, count) + ' of ' + count : 'No results'}</span>
+    <button className="btn btn-line" disabled={page === 0} onClick={() => change(page-1)}>Previous</button>
+    <button className="btn btn-line" disabled={(page+1)*size >= count} onClick={() => change(page+1)}>Next</button>
+  </div>;
+}
+const pageSize = 30;
+export type PlayerPage = 'roster' | 'players' | 'shortlist' | 'numbers' | 'contracts';
+export function Players({ l, game, start, onPlayer }: {
+  l: League; game: DynastyGame; start: PlayerPage; onPlayer: (id: string) => void;
+}) {
+  const [mode, setMode] = useState<View>(start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
+  const [team, setTeam] = useState(start === 'roster' ? l.userTeam : '');
+  const [year, setYear] = useState(l.season);
+  const [q, setQ] = useState('');
+  const [role, setRole] = useState('');
+  const [filter, setFilter] = useState('');
+  const [index, setIndex] = useState(0);
+  const [sort, setSort] = useState({ key:'', desc:true });
+  const [picked, setPicked] = useState<string[]>([]);
+  const [comparing, setComparing] = useState(false);
+  const stats = mode === 'Batting' || mode === 'Bowling';
+  const shortlist = new Set(l.shortlist);
+  const years = [...new Set([l.season, ...l.history.map(h => h.season)])].sort((a,b) => b-a);
+  const cols: Column[] = [
+    { label:'Player', value: ({p}) => p.name },
+    { label:'Team', value: ({p,stats:s}) => stats ? s.clubs : p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned') },
+    { label:'Role', value: ({p}) => p.role },
+    ...(!stats ? [{ label:'Age', title:'Estimated age', value: ({p}: Row) => p.age }] : []),
+    ...byView[mode],
+  ];
+  const sortCol = cols.find(c => c.label === sort.key) ?? byView[mode][mode === 'Ratings' ? 0 : 1]!;
+  const pool = useMemo(() => Object.values(l.players).map(p => ({ p, stats: playerTotals(p,year,stats ? team : '') })), [l.players, year, team, stats]);
+  const rows = pool.filter(({p,stats:s}) => {
+    if (start === 'shortlist' && !shortlist.has(p.id)) return false;
+    if (role && p.role !== role || !p.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
+    if (filter === 'Domestic' && p.overseas || filter === 'Overseas' && !p.overseas ||
+      filter === 'Under 25' && p.age >= 25 || filter === 'Injured' && !p.injury) return false;
+    if (stats) return mode === 'Bowling' ? !!s.bowled : !!s.matches;
+    if (team === 'unsigned') return !p.retired && !p.contract;
+    if (team === 'retired') return !!p.retired;
+    if (team) return p.contract?.teamId === team;
+    return start === 'shortlist' || !p.retired;
+  }).sort((a,b) => {
+    const x = sortCol.value(a), y = sortCol.value(b);
+    if (x === null || y === null) return Number(x === null) - Number(y === null);
+    const diff = typeof x === 'number' && typeof y === 'number' ? x-y : String(x).localeCompare(String(y));
+    return (sort.desc ? -diff : diff) || a.p.name.localeCompare(b.p.name);
+  });
+  const page = Math.min(index, Math.max(0,Math.ceil(rows.length/pageSize)-1));
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [page, mode, year, team, q, role, filter, sort]);
+  const selected = picked.map(id => ({ p:l.players[id]!, stats:playerTotals(l.players[id]!) }));
+  return <>
+    <div className="gm-tabs">{views.map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
+      setMode(v); setSort({ key:'', desc:true }); setIndex(0);
+      if (!l.teams[team]) setTeam('');
+    }}>{v}</button>)}</div>
+    <div className="gm-filters" onChange={() => setIndex(0)}>
+      <input type="search" placeholder="Find a player" aria-label="Find a player" value={q} onChange={e => setQ(e.target.value)}/>
+      {stats && <select aria-label="Season" value={year} onChange={e => setYear(+e.target.value)}>
+        {years.map(y => <option key={y}>{y}</option>)}<option value="0">Career</option>
+      </select>}
+      <select aria-label="Team" value={team} onChange={e => setTeam(e.target.value)}>
+        <option value="">{stats || start === 'shortlist' ? 'All teams' : 'All active players'}</option>
+        {!stats && <><option value="unsigned">Unsigned</option><option value="retired">Retired</option></>}
+        {Object.keys(l.teams).sort().map(id => <option key={id} value={id}>{teamName(id)}</option>)}
+      </select>
+      <select aria-label="Role" value={role} onChange={e => setRole(e.target.value)}>
+        <option value="">All roles</option>{ROLES.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
+      </select>
+      <select aria-label="Player filter" value={filter} onChange={e => setFilter(e.target.value)}>
+        <option value="">All players</option>{['Domestic','Overseas','Under 25','Injured'].map(f => <option key={f}>{f}</option>)}
+      </select>
+    </div>
+    <div className="gm-selection">
+      <button className="btn btn-line" disabled={picked.length < 2} onClick={() => setComparing(true)}>Compare ({picked.length}/3)</button>
+      {picked.map(id => <button key={id} className="linkish" onClick={() => setPicked(picked.filter(x => x !== id))}>{l.players[id]!.name} ×</button>)}
+      {!picked.length && <small>Check up to three players to compare. Stars save players to your career shortlist.</small>}
+    </div>
+    <div className="gm-data gm-scroll" ref={scroller}>
+      <table className="stats">
+        <thead><tr>{cols.map(c => <th key={c.label} aria-sort={sortCol === c ? sort.desc ? 'descending' : 'ascending' : 'none'}>
+          <button title={c.title ?? c.label} onClick={() => {
+            setSort({ key:c.label, desc:sortCol === c ? !sort.desc : !['Player','Team','Role','Age','Econ'].includes(c.label) }); setIndex(0);
+          }}>{c.label}{sortCol === c ? sort.desc ? ' ↓' : ' ↑' : ''}</button>
+        </th>)}</tr></thead>
+        <tbody>{rows.slice(page * pageSize,(page+1)*pageSize).map(row => {
+          const {p} = row, checked = picked.includes(p.id), saved = shortlist.has(p.id);
+          return <tr key={p.id} className={checked ? 'mine' : ''}>
+            <td><div><input type="checkbox" aria-label={'Compare ' + p.name} checked={checked} disabled={!checked && picked.length === 3}
+              onChange={() => setPicked(checked ? picked.filter(id => id !== p.id) : [...picked,p.id])}/>
+              <button className="gm-star" disabled={game.view.busy} aria-pressed={saved} aria-label={'Shortlist ' + p.name} onClick={() => game.shortlist(p.id)}>{saved ? '★' : '☆'}</button>
+              <PName p={p} onOpen={onPlayer}/>{p.injury && <span title={p.injury.what} className="gm-hurt">+{p.injury.left}</span>}
+            </div></td>
+            {cols.slice(1).map(c => <td key={c.label} className={sortCol === c ? 'sorted' : ''}>{show(c,row)}</td>)}
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+    {!rows.length && <p className="muted">{start === 'shortlist' && !shortlist.size ? 'Star players from a roster, player profile or ratings table to see them here.' :
+      stats ? 'No appearances match these filters. Try another season or team.' : 'No players match these filters.'}</p>}
+    <Pager count={rows.length} size={pageSize} page={page} change={setIndex}/>
+    {comparing && <Dialog wide title="Player comparison" onClose={() => setComparing(false)}>
+      <p className="muted">Current ratings and contracts · IPL career totals</p>
+      <div className="gm-scroll"><table className="stats">
+        <thead><tr><th>Player</th>{selected.map(({p}) => <th key={p.id}>{p.name}</th>)}</tr></thead>
+        <tbody>{[...cols.slice(2,3), ...skills, ...contracts.slice(1), matches, ...batting.slice(1,5), ...bowling.slice(1,3), bowling[4]!].map((c,i) =>
+          <tr key={i}><td>{c.title ?? c.label}</td>{selected.map(r => <td key={r.p.id}>{show(c,r)}</td>)}</tr>)}</tbody>
+      </table></div>
+    </Dialog>}
+  </>;
+}

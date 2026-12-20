@@ -760,4 +760,10 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
 }
+export function toggleShortlist(l: League, id: string): League {
+  if (!Object.hasOwn(l.players, id)) throw new RuleError('Unknown player.');
+  const ids = l.shortlist ?? [];
+  return next(l, { shortlist: ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id] });
+}
+
 export const setWatch = (l: League, watch: string[]): League => next(l, { watch });

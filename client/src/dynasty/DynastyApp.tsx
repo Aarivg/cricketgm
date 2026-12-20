@@ -15,7 +15,9 @@ import { TeamPage } from './TeamPage.tsx';
 import { deleteSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
 import { DynastyGame } from './game.ts';
 import { ExpansionDraft } from './Draft.tsx';
-import { History, Hub, type HubTab } from './Hub.tsx';
+import { Hub } from './Hub.tsx';
+import { Brand, Shell, type HubTab } from './Shell.tsx';
+import './gm.css';
 import { Offseason, Recap } from './Offseason.tsx';
 import { PlayerDialog, Scorecard, Src, teamName } from './parts.tsx';
 
@@ -114,20 +116,28 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
     onImport(league, r.live && { ...r.live, datasetId: swap(r.live.datasetId) });
   };
   return (
-    <div className="dyn-page career-home">
-      <header className="bar flush"><span className="wordmark wordmark-s">IPL Dynasty</span><button className="btn btn-quiet" onClick={onExit}>Back to home</button></header>
-      <section className="dyn-card">
-        <div className="hero-content">
-          <div className="kicker">Career mode <span>2027 – {DEFAULT_RULES.finalSeason}</span></div>
-          <h1>Dynasty</h1>
-          <p>Take over a franchise at the 2027 mini-auction. Every bid shapes the squad you take into the season.</p>
-          <div className="row">
-            <button className="btn btn-main" disabled={full} onClick={onNew}>New dynasty</button>
-            <label className={full ? 'btn btn-line off' : 'btn btn-line'}>Import a save<input className="sr" type="file" accept="application/json,.json" disabled={full} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></label>
-          </div>
+    <div className="gm-start"><div className="dyn-page career-home">
+      <header className="gm-launch"><Brand /><button className="btn btn-line" onClick={onExit}>Single auction</button></header>
+      <section className="gm-welcome">
+        <div className="gm-label">Indian Premier League · 2027 – {DEFAULT_RULES.finalSeason}</div>
+        <h1>Run an IPL franchise</h1>
+        <p>Build your squad at auction, choose your XI and chase a title across 13 seasons.</p>
+        <div className="row">
+          <button className="btn btn-main" disabled={full} onClick={onNew}>＋ New league</button>
+          <label className={full ? 'btn btn-line off' : 'btn btn-line'}>Import league<input className="sr" type="file" accept="application/json,.json" disabled={full} onChange={(e) => { void load(e.target.files?.[0]); e.target.value = ''; }} /></label>
         </div>
+        <svg className="gm-field" viewBox="0 0 400 310" fill="none" stroke="currentColor" aria-hidden="true">
+          <g transform="rotate(25 200 155)">
+            <ellipse cx="200" cy="155" rx="174" ry="164" strokeWidth="20" opacity=".14"/>
+            <ellipse cx="200" cy="155" rx="151" ry="141"/>
+            <rect x="124" y="50" width="152" height="210" rx="76" strokeDasharray="4 5"/>
+            <path d="M183 100h34v110h-34zM176 109h48m-48 92h48" fill="currentColor" fillOpacity=".18"/>
+            <path d="M200 201 102 79M200 201 318 139M200 201 289 48M200 201 126 257" opacity=".5"/>
+            {[[102,79],[318,139],[289,48],[126,257],[200,201]].map(([x,y])=><circle key={x} cx={x} cy={y} r="5" fill="currentColor"/>)}
+          </g>
+        </svg>
       </section>
-      <h2>Saved dynasties <span className="count">{slots?.length ?? 0} / {MAX_SLOTS}</span></h2>
+      <h2>My leagues <span className="count">{slots?.length ?? 0} / {MAX_SLOTS}</span></h2>
       {(error ?? problem) && <p className="dock-hint" role="alert">{error ?? problem}</p>}
       <ul className="slots">
         {slots?.map((s) => (
@@ -137,17 +147,17 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
             <button className="btn btn-quiet" aria-label={`Delete ${s.name}`} onClick={() => setGone(s)}>Delete</button>
           </li>
         ))}
-        {slots?.length === 0 && <li className="empty">No dynasties yet. Start one and it saves itself here as you play.</li>}
+        {slots?.length === 0 && <li className="empty">Create a league or import a save to get started.</li>}
       </ul>
       {full && <p className="muted">All {MAX_SLOTS} slots are in use. Delete one to make room.</p>}
-      <p className="muted">Dynasties are kept in this browser only. Export one to back it up or move it.</p>
+      <p className="muted">Leagues autosave in this browser. Use Menu inside your league to export a backup.</p>
       {slots?.length === 0 && <section className="career-intro">
         <div><strong>{SOURCE.auctionPlayers.length} players</strong><h3>Opening auction</h3><p>Star targets before bidding. Check each rival’s purse and keep enough to fill your open slots.</p></div>
         <div><strong>14–18 matches</strong><h3>League stage</h3><p>Play 14 matches with 10 teams, 16 with 12 and 18 with 14. Six teams qualify after expansion.</p></div>
         <div><strong>2028</strong><h3>New XI rule</h3><p>Start up to five overseas players from 2028. The squad limit stays at eight.</p></div>
       </section>}
       {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onDeleted); setGone(null); }}>Delete dynasty</button></div></Dialog>}
-    </div>
+    </div></div>
   );
 }
 
@@ -161,10 +171,10 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
   const problems = rulesProblems(parsed);
   const num = (label: string, value: number, put: (n: number) => DynastyRules) => <label className="field"><span>{label}</span><input type="number" inputMode="decimal" value={Number.isNaN(value) ? '' : value} onChange={(e) => setRules(put(e.target.valueAsNumber))} /></label>;
   return (
-    <div className="dyn-page with-dock new-dynasty">
-      <header className="bar flush"><span className="wordmark wordmark-s">IPL Dynasty</span><button className="btn btn-quiet" onClick={onBack}>Back</button></header>
-      <h1>New dynasty</h1>
-      <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length} in the pool, and each side’s real opening purse. The real winning bids are not loaded, because you are about to make your own. <Src kind="real" /></p>
+    <div className="gm-start"><div className="dyn-page with-dock new-dynasty">
+      <header className="bar flush"><Brand /><button className="btn btn-quiet" onClick={onBack}>Back</button></header>
+      <h1>New league</h1>
+      <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length} in the pool, and each side’s real opening purse. You decide the winning bids. <Src kind="real" /></p>
       <h2 id="dyn-pick">Pick your franchise</h2>
       <div className="team-grid" role="radiogroup" aria-labelledby="dyn-pick">
         {SOURCE.teams.map((t) => {
@@ -203,7 +213,7 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
         {problems.length > 0 && <p className="dock-hint" role="alert">{problems[0]}</p>}
         <button className="btn btn-main" disabled={!team || !seed.trim() || problems.length > 0} onClick={() => onCreate(createLeague({ id: randomId(), name: name.trim() || `${teamName(team!)} dynasty`.slice(0, 40), seed: seed.trim(), userTeam: team!, rules: parsed }))}>{team ? 'Start the 2027 auction' : 'Pick a franchise to start'}</button>
       </div></div>
-    </div>
+    </div></div>
   );
 }
 
@@ -215,35 +225,40 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const [team, setTeam] = useState<string | null>(null);
   const [tab, setTab] = useState<HubTab>('home');
   const [menu, setMenu] = useState(false);
-  const [past, setPast] = useState(false);
+  const navigate = (t: HubTab) => { game.hush(); setTab(t); window.scrollTo(0, 0); };
   const [copied, setCopied] = useState('');
   const stage = `${l.season}|${l.phase}`;
-  useEffect(() => { window.scrollTo(0, 0); setPast(false); }, [stage, tab]);
+  useEffect(() => { window.scrollTo(0, 0); setTab('home'); }, [stage]);
   const live = view.live && view.live.phase !== 'complete' && view.auction;
   const data = game.gameData();
 
+  const hub = <Hub game={game} view={view} tab={tab} setTab={navigate} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
   const body = view.broadcast ? <LivePlayoff match={view.broadcast} game={game} onScorecard={setMatch} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
     ? <Auction g={{ ...view.auction!, leave: onLeave }} />
-    : past ? <div className="dyn-page"><button className="btn btn-line" onClick={() => setPast(false)}>Back</button><History view={view} onPlayer={setPlayer} /></div>
+    : tab !== 'home' ? hub
       : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction game={game} view={view} onPlayer={setPlayer} />)
         : l.phase === 'draft' ? <ExpansionDraft game={game} view={view} onPlayer={setPlayer} />
         : l.phase === 'offseason' ? <Offseason game={game} view={view} onPlayer={setPlayer} />
-          : l.phase === 'recap' ? <Recap game={game} view={view} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} onHistory={() => setPast(true)} />
-            : <Hub game={game} view={view} tab={tab} setTab={(t) => { game.hush(); setTab(t); }} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
+          : l.phase === 'recap' ? <Recap game={game} view={view} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} onHistory={() => navigate('history')} />
+            : hub;
   const text = () => makeExport(l, view.live, new Date().toISOString());
-  return (
-    <GameDataContext.Provider value={data}>
-      {!live && (
+  const content = <>
+      {view.broadcast && (
         <header className="bar dyn-bar" style={teamStyle(l.userTeam)}>
           <Paddle id={l.userTeam} size="s" /><span className="dyn-title"><strong>{l.name}</strong><small>{l.season}, {PHASE[l.phase]}</small></span>
           <span className={`save save-${view.save.state}`} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>
-          {view.broadcast ? <button className="btn btn-quiet" onClick={game.leaveBroadcast}>Back</button> :
-            <button className="btn btn-quiet" onClick={() => setMenu(true)}>Menu</button>}
+          <button className="btn btn-quiet" onClick={game.leaveBroadcast}>Back</button>
         </header>
       )}
       {(view.save.state === 'failed' || view.save.state === 'conflict') && <div className="banner banner-warn" role="alert"><span>{view.save.text}</span>{view.save.state === 'conflict' ? <button className="btn btn-line" onClick={() => location.reload()}>Reload</button> : <button className="btn btn-line" onClick={() => setMenu(true)}>Export</button>}</div>}
       {view.message && !live && <p key={view.message.id} className={`toast toast-${view.message.tone}`} role="status">{view.message.text}</p>}
       {body}
+  </>;
+  return (
+    <GameDataContext.Provider value={data}>
+      {live || view.broadcast ? content :
+        <Shell view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
+          onPlayer={setPlayer} onTeam={setTeam} onMatch={setMatch}>{content}</Shell>}
       {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
       {player && <PlayerDialog game={game} l={l} id={player} onClose={() => setPlayer(null)} />}
       {match && <Scorecard l={l} f={match} onClose={() => setMatch(null)} />}
@@ -251,7 +266,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
         <Dialog title={l.name} onClose={() => { setMenu(false); setCopied(''); }}>
           <p>Saved after every match and decision. Seed <code>{l.seed}</code>.</p>
           <div className="menu">
-            <button className="btn btn-line" onClick={() => { setMenu(false); setPast(true); }}>History, records and rules</button>
+            <button className="btn btn-line" onClick={() => { setMenu(false); navigate('history'); }}>History, records and rules</button>
             {!SOLO_ONLY && <button className="btn btn-line" onClick={() => setCopied(download(fileName(l), text()) ? 'Export started. If no file appears, use Copy export instead.' : 'Downloads are blocked here. Use Copy export instead.')}>Export to a file</button>}
             <button className="btn btn-line" onClick={async () => setCopied((await copyText(text())) ? 'Export copied. Paste it into a .json file to keep it.' : 'Copying is blocked here.')}>Copy export</button>
             <button className="btn btn-line" onClick={onLeave}>Save and leave</button>

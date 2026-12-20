@@ -67,8 +67,12 @@ try {
   p.on('pageerror', (e) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
 
+  const navigate = async (label: string) => {
+    if (await p.isVisible('.gm-toggle')) await p.click('.gm-toggle');
+    await p.getByRole('navigation', { name: 'League pages' }).getByText(label, { exact: true }).click();
+  };
   step('New dynasty as DC');
-  await p.goto(URL); await p.click('text=Play dynasty'); await p.click('text=New dynasty');
+  await p.goto(URL); await p.click('text=New league');
   await p.click('[data-id=DC]'); await p.fill('label:has-text("Seed") input', 'e2e-seed'); await p.fill('label:has-text("Dynasty name") input', 'Capital Gains');
   await p.click('summary:has-text("House rules")');
   assert.ok(await p.isChecked('label:has-text("Expansion teams") input'), 'Expansion is on by default');
@@ -110,20 +114,32 @@ try {
   assert.equal(l.teams.DC!.purse, 3950 - spent);
   step(`Won Pathirana for ${mp.contract!.salary} lakh, purse debited once`);
 
+  await navigate('Player ratings');
+  await p.locator('.gm-star').first().click();
+  await saved(p);
+  const compare = p.locator('.gm-data input[type=checkbox]');
+  await compare.nth(0).check(); await compare.nth(1).check();
+  await p.click('text=Compare (2/3)'); await p.waitForSelector('text=Player comparison');
+  await p.keyboard.press('Escape');
+  await navigate('Shortlist');
+  assert.equal(await p.locator('.gm-data tbody tr').count(), 1);
+  await p.keyboard.press('/'); await p.fill('.gm-query', 'Kohli'); await p.keyboard.press('Enter');
+  await p.waitForSelector('.player-tags'); await p.keyboard.press('Escape');
+  await navigate('Dashboard');
   await p.selectOption('.match-plan select', 'field');
-  await p.click('.hub-tabs >> text=Club');
+  await navigate('Finances');
   await p.click('text=Upgrade for');
   await saved(p);
   await shot(p, 'club');
   step('Edit the XI, sim a match, reload, carry on');
-  await p.click('.hub-tabs >> text=Squad and XI');
+  await navigate('Squad and XI');
   await p.click('.xi li:first-child .pname');
   await p.click('text=Scout for');
   await p.waitForSelector('text=Scout report');
   await shot(p, 'scouting');
   await p.keyboard.press('Escape');
   await p.click('.xi li:nth-child(2) [aria-label$=" up"]'); await p.click('text=Save XI'); await p.waitForSelector('h2:has-text("Your XI")'); await shot(p, 'xi');
-  await p.click('.hub-tabs >> text=Season'); await p.click('text=Sim next match'); await p.waitForSelector('.toast'); await saved(p); await shot(p, 'hub');
+  await navigate('Dashboard'); await p.click('text=Sim next match'); await p.waitForSelector('.toast'); await saved(p); await shot(p, 'hub');
   await p.click('text=Sim week'); await p.waitForSelector('text=A week has been played'); await saved(p);
   const played = (await check(p, 'mid-season')).fixtures.filter((f) => f.result).length;
   await p.reload(); await p.waitForSelector('text=Sim next match');
@@ -133,8 +149,8 @@ try {
   assert.equal(club.scouts.length, 1);
   assert.equal((await check(p, 'after reload')).fixtures.filter((f) => f.result).length, played);
   await toPlayoffs(p); await saved(p);
-  for (const t of ['Table', 'Stats', 'Fixtures', 'History']) { await p.click(`.hub-tabs >> text=${t}`); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
-  await p.click('.hub-tabs >> text=Season'); await playoffs(p); await shot(p, 'champions');
+  for (const t of ['Standings', 'Leaders', 'Schedule', 'History']) { await navigate(t); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
+  await navigate('Dashboard'); await playoffs(p); await shot(p, 'champions');
   await p.locator('section:has(> h2:has-text("Team overalls"))').screenshot({ path: `${OUT}/dynasty-overalls-recap.png` });
   await p.locator('section:has(> h2:has-text("Rating changes"))').screenshot({ path: `${OUT}/dynasty-rating-changes.png` });
 

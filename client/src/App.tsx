@@ -36,7 +36,7 @@ export function App() {
   const [teamId, setTeam] = useState<TeamId | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [urlCode, setUrlCode] = useState(codeInUrl);
-  const [dynasty, setDynasty] = useState(dynastyAt);
+  const [dynasty, setDynasty] = useState(() => dynastyAt() ?? (codeInUrl() || savedSolo() ? null : { id: null }));
   const markOpen = useCallback((id: string | null) => markDynasty({ id }), []);
   const setName = (n: string) => { setNameState(n); store.set('local', 'paddleup.name', n.trim() || null); };
 
@@ -64,7 +64,7 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, [session]);
 
-  if (dynasty) return <Suspense fallback={<main className="message"><p role="status">Loading Dynasty.</p></main>}><DynastyApp openId={dynasty.id} onOpen={markOpen} onExit={() => { markDynasty(null); setDynasty(null); }} /></Suspense>;
+  if (dynasty) return <Suspense fallback={<main className="message"><p role="status">Loading Cricket GM…</p></main>}><DynastyApp openId={dynasty.id} onOpen={markOpen} onExit={() => { markDynasty(null); setDynasty(null); }} /></Suspense>;
   if (session?.kind === 'solo') return <SoloScreen game={session.game} />;
   if (session?.kind === 'room') return <RoomScreen client={session.client} onHome={toHome} />;
   if (urlCode) {

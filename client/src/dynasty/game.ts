@@ -3,7 +3,7 @@ import { completeTrade, declineOffer } from '../../../shared/dynasty/trades.ts';
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
 import { AuctionRunner } from '../../../shared/runner.ts';
 import {
-  RuleError, beginOffseason, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, simulate, type SimMode,
+  RuleError, beginOffseason, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, toggleShortlist, simulate, type SimMode,
   draftDone, draftNext, finishDraft,
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
@@ -147,6 +147,7 @@ export class DynastyGame {
       leave: () => undefined, playAgain: () => undefined,
     };
   }
+  shortlist = (id: string) => this.apply(l => toggleShortlist(l, id));
   toggleWatch(id: string): void {
     const w = this.view.league.watch;
     this.apply((l) => setWatch(l, w.includes(id) ? w.filter((x) => x !== id) : [...w, id]));

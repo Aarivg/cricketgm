@@ -21,3 +21,18 @@ export function salaryAt(l: League, id: string, year: number, team: string) {
   }
   return contract?.[0] === team ? contract[1] : clubSeason(p,year,team)?.salary ?? 0;
 }
+
+/** A player can have several clubs in a season. Use either the season total or its
+ * stints, never both. A zero year selects the entire simulated career. */
+export function playerTotals(p: DPlayer, year = 0, team = '') {
+  const lines = p.seasons.filter(s => !year || s.season === year)
+    .flatMap(s => team ? clubLines(s).filter(line => line.teamId === team) : [s]);
+  const sum = (field: 'm' | 'runs' | 'balls' | 'outs' | 'fours' | 'sixes' | 'wkts' | 'conceded' | 'bowlBalls') =>
+    lines.reduce((n, s) => n + s[field], 0);
+  const clubs = new Set(lines.flatMap(s => clubLines(s).map(line => line.teamId)));
+  return {
+    clubs: Array.from(clubs).join(' / '), matches: sum('m'), runs: sum('runs'), balls: sum('balls'), outs: sum('outs'),
+    high: Math.max(0, ...lines.map(line => line.hs)), fours: sum('fours'), sixes: sum('sixes'),
+    wickets: sum('wkts'), conceded: sum('conceded'), bowled: sum('bowlBalls'),
+  };
+}

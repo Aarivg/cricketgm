@@ -51,7 +51,7 @@ export function Home(p: Props) {
   return (
     <div className="home">
       <header className="home-head">
-        <h1 className="wordmark"><svg viewBox="0 0 44 52" aria-hidden="true"><g transform="rotate(-24 22 26)" fill="currentColor"><rect x="18" y="26" width="8" height="25" rx="3"/><rect x="4" y="2" width="36" height="33" rx="11"/><path fill="var(--night)" d="M22 7l3.3 7 7.7 1-5.7 5.4 1.4 7.6-6.7-3.7-6.8 3.7 1.5-7.6L11 15l7.7-1Z"/></g></svg>IPL Dynasty</h1>
+        <h1 className="wordmark"><svg viewBox="0 0 44 52" aria-hidden="true"><g transform="rotate(-24 22 26)" fill="currentColor"><rect x="18" y="26" width="8" height="25" rx="3"/><rect x="4" y="2" width="36" height="33" rx="11"/><path fill="var(--night)" d="M22 7l3.3 7 7.7 1-5.7 5.4 1.4 7.6-6.7-3.7-6.8 3.7 1.5-7.6L11 15l7.7-1Z"/></g></svg>Cricket GM</h1>
         <button className="btn btn-quiet home-help" onClick={() => setHelp(true)}><span aria-hidden="true">?</span>How to play</button>
       </header>
       {p.resumable && (
@@ -62,7 +62,7 @@ export function Home(p: Props) {
           <div className="kicker">Career mode <span>2027 – 2039</span></div>
           <h2>Dynasty</h2>
           <p>Sign real cricketers at auction, pick your XI and chase IPL titles across 13 seasons.</p>
-          <button className="btn btn-main" onClick={p.onDynasty}>Play dynasty <span aria-hidden="true">→</span></button>
+          <button className="btn btn-main" onClick={p.onDynasty}>My leagues <span aria-hidden="true">→</span></button>
         </div>
       </section>
       <main>

@@ -158,7 +158,7 @@ const leagueSchema = z.object({
     picks: z.array(z.object({ teamId, playerId: z.string().nullable(), from: teamId.nullable(), cost: money, why: z.string() })),
   }).nullable(),
   agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
-  notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()),
+  notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()), shortlist: z.array(z.string()).optional(),
   history: z.array(z.object({
     payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),
     matches: z.array(z.object({id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,

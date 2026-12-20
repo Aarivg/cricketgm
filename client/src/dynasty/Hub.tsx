@@ -1,3 +1,5 @@
+import { Players } from './Players.tsx';
+import { finances } from '../../../shared/dynasty/career.ts';
 import { inbox } from '../../../shared/dynasty/trades.ts';
 import { Trades } from './Trades.tsx';
 import { FranchiseHistory } from './FranchiseHistory.tsx';
@@ -25,27 +27,39 @@ import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
-export type HubTab = 'home' | 'trades' | 'club' | 'squad' | 'fixtures' | 'table' | 'stats' | 'circuit' | 'news' | 'history';
-const TABS: [HubTab, string][] = [['home', 'Season'], ['squad', 'Squad and XI'], ['trades', 'Trades'], ['news', 'News'], ['club', 'Club'], ['fixtures', 'Fixtures'], ['table', 'Table'], ['stats', 'Stats'], ['circuit', 'Circuit'], ['history', 'History']];
+import type { HubTab } from './Shell.tsx';
 interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, ...p }: P & { tab: HubTab; setTab: (t: HubTab) => void }) {
-  const offers = inbox(p.view.league);
-  const offer = offers[0];
-  return (
-    <div className="dyn-page">
-      <nav className="hub-tabs" aria-label="Franchise hub">{TABS.map(([id, label]) => <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={(e) => { setTab(id); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center' }); }}>{label}{id === 'trades' && offer && <span className="trade-count">{offers.length}</span>}</button>)}</nav>
-      {tab === 'home' && offer && <aside className="club-card trade-bar trade-alert">
-        <div><strong>Trade offer from {teamName(offer.partner)}</strong>
-          <div className="muted">Respond before your round {offer.deadline} match.</div></div>
-        <button className="btn btn-main" onClick={() => setTab('trades')}>View offer</button>
-      </aside>}
-      {tab === 'home' ? <Season {...p} /> : tab === 'trades' ? <Trades {...p} /> : tab === 'news' ? <News l={p.view.league} onMatch={p.onMatch} onPlayer={p.onPlayer}/> : tab === 'club' ? <Club game={p.game} l={p.view.league} /> : tab === 'squad' ? <Squad {...p} /> : tab === 'fixtures' ? <Fixtures {...p} /> : tab === 'table' ? <Table {...p} /> : tab === 'stats' ? <Stats {...p} /> : tab === 'circuit' ? <Circuit l={p.view.league} onPlayer={p.onPlayer}/> : <History {...p} />}
-    </div>
-  );
+  const l = p.view.league;
+  const offer = inbox(l)[0];
+  function page() {
+    switch (tab) {
+      case 'home': return <Season {...p} go={setTab}/>;
+      case 'trades': return <Trades {...p}/>;
+      case 'news': return <News l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
+      case 'club': return <Club game={p.game} l={l}/>;
+      case 'squad': return <Squad {...p}/>;
+      case 'fixtures': return <Fixtures {...p}/>;
+      case 'table': return <Table {...p}/>;
+      case 'playoffs': return <Bracket l={l} rows={table(l)} onMatch={p.onMatch}/>;
+      case 'stats': return <Stats {...p}/>;
+      case 'circuit': return <Circuit l={l} onPlayer={p.onPlayer}/>;
+      case 'history': return <History {...p}/>;
+      default: return <Players key={tab} l={l} game={p.game} start={tab} onPlayer={p.onPlayer}/>;
+    }
+  }
+  return <div className="dyn-page">
+    {tab === 'home' && offer && <aside className="club-card trade-bar trade-alert">
+      <div><strong>Trade offer from {teamName(offer.partner)}</strong>
+        <div className="muted">Respond before your round {offer.deadline} match.</div></div>
+      <button className="btn btn-main" onClick={() => setTab('trades')}>View offer</button>
+    </aside>}
+    {page()}
+  </div>;
 }
 
-function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
+function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: HubTab) => void }) {
   const l = view.league, me = l.userTeam;
   const rows = table(l);
   const mine = rows.find((r) => r.teamId === me)!;
@@ -60,10 +74,26 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
   const derby = fixture && rivalry(l,fixture.home,fixture.away);
   const venue = fixture && venueFor(l, fixture);
   const xi = lineupFor(l, me, nextMine?.date ?? null);
-  const recent = [...played].reverse().slice(0, 4);
+  const recent = [...played].reverse().slice(0, 3);
+  const form = played.filter(f => f.home === me || f.away === me).slice(-5);
+  const books = finances(l);
+  const roster = squadOf(l, me).sort((a, b) => overall(b) - overall(a));
+  const link = (id: HubTab, label: string) => <button className="linkish" onClick={() => go(id)}>{label} →</button>;
   return (
     <>
-      <section className="next">
+      <div className="gm-record">
+        <div><h1>{teamName(me)}</h1><span>{l.season} · {mine.played ? ordinal(mine.rank) + ' in the league' : 'League opener'}</span></div>
+        <div><small>Record</small><b>{mine.wins}–{mine.losses}</b></div>
+        <div><small>Points</small><b>{mine.points}</b></div>
+        <div><small>Net run rate</small><b>{signed(mine.nrr)}</b></div>
+        <div><small>Last five</small><div className="gm-form">{!form.length ? '—' : form.map(f =>
+          <button key={f.id} onClick={() => onMatch(f)} title={niceDate(f.date) + ' · ' + f.home + ' v ' + f.away}
+            className={f.result!.winner === me ? 'win' : 'loss'}>{f.result!.winner === me ? 'W' : 'L'}</button>)}</div></div>
+        <div><small>Fan support</small><b>{l.career.fans}%</b></div>
+      </div>
+      <div className="gm-dash">
+      <section className="next gm-panel">
+        <header><h2>{inPlayoffs ? 'Playoffs' : 'Next match'}</h2>{link('squad', 'Set XI')}</header>
         {inPlayoffs && next ? (
           <>
             <p className="next-when">{stageName(l, next)}, {niceDate(next.date)} · {l.rules.venues[venueFor(l,next)]?.name}</p>
@@ -78,7 +108,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
           </>
         ) : nextMine ? (
           <>
-            <p className="next-when">Your next match, {niceDate(nextMine.date)}, {l.rules.venues[nextMine.home]?.name}</p>
+            <p className="next-when">{stageName(l, nextMine)} · {niceDate(nextMine.date)} · {l.rules.venues[nextMine.home]?.name}</p>
             <Versus l={l} f={nextMine} rows={rows} />
           </>
         ) : <p className="next-when">Your league matches are done. {l.fixtures.filter((f) => !f.result).length} left to play elsewhere.</p>}
@@ -107,25 +137,45 @@ function Season({ game, view, onPlayer, onMatch, onTeam }: P) {
         {xi.problems.length > 0 && <p className="dock-hint" role="alert">{xi.problems.join(' ')} Fix it under Squad and XI.</p>}
         {(() => { const hurt = squadOf(l, me).filter((p) => p.injury); return hurt.length > 0 && <p className="muted">Injured: {hurt.map((p, k) => <span key={p.id}>{k ? ', ' : ''}<PName p={p} onOpen={onPlayer} /> ({p.injury!.what}, misses {p.injury!.left} more)</span>)}.</p>; })()}
       </section>
-      {inPlayoffs && <Bracket l={l} rows={rows} onMatch={onMatch}/>}
-      <div className="pre">
-        <section>
-          <h2>Where you stand</h2>
-          {mine.played > 0 && <p><strong className="big">{ordinal(mine.rank)}</strong> {mine.points} points from {mine.played}, net run rate {signed(mine.nrr)}</p>}
-          <MiniTable l={l} rows={rows} me={me} cut={playoffPlaces(l)} onTeam={onTeam} />
-        </section>
-        <section>
-          {last?.result?.recap && <><h2>Match report</h2><p className="scout-note">{last.result.recap} Fan support · {l.career.fans}/100</p></>}
-          {trends.length > 0 && <><h3>League headlines</h3><ul className="plain">{trends.map(p => <li key={p.id}><PName p={p} onOpen={onPlayer} /> {p.profile.streak > 0 ? 'shines' : 'struggles'} for {p.contract!.teamId} in {Math.abs(p.profile.streak)} straight games</li>)}</ul></>}
-          {recent.length ? <><h2>Latest results</h2>
-            <ul className="fxs">{recent.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
-          </> : <>
-            <h2>Opening fixtures</h2>
-            <ul className="fxs">{l.fixtures.filter(f => f.home === me || f.away === me).slice(0, 5).map(f => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
-          </>}
-          {last && !last.result?.recap && <p className="muted">Player of the last match: <PName p={l.players[last.result!.best]!} onOpen={onPlayer} /></p>}
-        </section>
+      <section className="gm-panel gm-standings">
+        <header><h2>Standings</h2>{link('table', 'Full table')}</header>
+        <div className="gm-scroll"><MiniTable l={l} rows={rows} me={me} cut={playoffPlaces(l)} onTeam={onTeam}/></div>
+        <p className="muted">Top {playoffPlaces(l)} advance · {leagueRounds(l.fixtures)} matches per team</p>
+      </section>
+      <section className="gm-panel">
+        <header><h2>{mine.played ? 'Team leaders' : 'Top players'}</h2>{link(mine.played ? 'stats' : 'squad', mine.played ? 'League leaders' : 'Squad')}</header>
+        <div className="gm-leaders">{(['runs','wkts'] as const).map(key => <div key={key}>
+          <h3>{mine.played ? key === 'runs' ? 'Runs' : 'Wickets' : key === 'runs' ? 'Batting' : 'Bowling'}</h3>
+          {mine.played ? leaders(l,l.season,key,me).slice(0,3).map(({p,s}) =>
+            <div key={p.id}><PName p={p} onOpen={onPlayer}/><b>{s[key]}</b></div>) :
+            [...roster].sort((a,b) => key === 'runs' ? b.bat - a.bat : b.bowl - a.bowl).slice(0,3).map(p =>
+              <div key={p.id}><PName p={p} onOpen={onPlayer}/><b>{Math.round(key === 'runs' ? p.bat : p.bowl)}</b></div>)}
+        </div>)}</div>
+      </section>
+      <section className="gm-panel">
+        <header><h2>Front office</h2>{link('club','Finances')}</header>
+        <dl className="kv">
+          <div><dt>Franchise purse</dt><dd>{formatCr(l.teams[me]!.purse)}</dd></div>
+          <div><dt>Club budget</dt><dd>{formatCr(l.career.budget)}</dd></div>
+          <div><dt>Season profit</dt><dd>{formatCr(books.profit)}</dd></div>
+          <div><dt>Academy</dt><dd>Level {l.career.academy}</dd></div>
+          <div><dt>Squad</dt><dd>{roster.length} players · {roster.filter(p=>p.overseas).length} overseas</dd></div>
+        </dl>
+      </section>
+      <section className="gm-panel">
+        <header><h2>{recent.length ? 'Latest results' : 'Opening fixtures'}</h2>{link('fixtures','Schedule')}</header>
+        <ul className="fxs">{(recent.length ? recent : l.fixtures.filter(f => f.home === me || f.away === me).slice(0, 3)).map(f =>
+          <MatchLine key={f.id} l={l} f={f} onOpen={onMatch}/>)}</ul>
+      </section>
+      <section className="gm-panel">
+        <header><h2>League news</h2>{link('news', 'All stories')}</header>
+        {last?.result && <><button className="linkish" onClick={() => onMatch(last)}>{last.home} v {last.away} · {niceDate(last.date)}</button>
+          <p>{last.result.recap ?? <>Player of the match · <PName p={l.players[last.result.best]!} onOpen={onPlayer}/></>}</p></>}
+        {!last && <p>The {l.season} season opens with {next?.home} against {next?.away}. {playoffPlaces(l)} teams will reach the playoffs.</p>}
+        <ul className="plain">{trends.map(p => <li key={p.id}><PName p={p} onOpen={onPlayer}/> {p.profile.streak > 0 ? 'shines' : 'struggles'} for {p.contract!.teamId} in {Math.abs(p.profile.streak)} straight games</li>)}</ul>
+      </section>
       </div>
+      {inPlayoffs && <Bracket l={l} rows={rows} onMatch={onMatch}/>}
       {l.notes.length > 0 && played.length === 0 && <section><h2>Late signings</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><Paddle id={n.teamId} size="s" /><span>{n.text}</span></li>)}</ul></section>}
     </>
   );
@@ -144,7 +194,7 @@ function MiniTable({ l, rows, me, cut, onTeam }: { l: League; rows: TableRow[]; 
   const { strengths } = leagueStrengths(l);
   return (
     <table className="stats ladder"><thead><tr><th>Team</th><th title="Team overall: average rating of the best lawful XI">Ovr</th><th>P</th><th>W</th><th>L</th><th>Pts</th><th>NRR</th></tr></thead>
-      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><button className="linkish ladder-team" aria-label={`${teamName(r.teamId)} team page`} onClick={() => onTeam(r.teamId)}><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /></button></td><td>{strengths[r.teamId]!.overall.toFixed(1)}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
+      <tbody>{rows.map((r) => <tr key={r.teamId} className={`${r.teamId === me ? 'mine' : ''}${r.rank === cut ? ' cut' : ''}`}><td><button className="linkish ladder-team" aria-label={`${teamName(r.teamId)} team page`} onClick={() => onTeam(r.teamId)}><span className="rk">{r.rank}</span><Paddle id={r.teamId} size="s" /><span className="gm-full-team">{teamName(r.teamId)}</span></button></td><td>{strengths[r.teamId]!.overall.toFixed(1)}</td><td>{r.played}</td><td>{r.wins}</td><td>{r.losses}</td><td><strong>{r.points}</strong></td><td>{signed(r.nrr)}</td></tr>)}</tbody></table>
   );
 }
 
@@ -235,7 +285,7 @@ function Table({ view, onTeam, onMatch }: P) {
   return (
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
-      <MiniTable l={l} rows={rows} me={l.userTeam} cut={playoffPlaces(l)} onTeam={onTeam} />
+      <div className="gm-scroll"><MiniTable l={l} rows={rows} me={l.userTeam} cut={playoffPlaces(l)} onTeam={onTeam} /></div>
       <Odds l={l}/>
       <Bracket l={l} rows={rows} onMatch={onMatch}/>
       <p className="muted">{playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>

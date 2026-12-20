@@ -65,7 +65,7 @@ const noSideScroll = async (p: Page, where: string) => {
 async function solo(): Promise<void> {
   step('Solo: start as KKR on a phone-sized screen');
   const p = await session(390, 844);
-  await p.goto(URL);
+  await p.goto(URL); await p.click('text=Single auction');
   await noSideScroll(p, 'Home');
   await p.click('[data-id=KKR]');
   await shot(p, 'solo-1-home');
@@ -106,7 +106,7 @@ async function room(): Promise<void> {
   step('Room: A creates, B joins from the link');
   const a = await session(1440, 900);
   const b = await session(390, 844);
-  await a.goto(URL);
+  await a.goto(URL); await a.click('text=Single auction');
   await a.click('[data-id=CSK]');
   await a.fill('input[autocomplete=nickname]', 'Asha');
   await a.click('text=Create room');
