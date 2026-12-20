@@ -5,7 +5,7 @@ import { News } from './News.tsx';
 import { rivalry } from '../../../shared/dynasty/rivalry.ts';
 import { Circuit } from './Circuit.tsx';
 import { ground, groundRecord } from '../../../shared/dynasty/grounds.ts';
-import { bracket, playoffPlaces, venueFor } from '../../../shared/dynasty/season.ts';
+import { bracket, leagueRounds, playoffPlaces, venueFor } from '../../../shared/dynasty/season.ts';
 import { Odds, FranchiseReport, Legacy } from './Insights.tsx';
 import { Awards, Club, Hall } from './Career.tsx';
 import { forecast } from '../../../shared/dynasty/match.ts';
@@ -212,7 +212,7 @@ function Fixtures({ view, onMatch }: P) {
   return (
     <section>
       <div className="mini-tabs two-up" role="group" aria-label="Show fixtures"><button aria-pressed={only} onClick={() => setOnly(true)}>My matches</button><button aria-pressed={!only} onClick={() => setOnly(false)}>All {l.fixtures.length}</button></div>
-      <p className="muted">The schedule is generated for this dynasty. <Src kind="sim" /></p>
+      <p className="muted">{Object.keys(l.teams).length} teams · {leagueRounds(l.fixtures)} league matches per team · {playoffPlaces(l)} playoff spots. <Src kind="sim" /></p>
       <ul className="fxs fxs-wide">{list.map((f) => <MatchLine key={f.id} l={l} f={f} onOpen={onMatch} />)}</ul>
     </section>
   );

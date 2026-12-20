@@ -401,8 +401,8 @@ describe('offseason', () => {
 });
 
 describe('the long run', () => {
-  it('stays lawful at every stage through 2039, on three seeds, as the league grows to 14', () => {
-    for (const seed of ['run-1', 'run-2', 'run-3']) {
+  for (const seed of ['run-1', 'run-2', 'run-3']) {
+    it(`stays lawful through 2039 as the league grows to 14 teams (${seed})`, () => {
       const ages = new Map<string, number>();
       const end = playTo(2039, newLeague(seed, 'RCB'), (l) => {
         expect(leagueProblems(l)).toEqual([]);
@@ -412,6 +412,11 @@ describe('the long run', () => {
       });
       expect(end.history.map((h) => h.season)).toEqual([2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]);
       expect(end.history.map((h) => h.table.length)).toEqual([10, 12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14]);
+      for (const h of end.history) {
+        const count = h.table.length === 10 ? 14 : h.table.length === 12 ? 16 : 18;
+        expect(h.table.every(row => row.played === count)).toBe(true);
+        expect(h.playoffs).toHaveLength(h.table.length === 10 ? 4 : 5);
+      }
       const bought = (y: number) => end.transactions.filter((t) => t.season === y && t.type === 'retained').length;
       const real = new Set([...Object.keys(newLeague(seed).players), ...NEWCOMERS.players.map((p) => p.id), ...INDIAN_ADDITIONS.players.map((p) => p.id), ...YOUTH.map(p=>p.id)]);
       expect(Object.keys(end.players).filter((id) => !real.has(id))).toEqual([]); // nobody is invented, ever
@@ -421,8 +426,8 @@ describe('the long run', () => {
       const kohli = end.players['ipl27-retained-viratkohli']!;
       expect(kohli.seasons.length).toBeGreaterThan(0);
       expect(new Set(kohli.seasons.map((s) => s.season)).size).toBe(kohli.seasons.length);
-    }
-  }, 120_000);
+    }, 120_000);
+  }
   it('copes with an owner who never bids: squads are still filled lawfully', () => {
     let l = newLeague('idle', 'KKR');
     for (let i = 0; i < 2; i++) {

@@ -280,16 +280,30 @@ describe('expansion', () => {
     while (!draftDone(d)) d = draftNext(d);
     expect(finishDraft(d).auction).toEqual(finishDraft(draft).auction);
   });
-  it.each([10, 12, 14])('schedules 14 games each, seven at home, for %i teams', (n) => {
+  it.each([[10, 14, 70], [12, 16, 96], [14, 18, 126]] as const)('balances %i teams over %i rounds and %i fixtures', (n, rounds, total) => {
     const ids = [...TEAM_IDS, ...EXPANSION_IDS].slice(0, n);
     for (const seed of ['a', 'b', 'c']) {
       const fx = makeSchedule(ids, 2031, seed, DEFAULT_RULES);
-      expect(fx).toHaveLength(n * 7);
-      expect(new Set(fx.map((f) => f.id)).size).toBe(n * 7);
-      for (const t of ids) { expect(fx.filter((f) => f.home === t)).toHaveLength(7); expect(fx.filter((f) => f.away === t)).toHaveLength(7); }
-      for (let r = 1; r <= 14; r++) expect(new Set(fx.filter((f) => f.round === r).flatMap((f) => [f.home, f.away])).size).toBe(n);
+      expect(fx).toHaveLength(total);
+      expect(new Set(fx.map(f => f.id)).size).toBe(total);
+      for (const t of ids) {
+        const home = fx.filter(f => f.home === t).map(f => f.away);
+        const away = fx.filter(f => f.away === t).map(f => f.home);
+        expect(home).toHaveLength(rounds / 2);
+        expect(away).toHaveLength(rounds / 2);
+        expect(new Set([...home, ...away])).toEqual(new Set(ids.filter(id => id !== t)));
+        expect(home.filter(id => away.includes(id))).toHaveLength(5);
+        if (n > 10) {
+          const dates = fx.filter(f => f.home === t || f.away === t).map(f => Date.parse(f.date));
+          expect(dates.slice(1).every((date, i) => date - dates[i]! >= 2 * 86_400_000)).toBe(true);
+        }
+      }
+      for (let r = 1; r <= rounds; r++) expect(new Set(fx.filter((f) => f.round === r).flatMap((f) => [f.home, f.away])).size).toBe(n);
       expect(new Set(fx.map((f) => `${f.home}>${f.away}`)).size).toBe(fx.length);
-      expect(fx.at(-1)!.date <= '2031-06-01').toBe(true);
+      const dates = fx.map(f => f.date);
+      expect(dates).toEqual([...dates].sort());
+      expect(dates.at(-1)! <= '2031-06-01').toBe(true);
+      for (const day of new Set(dates)) expect(dates.filter(d => d === day).length).toBeLessThanOrEqual(2);
     }
   });
   it('can be switched off, and refuses an uneven league', () => {

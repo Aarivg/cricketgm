@@ -34,7 +34,8 @@ function roundsForMany(draw: readonly TeamId[]): Pair[][] {
     const at = (i: number) => (i === 0 ? draw[0]! : draw[1 + ((i - 1 + k) % (n - 1))]!);
     single.push(Array.from({ length: n / 2 }, (_, i): Pair => [at(i), at(n - 1 - i)]));
   }
-  const again = LEAGUE_GAMES - (n - 1);
+  // Every side plays five opponents twice and the rest once.
+  const again = 5;
   const open = new Map(draw.map((t): [TeamId, Pair[]] => [t, []]));
   for (const round of single.slice(again)) for (const m of round) for (const t of m) open.get(t)!.push(m);
   const done = new Set<Pair>();
@@ -47,27 +48,45 @@ function roundsForMany(draw: readonly TeamId[]): Pair[][] {
   }
   return [...single, ...single.slice(0, again).map((round) => round.map(([x, y]): Pair => [y, x]))];
 }
-export const LEAGUE_GAMES = 14;
 
-/** 14 league matches each, seven home and seven away, one per team per round: 70 for 10 teams, 84 for 12, 98 for 14. */
+/** Read the saved calendar so a season already in progress keeps its original length. */
+export const leagueRounds = (fixtures: readonly Fixture[]) =>
+  fixtures.findLast(f => f.stage === 'league')?.round ?? 0;
+
+export function seasonProgress(fixtures: readonly Fixture[]) {
+  const total = leagueRounds(fixtures);
+  const next = fixtures.find(f => f.stage === 'league' && !f.result);
+  return { total, completed: next ? next.round - 1 : total };
+}
+
+/** One match per team per round. Ten, twelve and fourteen teams play 14, 16 and 18 rounds respectively. */
 export function makeSchedule(teams: readonly TeamId[], season: number, seed: string, r: DynastyRules): Fixture[] {
-  if (teams.length < 10 || teams.length > LEAGUE_GAMES || teams.length % 2) throw new Error('The schedule needs 10, 12 or 14 teams');
+  if (![10, 12, 14].includes(teams.length)) throw new Error('The schedule needs 10, 12 or 14 teams');
   const draw = seededOrder(teams, `${seed}|${season}|groups`);
   const rounds = teams.length === 10 ? roundsForTen(draw) : roundsForMany(draw);
   const size = teams.length / 2;
 
   const order = seededOrder(rounds.map((_, i) => String(i)), `${seed}|${season}|rounds`).map(Number);
   const start = `${season}-${r.season.start}`;
-  // Extra teams mean double-headers at the end of a round, so the season stays the same length.
-  const perDay = [...r.season.matchesPerDay];
+  // Use four-day rounds and extra double-headers after expansion to keep the March–May window.
+  const roundDays = teams.length === 10 ? r.season.roundDays : Math.min(4, r.season.roundDays);
+  const perDay = r.season.matchesPerDay.slice(0, roundDays);
   for (let extra = size - perDay.reduce((a, b) => a + b, 0), d = perDay.length - 1; extra > 0; extra--, d = d ? d - 1 : perDay.length - 1) perDay[d]!++;
+  const lastDay = new Set<TeamId>();
   return order.flatMap((ri, n) => {
     const games = seededOrder(rounds[ri]!.map((_, i) => String(i)), `${seed}|${season}|day|${ri}`).map((i) => rounds[ri]![Number(i)]!);
+    // Give clubs from the previous double-header a rest before their next game.
+    if (teams.length > 10 && lastDay.size) {
+      const rested = ([a,b]: Pair) => Number(!lastDay.has(a) && !lastDay.has(b));
+      games.sort((a,b) => rested(b) - rested(a));
+    }
+    lastDay.clear();
     let day = 0, used = 0;
     return games.map(([home, away], i): Fixture => {
       while (used >= (perDay[day % perDay.length] ?? 1)) { day++; used = 0; }
       used++;
-      return { id: `${season}-${String(n * size + i + 1).padStart(2, '0')}`, stage: 'league', round: n + 1, date: addDays(start, n * r.season.roundDays + day), home, away, result: null };
+      if (day === roundDays - 1) { lastDay.add(home); lastDay.add(away); }
+      return { id: `${season}-${String(n * size + i + 1).padStart(2, '0')}`, stage: 'league', round: n + 1, date: addDays(start, n * roundDays + day), home, away, result: null };
     });
   });
 }

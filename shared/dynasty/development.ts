@@ -1,3 +1,4 @@
+import { seasonProgress } from './season.ts';
 import { hash, mulberry32, roll } from '../rng.ts';
 import type { DPlayer, League } from './types.ts';
 
@@ -47,7 +48,7 @@ export function careerDrift(p: DPlayer, year: number, seed: string) {
 export interface DomesticLine { event: string; games: number; runs: number; wickets: number; rate: number; economy: number }
 export const competitions = ['Ranji Trophy','Vijay Hazare Trophy','Syed Mushtaq Ali Trophy','U19','State T20','Overseas T20','First class'];
 // Simulate each appearance in order, so a mid-season report is a prefix of the final card.
-export function domestic(p: DPlayer, year: number, seed: string, rounds = 14): DomesticLine[] {
+export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, totalRounds = 1): DomesticLine[] {
   if (p.origin === 'prospect' || p.retired || !rounds) return [];
   const rnd = mulberry32(hash(seed + '|circuit|' + year + '|' + p.id));
   const events = p.overseas ? ['Overseas T20','First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
@@ -56,7 +57,7 @@ export function domestic(p: DPlayer, year: number, seed: string, rounds = 14): D
     const long = event === 'Ranji Trophy' || event === 'First class';
     const factor = long ? .42 : event === 'Vijay Hazare Trophy' || event === 'U19' ? .68 : 1;
     const scheduled = 4 + Math.floor(rnd() * 5);
-    const games = Math.min(scheduled, Math.ceil(rounds * scheduled / 14));
+    const games = Math.min(scheduled, Math.ceil(rounds * scheduled / totalRounds));
     const draw = mulberry32(hash([seed,year,event,p.id].join('|')));
     const bat = Math.max(1, p.profile.talent.bat + 24 * (draw() - .5));
     const bowl = p.bowl ? Math.max(1,p.profile.talent.bowl + 24 * (draw() - .5)) : 0;
@@ -75,8 +76,8 @@ export function domestic(p: DPlayer, year: number, seed: string, rounds = 14): D
 }
 export function circuitReport(l: League, p: DPlayer) {
   if (p.contract || (l.phase !== 'season' && l.phase !== 'playoffs')) return p;
-  const rounds = (l.fixtures.find(f=>f.stage==='league' && !f.result)?.round ?? 15)-1;
-  return rounds ? { ...p, domestic:domestic(p,l.season,l.seed,rounds) } : p;
+  const { completed, total } = seasonProgress(l.fixtures);
+  return completed ? { ...p, domestic:domestic(p,l.season,l.seed,completed,total) } : p;
 }
 
 export function circuitForm(lines: DomesticLine[]) {

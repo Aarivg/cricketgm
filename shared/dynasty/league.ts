@@ -22,7 +22,7 @@ import { IDEAL, bowlingOptions, ratingValue, keepScore, roleDepth, squadOf } fro
 import { newcomersFor } from './newcomers.ts';
 import { progress, seasonForm, seasonNorms } from './progression.ts';
 import { DEFAULT_RULES, capFor, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
-import { makeSchedule, nextPlayoff, seededOrder, standings, roundName, venueFor, isNeutral, playoffPlaces } from './season.ts';
+import { leagueRounds, makeSchedule, nextPlayoff, seededOrder, standings, roundName, venueFor, isNeutral, playoffPlaces } from './season.ts';
 import { SOURCE_ID, openingOrder, openingPlayers, openingPurse } from './source.ts';
 import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture, League, MatchResult, RecordKey, SeasonStats, Transaction } from './types.ts';
 
@@ -464,7 +464,7 @@ function checkpoint(l: League, f: Fixture): string | null {
   const hurt = (l.fixtures.find((x) => x.id === f.id)?.result?.injuries ?? []).filter((x) => x.teamId === l.userTeam);
   if (hurt.length) return `${hurt.map((x) => `${l.players[x.id]!.name} is injured (${x.what}) and misses ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('. ')}. Check your XI and substitutes.`;
   const mine = l.fixtures.filter((x) => x.stage === 'league' && x.result && (x.home === l.userTeam || x.away === l.userTeam));
-  if (mine.length === 7) return 'Halfway through the league stage. A good time to review your XI.';
+  if (mine.length * 2 === leagueRounds(l.fixtures)) return 'Halfway through the league stage. A good time to review your XI.';
   const last = mine.slice(-4).map((x) => x.result!.winner === l.userTeam);
   if (last.length >= 3 && last.slice(-3).every((w) => !w) && (last.length < 4 || last[0])) return 'Three defeats in a row. Want to change the side?';
   const back = squadOf(l, l.userTeam).filter((p) => p.availableAfter && p.availableAfter >= f.date && isAvailable(p, nextUserFixture(l)?.date ?? null));

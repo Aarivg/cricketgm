@@ -1,6 +1,6 @@
 # Dynasty
 
-Run a ten-team franchise from the 2027 mini-auction to the last real player intake in 2039. You can enable two expansion drafts when creating a dynasty.
+Run a ten-team franchise from the 2027 mini-auction to the last real player intake in 2039. Expansion is enabled by default. Turn it off under House rules when creating a dynasty to keep ten teams.
 
 ## Start or resume
 
@@ -30,7 +30,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 **Auction, season, playoffs, recap, offseason, auction.** With expansion enabled, 2028 and 2031 add a draft before the mega auction. The 2039 recap closes the career.
 
 - **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
-- **Season.** 14 matches each, seven home and seven away: 70 league matches with 10 teams, 84 with 12 and 98 with 14. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
+- **Season.** Each team plays 14 matches in a ten-team league, 16 with 12 teams and 18 with 14 teams. That gives 70, 96 and 126 regular-season fixtures respectively. Half are at home. Each team faces every opponent once and five opponents twice. Existing seasons keep their saved fixtures. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
 - **Playoffs.** Ten teams use Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final. With 12 or 14 teams the top six advance. Seeds 3 and 4 host 6 and 5. Seed 1 hosts the lower-ranked winner and seed 2 hosts the other. A predetermined venue hosts a neutral final. Existing saves already in Qualifier 1 finish the old bracket.
 - **Offseason.** Everyone ages once. Some retire, expired deals end, new players arrive. You retain (mega) or release (mini), and see the exact purse before you lock.
 

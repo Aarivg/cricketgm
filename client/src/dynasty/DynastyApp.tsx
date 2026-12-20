@@ -142,7 +142,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
       <p className="muted">Dynasties are kept in this browser only. Export one to back it up or move it.</p>
       {slots?.length === 0 && <section className="career-intro">
         <div><strong>{SOURCE.auctionPlayers.length} players</strong><h3>Opening auction</h3><p>Star targets before bidding. Check each rival’s purse and keep enough to fill your open slots.</p></div>
-        <div><strong>14 matches</strong><h3>League stage</h3><p>Adjust your XI for the pitch and the opposition. Four qualify, rising to six with expansion.</p></div>
+        <div><strong>14–18 matches</strong><h3>League stage</h3><p>Play 14 matches with 10 teams, 16 with 12 and 18 with 14. Six teams qualify after expansion.</p></div>
         <div><strong>2028</strong><h3>New XI rule</h3><p>Start up to five overseas players from 2028. The squad limit stays at eight.</p></div>
       </section>}
       {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onDeleted); setGone(null); }}>Delete dynasty</button></div></Dialog>}
@@ -154,7 +154,7 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
   const [team, setTeam] = useState<TeamId | null>(null);
   const [name, setName] = useState('');
   const [seed, setSeed] = useState(() => randomId().slice(0, 8));
-  const [rules, setRules] = useState<DynastyRules>({ ...DEFAULT_RULES, ipl: true, expansion: { ...DEFAULT_RULES.expansion, waves: [] } });
+  const [rules, setRules] = useState<DynastyRules>({ ...DEFAULT_RULES, ipl: true });
   const [costs, setCosts] = useState(DEFAULT_RULES.retention.costsLakh.map((c) => c / 100).join(', '));
   const parsed: DynastyRules = { ...rules, retention: rules.ipl ? { ...DEFAULT_RULES.retention, rightToMatch: rules.retention.rightToMatch, costsLakh: [1800,1400,1100,1800,1400,400] } : { ...rules.retention, costsLakh: costs.split(',').map((x) => Math.round(Number(x.trim()) * 100)) } };
   const problems = rulesProblems(parsed);
@@ -194,9 +194,9 @@ function NewDynasty({ onBack, onCreate }: { onBack: () => void; onCreate: (l: Le
           {num('Minimum squad', rules.squad.min, (n) => ({ ...rules, squad: { ...rules.squad, min: n } }))}
         </div>
         <label className="field"><span>Retention costs in ₹ Cr, first player to last</span><input value={costs} onChange={(e) => setCosts(e.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two fictional teams join through a draft in 2028, and two more at the next mega auction.</small></span></label>
+        <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two fictional franchises join at each of the first two mega auctions. The season grows to 16 matches per team, then 18.</small></span></label>
         <label className="check"><input type="checkbox" checked={rules.retention.rightToMatch} onChange={e => setRules({ ...rules, retention: { ...rules.retention, rightToMatch: e.target.checked } })} /><span>Right to Match<small>Each unused retention becomes a card at the mega auction.</small></span></label>
-        <button className="btn btn-line" onClick={() => { setRules(DEFAULT_RULES); setCosts(DEFAULT_RULES.retention.costsLakh.map((c) => c / 100).join(', ')); }}>Use the defaults</button>
+        <button className="btn btn-line" onClick={() => { setRules({ ...DEFAULT_RULES, ipl: true }); setCosts(DEFAULT_RULES.retention.costsLakh.map((c) => c / 100).join(', ')); }}>Use the defaults</button>
       </details>
       <div className="dock"><div className="dock-in dock-one">
         {problems.length > 0 && <p className="dock-hint" role="alert">{problems[0]}</p>}

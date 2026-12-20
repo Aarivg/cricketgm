@@ -10,7 +10,7 @@ No account or download is required.
 
 ## Dynasty
 
-Start at the 2027 mini-auction and run your franchise through 2039. Keep the ten teams or enable expansion drafts to grow the league to fourteen.
+Run your franchise from the 2027 mini-auction through 2039. By default, 12 teams play 16 matches from 2028, then 14 teams play 18 from 2031.
 
 Scout players on the domestic circuit, invest in your academy and give prospects time in the XI. A batter’s overall rating can hide a weakness against spin or a knack for scoring in the powerplay. Check the pitch, study the opposition and pick your XI.
 

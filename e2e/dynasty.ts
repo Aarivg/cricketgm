@@ -54,7 +54,7 @@ try {
   await p.goto(URL); await p.click('text=Play dynasty'); await p.click('text=New dynasty');
   await p.click('[data-id=DC]'); await p.fill('label:has-text("Seed") input', 'e2e-seed'); await p.fill('label:has-text("Dynasty name") input', 'Capital Gains');
   await p.click('summary:has-text("House rules")');
-  await p.check('label:has-text("Expansion teams") input');
+  assert.ok(await p.isChecked('label:has-text("Expansion teams") input'), 'Expansion is on by default');
   await p.click('text=Start the 2027 auction');
   await p.click('[aria-label="Target Matheesha Pathirana"]');
   await p.click('text=Enter the auction');
