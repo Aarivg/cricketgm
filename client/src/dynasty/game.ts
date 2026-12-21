@@ -1,10 +1,11 @@
+import { enterOffseason } from '../../../shared/dynasty/jobs.ts';
 import { signFreeAgent } from '../../../shared/dynasty/freeAgents.ts';
 import { finishPlayoff, prepareBroadcast, type Broadcast } from '../../../shared/dynasty/playback.ts';
 import { completeTrade, declineOffer } from '../../../shared/dynasty/trades.ts';
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
 import { AuctionRunner } from '../../../shared/runner.ts';
 import {
-  RuleError, beginOffseason, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, toggleShortlist, simulate, type SimMode,
+  RuleError, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, toggleShortlist, simulate, type SimMode,
   draftDone, draftNext, finishDraft,
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
@@ -236,7 +237,8 @@ export class DynastyGame {
 
   // ---- offseason ----
 
-  startOffseason = () => this.apply(beginOffseason);
+  startOffseason = () => this.apply(l=>enterOffseason(l));
+  takeJob = (team:string) => this.apply(l=>enterOffseason(l,team));
   decide = (d: League['decisions']) => this.apply((l) => setDecisions(l, d));
   lock = () => this.apply(lockDecisions);
   draftPick = () => this.apply(draftNext);

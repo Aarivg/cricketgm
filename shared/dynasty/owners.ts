@@ -1,3 +1,4 @@
+import { direction,timelineFit } from './direction.ts';
 /** How AI owners value players, decide who to keep, and explain themselves. Same rules and money as the user. */
 import { circuitForm } from './development.ts';
 import { strategy } from './market.ts';
@@ -567,8 +568,9 @@ export function keepScore(p: DPlayer, cost: number, l: League, teamId: TeamId, d
   const last = p.seasons.find((x) => x.season === l.season - 1);
   const used = last ? Math.min(1, last.m / 10) : 0;
   const scarce = depth <= STARTERS[p.role] ? 1.12 : depth > IDEAL[p.role] ? 0.8 : 1;
-  const score = worth * KEEP_MARKET * scarce * (0.88 + 0.18 * used) - cost * style.thrift;
-  const bits = [`rated ${overall(p)}`, `age ${p.age}`, ...why];
+  const mode=direction(l,teamId).mode;
+  const score = timelineFit(mode,p,l.season) * worth * KEEP_MARKET * scarce * (0.88 + 0.18 * used) - cost * style.thrift;
+  const bits = [mode, `rated ${overall(p)}`, `age ${p.age}`, ...why];
   if (used >= 0.8) bits.push('played nearly every match');
   return { score, why: bits.slice(0, 3).join(', ') };
 }

@@ -1,0 +1,44 @@
+import { useMemo,useState } from 'react';
+import { findPackages,type Priority } from '../../../shared/dynasty/finder.ts';
+import { nextFixture } from '../../../shared/dynasty/league.ts';
+import { isAvailable,overall } from '../../../shared/dynasty/lineup.ts';
+import { squadOf } from '../../../shared/dynasty/owners.ts';
+import { moved,tradeOpen } from '../../../shared/dynasty/trades.ts';
+import type { League,TradeOffer } from '../../../shared/dynasty/types.ts';
+import { formatCr } from '../../../shared/money.ts';
+import { ROLES } from '../../../shared/types.ts';
+import { PName } from './parts.tsx';
+
+export function Finder({l,tradeFor,onPlayer}:{l:League;tradeFor:(o:TradeOffer)=>void;onPlayer:(id:string)=>void}){
+  const [give,set]=useState<string[]>([]);
+  const [priority,choose]=useState<Priority>('Fit');
+  const [role,filter]=useState('');
+  const offers=useMemo(()=>findPackages(l,give,priority,role),[l,give,priority,role]);
+  if(!tradeOpen(l,l.userTeam))return <p>The trade finder opens between regular-season matches.</p>;
+  const date=nextFixture(l)!.date;
+  const players=squadOf(l,l.userTeam).sort((a,b)=>overall(b)-overall(a));
+  return <>
+    <div className="gm-filters">
+      <label>Priority <select value={priority} onChange={e=>{choose(e.target.value as Priority);filter('');}}>
+        {['Fit','Youth','Save salary','Cash'].map(x=><option key={x}>{x}</option>)}</select></label>
+      {priority!=='Cash' && <label>Incoming role <select value={role} onChange={e=>filter(e.target.value)}>
+        <option value="">Any</option>{ROLES.map(x=><option key={x}>{x}</option>)}</select></label>}
+      <button className="btn btn-line" onClick={()=>set([])}>Clear selection</button>
+    </div>
+    <div className="pre"><section><h2>Send up to two players</h2>
+      <ul className="rows">{players.map(p=>{
+        const locked=moved(l,p.id)||!isAvailable(p,date);
+        return <li key={p.id}><input type="checkbox" aria-label={'Offer '+p.name} checked={give.includes(p.id)}
+          disabled={locked||give.length>=2&&!give.includes(p.id)} onChange={e=>set(e.target.checked?[...give,p.id]:give.filter(id=>id!==p.id))}/>
+          <span className="r-name"><PName p={p} onOpen={onPlayer}/><small>{p.role} · {p.age} yrs · {overall(p)} OVR {locked?'· Unavailable':''}</small></span>{formatCr(p.contract!.salary)}</li>;
+      })}</ul></section>
+      <section><h2>Available deals · {offers.length}</h2>
+        <p className="muted">{!give.length?'Select players to ask every franchise for terms.':!offers.length?'No legal offers. Try changing the role, priority or players.':'One quote per interested team. Review the full terms before confirming.'}</p>
+        {offers.map(({offer:o,saving,reason})=><div className="office-line" key={o.partner}><div>
+          <strong>{o.partner} · {reason}</strong>
+          {o.get.map(id=>{const p=l.players[id]!;return <div key={id}><PName p={p} onOpen={onPlayer}/> · {p.role} · {p.age} yrs · {overall(p)} OVR</div>;})}
+          <small>{o.cash===0?'Even swap':(o.cash>0?'Pay ':'Receive ')+formatCr(Math.abs(o.cash))} · Purse {saving>=0?'+':'−'}{formatCr(Math.abs(saving))}</small>
+        </div><button className="btn btn-line" onClick={()=>tradeFor(o)}>Review {o.partner}</button></div>)}
+      </section></div>
+  </>;
+}

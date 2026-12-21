@@ -102,6 +102,7 @@ const rights = z.object({
   options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+  mood: z.object({ team:teamId,year:int,games:int,played:int,opportunity:int,role:int,pay:int,results:int,score:int.min(0).max(100),request:z.boolean() }).optional(),
   nationalEnd: int.optional(),
   international: z.array(z.object({season:int, games:money, runs:money, wickets:money, hundreds:money,
     captain:z.boolean(), debut:z.boolean(), cup:z.string(), cupRuns:money, cupWickets:money})).optional(),
@@ -135,6 +136,7 @@ const tradeOffer = z.object({
 });
 const leagueSchema = z.object({
   career: z.object({
+    clubs:z.record(teamId,z.object({budget:money,academy:int.min(0).max(3),fans:int.min(0).max(100)})).optional(),
     academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
     scouts: z.array(z.string()), tradeBlock: z.array(z.string()).optional(), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
   }),
@@ -170,7 +172,7 @@ const leagueSchema = z.object({
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
     playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
     board: z.object({ profit: int, fans: int, bonus: money }).optional(),
-    topBat: leader, topBowl: leader, user: z.object({ rank: int, note: z.string() }),
+    topBat: leader, topBowl: leader, user: z.object({ team:teamId.optional(), rank: int, note: z.string() }),
   })),
   trades: z.array(tradeOffer.extend({
     club: teamId, season: int, date: z.iso.date(), reason: z.string().optional(), earned: z.record(z.string(),money),
@@ -258,7 +260,7 @@ export function leagueProblems(l: League): string[] {
   for (const deal of l.trades ?? []) {
     const ids = [...deal.give, ...deal.get];
     if (!Object.hasOwn(l.teams,deal.partner) || !Object.hasOwn(l.teams,deal.club) ||
-        deal.partner === deal.club || deal.partner === l.userTeam || !ids.length ||
+        deal.partner === deal.club || deal.partner === (l.history.find(h=>h.season===deal.season)?.user.team??l.userTeam) || !ids.length ||
         deal.season > l.season || Object.keys(deal.earned).length !== ids.length ||
         new Set(ids).size !== ids.length || !ids.every(id => Object.hasOwn(l.players,id) &&
           Object.hasOwn(deal.earned,id) && !traded.has(deal.season + ':' + id))) {

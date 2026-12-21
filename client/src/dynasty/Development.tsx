@@ -1,3 +1,4 @@
+import { projection } from '../../../shared/dynasty/potential.ts';
 import { useState } from 'react';
 import type { DPlayer, GradeChange, League } from '../../../shared/dynasty/types.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
@@ -22,6 +23,7 @@ function Grade({name,grade,balls}:{name:string;grade:GradeChange;balls:number}) 
 }
 
 export function Development({l,p}:{l:League;p:DPlayer}) {
+  const outlook = projection(l,p);
   const history = [...p.progress].reverse();
   const [year,setYear] = useState(history[0]?.season);
   const row = history.find(c=>c.season===year) ?? history[0];
@@ -35,6 +37,11 @@ export function Development({l,p}:{l:League;p:DPlayer}) {
       <div>Career high<strong>{peak}</strong></div>
       <div>Last review<strong>{history[0] ? <Delta value={history[0].to-history[0].from}/> : '—'}</strong></div>
     </div>
+    {outlook.years>0 && <section className="grade-detail">
+      <h3>Potential <span>{outlook.pot} POT</span></h3>
+      <p>Median peak <b>{outlook.median}</b> · Middle 80% <b>{outlook.low}–{outlook.high}</b></p>
+      <small>256 career paths over up to {outlook.years} seasons. POT is the 75th percentile of peak overall, including today. {l.career.scouts.includes(p.id)?'Scouted':'Standard estimate'} · Updated with workload, development and injuries.</small>
+    </section>}
     {!p.retired && l.developed<l.season && <p className="muted">{l.season} so far · {latest?.m??0} matches · {latest?.balls??0} balls faced · {latest?.bowlBalls??0} bowled. Ratings update after the final.</p>}
     {row && <>
       <div className="grade-heading"><h3>Season review</h3>

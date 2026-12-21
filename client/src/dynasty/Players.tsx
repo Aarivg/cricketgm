@@ -1,3 +1,5 @@
+import { happiness } from '../../../shared/dynasty/morale.ts';
+import { projection } from '../../../shared/dynasty/potential.ts';
 import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
 import { nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { squadOf } from '../../../shared/dynasty/owners.ts';
@@ -145,7 +147,11 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
     market?.open ? {label:'Cost',value:({p})=>market.quote(p).salary,format:n=>formatCr(Number(n))} : overview && next ? selection : club,
     { label:'Role', value: ({p}) => p.role },
     ...(!stats ? [{ label:'Age', title:'Estimated age', value: ({p}: Row) => p.age }] : []),
-    ...byView[mode],
+    ...(overview ? [{label:'Mood', title:'Player happiness out of 100',value:({p}:Row)=>happiness(l,p)?.score??null}] : []),
+    ...byView[mode].flatMap(c => c.label === 'Ovr' ? [c, {
+      label:'Pot', title:'Projected peak overall · 75th percentile',
+      value: ({p}:Row) => p.retired ? null : projection(l,p).pot,
+    }] : [c]),
   ];
   const sortCol = cols.find(c => c.label === sort.key) ?? (overview && next ? selection : byView[mode][mode === 'Ratings' || overview ? 0 : 1]!);
   const descending = sort.key ? sort.desc : sortCol !== selection;

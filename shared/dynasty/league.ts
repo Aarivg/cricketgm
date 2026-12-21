@@ -1,3 +1,5 @@
+import { direction } from './direction.ts';
+import { happiness } from './morale.ts';
 import { tradeMarket } from './tradeMarket.ts';
 import { clubSeason } from './clubStats.ts';
 import { internationalSeason } from './international.ts';
@@ -196,12 +198,14 @@ export function projectedXI(l: League, teamId: TeamId, date: string | null, squa
     const attack = opponent.filter(p => p.bowlStyle && isAvailable(p, date)).sort((a, b) => b.bowl - a.bowl).slice(0, 5);
     const spinShare = attack.filter(p => p.bowlStyle === 'spin').length / Math.max(1, attack.length);
     const { cond, dew } = forecast(`${l.seed}|match|${fixture.id}`, venueFor(l, fixture), l.rules);
+    const mode=teamId===l.userTeam ? 'Compete' : direction(l,teamId).mode;
+    const boost=mode==='Rebuild'?6:mode==='Develop'?5:mode==='Contend'?1:l.teams[teamId]!.style==='youth'?5:3;
     candidates = squad.map(p => {
       const { skills, recovery } = p.profile;
       const fit = skills.spin * spinShare + skills.pace * (1 - spinShare);
       // Selectors give high-upside prospects a chance in close calls, especially during a rebuild.
       const upside = p.age <= 23 ? Math.max(0, p.potential - overall(p)) : 0;
-      const opportunity = Math.min(1, upside / 8) * (l.teams[teamId]!.style === 'youth' ? 5 : 3);
+      const opportunity = Math.min(1, upside / 8) * boost;
       const surface = p.bowlStyle === 'spin' ? cond.spin - (dew ? 2 : 0) : cond.pace;
       return { ...p, bat: p.bat * 0.5 + fit * 0.35 + skills.powerplay * 0.15 + opportunity - recovery,
         bowl: p.bowl ? p.bowl * 0.8 + skills.death * 0.2 + surface + opportunity - recovery : 0 };
@@ -432,7 +436,7 @@ function closeSeason(l: League): League {
   const exit = po.filter((f) => (f.home === l.userTeam || f.away === l.userTeam) && f.result!.winner !== l.userTeam).pop();
   const stage = (id: string) => roundName(l, id);
   const players = { ...l.players };
-  for (const p of active(l)) players[p.id] = { ...p, ratings: [...p.ratings, [l.season, overall(p)]] };
+  for (const p of active(l)) players[p.id] = { ...p, mood:happiness(l,p), ratings: [...p.ratings, [l.season, overall(p)]] };
   const { profit, fans, bonus, sales } = finances(l);
   return developSeason(next(l, {
     phase: 'recap', players,
@@ -445,7 +449,7 @@ function closeSeason(l: League): League {
       playoffs: po.map((f) => ({ id: f.stage, home: f.home, away: f.away, winner: f.result!.winner, score: scoreLine(f.result!) })),
       topBat: bat ? { playerId: bat.p.id, teamId: bat.s.teamId, value: bat.s.runs } : null,
       topBowl: bowl ? { playerId: bowl.p.id, teamId: bowl.s.teamId, value: bowl.s.wkts } : null,
-      user: { rank, note: champion === l.userTeam ? 'Champions' : exit ? `Lost in ${exit.stage === 'F' ? 'the final' : stage(exit.stage)}` : `Finished ${rank} of ${rows.length}` },
+      user: { team:l.userTeam, rank, note: champion === l.userTeam ? 'Champions' : exit ? `Lost in ${exit.stage === 'F' ? 'the final' : stage(exit.stage)}` : `Finished ${rank} of ${rows.length}` },
     }],
   }));
 }
@@ -547,7 +551,7 @@ export function developSeason(l: League): League {
   const players = { ...l.players };
   for (const p of all) {
     if (p.retired !== null) continue;
-    const level = p.contract?.teamId === l.userTeam ? l.career.academy : 0;
+    const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
     const x = progress(report, l.season, l.seed, norms, l.rules, level, prior);
     players[p.id] = { ...report, profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };

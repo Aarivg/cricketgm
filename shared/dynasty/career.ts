@@ -1,3 +1,4 @@
+import { happiness } from './morale.ts';
 import { salaryAt } from './clubStats.ts';
 import { rivalryIncome } from './rivalry.ts';
 import { squadOf, ratingValue } from './owners.ts';
@@ -65,7 +66,7 @@ export function hallOfFame(l: League) {
 }
 
 export function requestsMove(l: League, p:DPlayer) {
-  return (p.seasons.find(s => s.season === l.season-1)?.m ?? 0) < 4 && p.age < 32;
+  return happiness(l,p)?.request ?? false;
 }
 export function tradeList(l: League, team:string) {
   return squadOf(l,team).sort((a,b) => overall(b)-overall(a)).slice(8)
@@ -81,11 +82,14 @@ export function windowPlayers(l: League) {
 }
 
 export function agentTerms(l: League, p: DPlayer) {
-  const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1);
+  const mood=happiness(l,p);
+  const staying=mood?.team===l.userTeam;
+  const adjustment=staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0;
+  const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1) * (1+adjustment);
   const ask = Math.max(p.contract?.salary ?? 0, Math.ceil(value / 10) * 10);
   const fee = p.contract ? Math.ceil(ask * (requestsMove(l,p) ? .24 : .42)) : 0;
   const prior = l.career.offers[p.id] ?? 0;
   const floor = Math.max(p.contract?.salary ?? 0, Math.ceil(ask * (p.age < 26 ? 0.94 : 0.84)));
   const counter = prior ? Math.max(floor, Math.ceil((prior + ask) / 2)) : ask;
-  return { ask, fee, prior, floor, counter };
+  return { ask, fee, prior, floor, counter, adjustment };
 }

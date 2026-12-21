@@ -1,3 +1,4 @@
+import { direction, timelineFit } from './direction.ts';
 import { clubLines } from './clubStats.ts';
 import { roll } from '../rng.ts';
 import { ROLES, ROLE_PLURAL, type LotEntry } from '../types.ts';
@@ -44,19 +45,18 @@ const identity: Record<string,string> = { CSK:'Continuity', MI:'Development', RC
 export function strategy(l: League, id: string) {
   const years = l.history.flatMap(h => h.table.filter(t => t.teamId === id));
   const last = years.at(-1);
-  const rebuild = !!last && last.rank > 7;
-  const chase = !!l.history.at(-1)?.playoffs.some(f => f.home === id || f.away === id);
+  const {mode}=direction(l,id);
   const bowling = !!last && last.runsAgainst / last.ballsAgainst > 1.5;
   const focus = !last ? 'Best available' : bowling ? 'Contain runs' : 'Batting depth';
   const coach = l.teams[id]?.coach ? l.players[l.teams[id]!.coach!] : undefined;
-  return { label: [identity[id] ?? 'Balance', rebuild ? 'Rebuilding' : chase ? 'Title push' : 'Competing', focus, coach && 'Coach ' + coach.name].filter(Boolean).join(' · '),
+  return { label: [identity[id] ?? 'Balance', mode, focus, coach && 'Coach ' + coach.name].filter(Boolean).join(' · '),
     fit(p: DPlayer) {
       const a = attributes(p), familiar = p.seasons.flatMap(clubLines).some(s => s.teamId === id && s.m >= 6);
       const youth = p.age <= 24, star = overall(p) >= 83;
       const preferred = id === 'CSK' ? familiar : id === 'MI' ? youth && a.dedication > 68 : id === 'RCB' ? star :
         id === 'KKR' ? p.role === 'AR' : id === 'SRH' ? a.power >= 80 : id === 'LSG' ? Math.max(p.profile.skills.spin,p.profile.skills.pace) >= 83 :
         ['RR','DC','PBKS'].includes(id) ? youth : Math.abs(p.bat-p.bowl) <= 10;
-      return 1 + (preferred ? .115 : 0) + (familiar ? .045 : 0) + (rebuild && youth || chase && star ? .09 : 0)
+      return (l.history.length ? timelineFit(mode,p,l.season) : 1) + (preferred ? .115 : 0) + (familiar ? .045 : 0)
         + (last && (bowling ? p.bowl : p.bat) >= 75 ? .075 : 0)
         + (coach && coach.role === p.role ? .04 : 0);
     } };

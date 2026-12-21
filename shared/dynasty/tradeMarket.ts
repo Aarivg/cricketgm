@@ -1,3 +1,5 @@
+import { direction,timelineFit } from './direction.ts';
+import { happiness } from './morale.ts';
 import { rights, starFloor } from './tradeValue.ts';
 import { roll } from '../rng.ts';
 import { ROLE_LABEL, ROLES, type Role } from '../types.ts';
@@ -18,9 +20,10 @@ function plan(l: League, row: TableRow, cutoff: number, total: number, date: str
   const roster = squadOf(l,id).sort((a,b) => strength(b)-strength(a));
   const fit = roster.filter(p => isAvailable(p,date));
   const left = total - row.played;
-  const rebuild = row.played >= total / 2 && cutoff - row.points >= Math.min(4,left * 2);
+  const {mode}=direction(l,id);
+  const rebuild = mode==='Rebuild';
   const chase = !rebuild && row.points >= cutoff - 2;
-  const youth = team.style === 'youth' || rebuild;
+  const youth = team.style === 'youth' || rebuild || mode==='Develop';
   const roles = new Map(ROLES.map(role => [role,fit.filter(p => p.role === role)]));
   const surplus = fit.filter(p => {
     if (moved(l,p.id) || roster.indexOf(p) < 5 || p.origin === 'prospect') return false;
@@ -28,12 +31,12 @@ function plan(l: League, row: TableRow, cutoff: number, total: number, date: str
     // If no bench deal emerged, contenders can test the manager's resolve on
     // regulars outside the protected core. Their higher usage raises the price.
     const approach = id === l.userTeam && !l.inquiries?.length && row.played >= 6;
-    if (regular && !approach && !(rebuild && p.age >= 30 && p.contract!.until === l.season)) return false;
+    if (regular && !approach && !happiness(l,p)?.request && !(rebuild && p.age >= 30 && p.contract!.until === l.season)) return false;
     if (youth && p.age <= 23 && p.contract!.until > l.season && overall(p) >= 73) return false;
     return roles.get(p.role)!.length > starters[p.role];
   }).map(p => {
     const usage = appearances(p,l.season) / Math.max(1,row.played);
-    const ask = Math.max(starFloor(p), rights(p,l.season,left/total) * (.86 + .32 * usage + (p.age <= 24 && youth ? .14 : 0)));
+    const ask = Math.max(starFloor(p), rights(p,l.season,left/total) * (.86 + .32 * usage - (happiness(l,p)?.request ? .06 : 0) + (p.age <= 24 && youth ? .14 : 0)));
     return { p, ask, usage };
   });
 
@@ -50,7 +53,7 @@ function plan(l: League, row: TableRow, cutoff: number, total: number, date: str
     if (p.overseas && fit.filter(q => q.overseas && strength(q) > strength(p)).length >= l.rules.lineup.maxOverseas && !future) return null;
     const impact = Math.max(0,Math.min(10,upgrade));
     const score = impact + (cover ? 7 : 0) + (thin ? 3 : 0) + (future ? 5 : 0) + (chase && upgrade > 0 ? 2 : 0);
-    const bid = rights(p,l.season,left/total) * (1 + score * .022 + (team.style === 'win-now' && upgrade > 0 ? .07 : 0));
+    const bid = timelineFit(mode,p,l.season) * rights(p,l.season,left/total) * (1 + score * .022 + (team.style === 'win-now' && upgrade > 0 ? .07 : 0));
     const role = ROLE_LABEL[p.role].toLowerCase();
     const position = (p.role === 'AR' ? 'an ' : 'a ') + role;
     const reason = cover ? p.name + ' could cover for injured ' + injury!.name + ' at ' + id + '.' :

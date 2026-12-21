@@ -1,3 +1,7 @@
+import { direction } from '../../../shared/dynasty/direction.ts';
+import { Finder } from './Finder.tsx';
+import { Jobs } from './Jobs.tsx';
+import { happiness } from '../../../shared/dynasty/morale.ts';
 import { OfficeTools } from './OfficeTools.tsx';
 import { Reports } from './Reports.tsx';
 import { TradeDesk } from './TradeDesk.tsx';
@@ -46,18 +50,30 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
     }
     switch (tab) {
       case 'home': return <Season {...p} go={setTab}/>;
+      case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':
       case 'proposals': return <Trades key={tab+nextFixture(l)?.id} {...p}
         target={tab === 'proposals' ? 'inbox' : typeof target === 'string' ? target : undefined}
         initial={typeof target === 'object' ? target : undefined}/>;
       case 'block':
       case 'saved': return <TradeDesk key={tab} page={tab} {...p} tradeFor={tradeFor}/>;
+      case 'plans': return <><p className="muted">Recruitment priorities guide retention, trade prices and close XI decisions. Clubs reassess the playoff race halfway through the season.</p>
+        {Object.keys(l.teams).map(id=>{
+          const plan=direction(l,id);
+          return <section className="office-line" key={id}>
+            <div><button className="linkish" onClick={()=>p.onTeam(id)}>{teamName(id)}</button>
+              <p>{id===l.userTeam?'You control recruitment and selection.':plan.reason}</p>
+              <small>Core age {plan.age?plan.age.toFixed(1):'—'} · {plan.young} under 25 at 65+ OVR</small></div>
+            <b>{id===l.userTeam?'You':plan.mode}</b>
+          </section>;
+        })}</>;
       case 'power': return <News key={tab} rankings l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
       case 'news': return <News l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
       case 'club': return <Club game={p.game} l={l} onPlayer={p.onPlayer}/>;
       case 'squad': return <Squad {...p} onEditing={onEditing}/>;
       case 'fixtures': return <Fixtures {...p}/>;
-      case 'daily': case 'log': case 'leagueStats': case 'injuries': case 'gm': case 'achievements':
+      case 'gm': return <><Jobs l={l} game={p.game}/><Reports key={tab} page={tab} l={l} onMatch={p.onMatch} onPlayer={p.onPlayer} onTeam={p.onTeam}/></>;
+      case 'daily': case 'log': case 'leagueStats': case 'injuries': case 'achievements':
       case 'awards': case 'playerGraph': case 'teamGraph':
         return <Reports key={tab} page={tab} l={l} onMatch={p.onMatch} onPlayer={p.onPlayer} onTeam={p.onTeam}/>;
       case 'franchise': return <><FranchiseHistory l={l} onPlayer={p.onPlayer}/><Legacy l={l} onPlayer={p.onPlayer}/></>;
@@ -107,6 +123,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
   const form = played.filter(f => f.home === me || f.away === me).slice(-5);
   const books = finances(l);
   const roster = squadOf(l, me).sort((a, b) => overall(b) - overall(a));
+  const requests=roster.filter(p=>happiness(l,p)?.request);
   const link = (id: HubTab, label: string) => <button className="linkish" onClick={() => go(id)}>{label} →</button>;
   return (
     <>
@@ -120,6 +137,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
             className={f.result!.winner === me ? 'win' : 'loss'}>{f.result!.winner === me ? 'W' : 'L'}</button>)}</div></div>
         <div><small>Fan support</small><b>{l.career.fans}%</b></div>
       </div>
+      {requests.length>0 && <aside className="trade-bar trade-alert"><span>Requesting a trade · {requests.map(p=><button key={p.id} className="linkish" onClick={()=>onPlayer(p.id)}>{p.name}</button>)}</span>{link('trades','Review trades')}</aside>}
       <div className="gm-dash">
       <section className="next gm-panel">
         <header><h2>{inPlayoffs ? 'Playoffs' : 'Next match'}</h2>{link('squad', 'Set XI')}</header>
@@ -424,7 +442,7 @@ export function History({ view, onPlayer, initial = 'Seasons' }: Pick<P, 'view' 
         <h2>Season timeline <Src kind="sim" /></h2>
         <ol className="timeline">
           {[...l.history].reverse().map((h) => (
-            <li key={h.season}><strong className="big">{h.season}</strong><span><Paddle id={h.champion} size="s" /> {teamName(h.champion)} beat {h.runnerUp} in the final<small>You: {h.user.note.toLowerCase()}, {ordinal(h.user.rank)} in the league. {h.topBat && <>Runs: {l.players[h.topBat.playerId]!.name} {h.topBat.value}. </>}{h.topBowl && <>Wickets: {l.players[h.topBowl.playerId]!.name} {h.topBowl.value}.</>}{h.board && ` Net result ${formatCr(h.board.profit)} · Fan support ${h.board.fans}/100`}</small></span></li>
+            <li key={h.season}><strong className="big">{h.season}</strong><span><Paddle id={h.champion} size="s" /> {teamName(h.champion)} beat {h.runnerUp} in the final<small>You ({h.user.team??l.userTeam}) · {h.user.note.toLowerCase()}, {ordinal(h.user.rank)} in the league. {h.topBat && <>Runs: {l.players[h.topBat.playerId]!.name} {h.topBat.value}. </>}{h.topBowl && <>Wickets: {l.players[h.topBowl.playerId]!.name} {h.topBowl.value}.</>}{h.board && ` Net result ${formatCr(h.board.profit)} · Fan support ${h.board.fans}/100`}</small></span></li>
           ))}
           {l.phase !== 'recap' && <li><strong className="big">{l.season}</strong><span>In progress<small>{megaText}</small></span></li>}
         </ol>

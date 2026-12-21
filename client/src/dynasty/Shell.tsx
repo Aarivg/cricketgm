@@ -1,3 +1,4 @@
+import { board } from '../../../shared/dynasty/jobs.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ground } from '../../../shared/dynasty/grounds.ts';
 import { forecast } from '../../../shared/dynasty/match.ts';
@@ -37,14 +38,14 @@ export function Brand() {
 const navigation = {
   League: {
     table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
-    power: 'Power rankings', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
+    power: 'Power rankings', plans: 'Team strategies', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
   Team: {
     roster: 'Roster', squad: 'Squad and XI', fixtures: 'Schedule', club: 'Finances', contracts: 'Contracts',
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
-    unsigned: 'Free agents', trades: 'Trade', block: 'Trading block', proposals: 'Trade proposals', saved: 'Saved trades',
+    unsigned: 'Free agents', trades: 'Trade', finder: 'Trade finder', block: 'Trading block', proposals: 'Trade proposals', saved: 'Saved trades',
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },
   Stats: {
@@ -207,7 +208,8 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
     if (draftDone(l)) actions.push(['Go to mega auction', game.closeDraft]);
     else actions.push(['Next pick', () => { go('home'); game.draftPick(); }], ['Finish draft', () => { go('home'); game.draftRest(); }]);
   } else if (l.phase === 'recap' && l.season < l.rules.finalSeason) {
-    actions.push(['Go to ' + (l.season + 1) + ' offseason', game.startOffseason]);
+    if(board(l).fired) actions.push(['Choose a new club',()=>go('home')]);
+    else actions.push(['Go to ' + (l.season + 1) + ' offseason', game.startOffseason]);
   }
   actions.push([l.phase === 'offseason' ? 'Review contracts and decisions' : home, () => go('home')]);
   if (season || playoffs) actions.push(['Set lineup', () => go('squad')]);

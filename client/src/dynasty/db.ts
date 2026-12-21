@@ -39,7 +39,7 @@ export const readLive = (id: string) => tx<unknown>('readonly', (s) => s('live')
 export function writeLeague(l: League, lastRevision: number | null, live: AuctionState | null): Promise<void> {
   const slot: Slot = {
     id: l.id, name: l.name, userTeam: l.userTeam, season: l.season, phase: l.phase, revision: l.revision, schema: l.schema, updated: Date.now(),
-    titles: l.history.filter((h) => h.champion === l.userTeam).length,
+    titles: l.history.filter((h) => h.champion === (h.user.team??l.userTeam)).length,
   };
   return tx<void>('readwrite', (s, abort) => {
     const check = s('slots').get(l.id) as IDBRequest<Slot | undefined>;

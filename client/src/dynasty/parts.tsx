@@ -1,3 +1,5 @@
+import { happiness, moodText } from '../../../shared/dynasty/morale.ts';
+import { projection } from '../../../shared/dynasty/potential.ts';
 import { Development } from './Development.tsx';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { NationalRecord } from './International.tsx';
@@ -39,6 +41,7 @@ export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${
 export function PlayerDialog({ game, l, id, onClose, children }: { game?: DynastyGame; l: League; id: string; onClose: () => void; children?: ReactNode }) {
   const [page,setPage] = useState('Overview');
   const p = circuitReport(l, l.players[id]!);
+  const mood=happiness(l,p);
   const { skills, confidence, recovery, injuries, streak } = p.profile;
   const sum = (k: keyof SeasonStats) => p.seasons.reduce((n, s) => n + (s[k] as number), 0);
   const moves = l.transactions.filter((t) => t.playerId === id);
@@ -66,6 +69,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
           <h3>In this game <Src kind="est">{basisText[p.ratingBasis]}</Src></h3>
           <dl className="kv">
             <div><dt>Rating</dt><dd>{overall(p)}{start !== undefined && p.ratings.length > 1 ? ` (${start} in ${p.ratings[0]![0]})` : ''}</dd></div>
+            {!p.retired && <div><dt>Potential</dt><dd>{projection(l,p).pot} POT</dd></div>}
             <div><dt>Batting, bowling</dt><dd>{Math.round(p.bat)}, {p.bowl ? `${Math.round(p.bowl)} ${p.bowlStyle ?? ''}` : 'does not bowl'}</dd></div>
             <div><dt>Age</dt><dd>{p.age}{p.origin !== 'prospect' && ' (estimate)'}</dd></div>
             <div><dt>Form</dt><dd>{formWord(p.form)}</dd></div>
@@ -73,6 +77,14 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
           </dl>
         </section>
       </div>
+      {mood && <section className="grade-detail">
+        <h3>{moodText(mood)} <span>{mood.score}/100</span></h3>
+        <p>{mood.team} · {mood.year} · Played {mood.played} of {mood.games} available games</p>
+        <div className="roster-overview">{Object.entries({'Playing time':mood.opportunity,'Role':mood.role,Salary:mood.pay,Results:mood.results}).map(([k,v])=>
+          <span key={k}>{k} <b className={v<0?'loss':'gain'}>{v>0?'+':''}{v}</b></span>)}</div>
+        {mood.role<0 && <small>{p.bowlStyle && p.role!=='BAT' && p.role!=='WK'?'Wants a longer spell.':'Wants to bat higher up the order.'}</small>}
+        {mood.request && <p>Seeking more playing time. A bigger role can change his mind before contract talks.</p>}
+      </section>}
       <h3>Specialist ratings</h3>
       <div className="skill-grid">
         {Object.entries({ 'Powerplay hitting': skills.powerplay, 'Vs spin': skills.spin, 'Vs pace': skills.pace, 'Death bowling': skills.death }).map(([label, value]) =>

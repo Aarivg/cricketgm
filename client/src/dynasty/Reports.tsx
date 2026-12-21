@@ -97,24 +97,24 @@ function Seasons({page,l,onTeam}:Props) {
     const first = (test:(h:League['history'][number])=>boolean)=>l.history.find(test)?.season;
     const badges = [
       ['Top of the table',first(h=>h.user.rank===1)],
-      ['Reach a final',first(h=>h.champion===mine || h.runnerUp===mine)],
-      ['Lift the trophy',first(h=>h.champion===mine)],
-      ['Win back-to-back titles',first(h=>h.champion===mine && l.history.some(y=>y.season===h.season-1 && y.champion===mine))],
-      ['Bring home the Orange Cap',first(h=>h.topBat?.teamId===mine)],
-      ['Bring home the Purple Cap',first(h=>h.topBowl?.teamId===mine)],
+      ['Reach a final',first(h=>h.champion===(h.user.team??mine) || h.runnerUp===(h.user.team??mine))],
+      ['Lift the trophy',first(h=>h.champion===(h.user.team??mine))],
+      ['Win back-to-back titles',first(h=>h.champion===(h.user.team??mine) && l.history.some(y=>y.season===h.season-1 && y.champion===(y.user.team??mine)))],
+      ['Bring home the Orange Cap',first(h=>h.topBat?.teamId===(h.user.team??mine))],
+      ['Bring home the Purple Cap',first(h=>h.topBowl?.teamId===(h.user.team??mine))],
       ['Finish in profit',first(h=>(h.board?.profit??0)>0)],
     ] as const;
-    return <section><h2>{teamName(mine)} · {badges.filter(([,y])=>y).length} of {badges.length}</h2>
+    return <section><h2>GM achievements · {badges.filter(([,y])=>y).length} of {badges.length}</h2>
       {badges.map(([name,year])=><div key={name} className="office-line"><span>{name}</span><strong>{year??'Locked'}</strong></div>)}
       <p className="muted">Milestones update at the end of each season.</p></section>;
   }
   if(page==='gm') return <>
-    <h2>{teamName(mine)} · {years.filter(h=>h.champion===mine).length} titles</h2>
+    <h2>Career · {years.filter(h=>h.champion===(h.user.team??mine)).length} titles</h2>
     {!years.length && <p>Your first report arrives after the {l.season} final.</p>}
     {years.map(h=>{
-      const r=h.table.find(t=>t.teamId===mine);
+      const r=h.table.find(t=>t.teamId===(h.user.team??mine));
       return <div key={h.season} className="office-line">
-        <div><strong>{h.season} · #{h.user.rank} · {r?.wins} W – {r?.losses} L</strong><p>{h.user.note}</p></div>
+        <div><strong>{h.season} · {h.user.team??mine} · #{h.user.rank} · {r?.wins} W – {r?.losses} L</strong><p>{h.user.note}</p></div>
         {h.board && <span>Profit {h.board.profit<0?'−':''}{formatCr(Math.abs(h.board.profit))} · Fans {h.board.fans}</span>}
       </div>;
     })}

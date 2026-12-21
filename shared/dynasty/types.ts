@@ -36,6 +36,7 @@ export interface Profile {
   injuries: Omit<Injury, 'left'>[];
 }
 export interface Career {
+  clubs?: Record<string,{budget:number;academy:number;fans:number}>;
   academy: number;
   budget: number;
   spent: number;
@@ -48,6 +49,7 @@ export interface Career {
 }
 
 export interface DPlayer {
+  mood?: import('./morale.ts').Mood;
   international?: import('./international.ts').NationalLine[];
   nationalEnd?: number;
   domestic?: import('./development.ts').DomesticLine[];
@@ -128,7 +130,7 @@ export interface SeasonRecord {
   topBat: { playerId: string; teamId: TeamId; value: number } | null;
   topBowl: { playerId: string; teamId: TeamId; value: number } | null;
   board?: { profit: number; fans: number; bonus: number };
-  user: { rank: number; note: string };
+  user: { team?:TeamId; rank: number; note: string };
 }
 export interface RecordEntry { value: number; text: string; playerId: string | null; teamId: TeamId; season: number }
 export type RecordKey = 'teamTotal' | 'lowTotal' | 'innings' | 'bowling' | 'seasonRuns' | 'seasonWickets';

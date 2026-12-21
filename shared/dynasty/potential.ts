@@ -1,0 +1,56 @@
+import { hash, mulberry32 } from '../rng.ts';
+import { agingRate, attributes } from './development.ts';
+import { overall } from './lineup.ts';
+import type { League, DPlayer } from './types.ts';
+
+type Projection = { pot:number; low:number; median:number; high:number; years:number };
+const forecasts = new WeakMap<League,Map<DPlayer,Projection>>();
+
+// Estimate peak OVR from observable evidence. No peeking at the player's true talent,
+// private development path or the random draws the match engine will use.
+export function projection(l:League,p:DPlayer):Projection {
+  let cache=forecasts.get(l);
+  if (!cache) forecasts.set(l,cache=new Map());
+  const prior=cache.get(p);
+  if (prior) return prior;
+  const start=overall(p);
+  const years=p.retired ? 0 : Math.max(0,Math.min(6,l.rules.finalSeason-l.developed));
+  const random=mulberry32(hash(l.seed+'|scout|'+p.id+'|'+l.season));
+  const sample=p.seasons.slice(-2);
+  const games=sample.reduce((n,s)=>n+s.m,0);
+  const workload=sample.reduce((n,s)=>n+Math.max(s.balls/16,s.bowlBalls/19),0);
+  const usage=Math.min(1,(workload+games*.25+5)/(Math.max(1,sample.length)*12+6));
+  const recent=p.progress.slice(-2);
+  const trend=recent.reduce((n,s)=>n+s.to-s.from,0)/Math.max(1,recent.length);
+  const academy=p.contract?.teamId===l.userTeam ? l.career.academy : 0;
+  const scouting=l.career.scouts.includes(p.id);
+  const uncertainty=(scouting?.65:1)*(1+1.6/(1+games/6));
+  const injuryRisk=.03+.025*p.profile.injuries.filter(i=>i.kind==='long').length;
+  const dedication=(attributes(p).dedication-70)/50;
+  const rates=Array.from({length:years},(_,i)=>{
+    const future={...p,age:p.age+i};
+    const bat=agingRate(future,'bat',l.seed,l.rules);
+    const bowl=agingRate(future,'bowl',l.seed,l.rules);
+    return p.role==='AR' ? (bat+bowl)/2 : p.role==='BAT'||p.role==='WK'?bat:bowl;
+  });
+  const peaks:number[]=[];
+  for(let path=0;path<256;path++){
+    const talent=(random()+random()-1)*uncertainty+dedication;
+    let rating=start,peak=start;
+    for(const [i,rate] of rates.entries()){
+      const opportunity=Math.max(.1,Math.min(1,usage+(random()-.5)*.9+i*.05));
+      const room=Math.min(1.25,Math.max(.2,(94-rating)/16));
+      const growth=rate>0 ? rate*room*opportunity : rate;
+      const training=p.age+i<=25 ? academy*.55*opportunity : 0;
+      const injury=random()<injuryRisk ? 2 : 0;
+      rating+=growth+training+talent*.64+trend*.18/(i+1)+(random()+random()-1)*3.8-injury;
+      peak=Math.max(peak,Math.min(l.rules.development.maxRating,Math.round(rating)));
+      if (p.age+i>=34 && random()<(p.age+i-33)*.09) break;
+    }
+    peaks.push(peak);
+  }
+  peaks.sort((a,b)=>a-b);
+  const result={pot:peaks[191]!,low:peaks[25]!,median:peaks[127]!,high:peaks[230]!,years};
+  cache.set(p,result);
+  return result;
+}

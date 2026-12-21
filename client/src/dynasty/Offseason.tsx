@@ -1,3 +1,5 @@
+import { Jobs } from './Jobs.tsx';
+import { board } from '../../../shared/dynasty/jobs.ts';
 import { clubLines, clubSeason } from '../../../shared/dynasty/clubStats.ts';
 import { International } from './International.tsx';
 import { Circuit } from './Circuit.tsx';
@@ -25,15 +27,15 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
   const best = Object.values(l.players).map(p => ({ p, s: clubSeason(p,l.season,l.userTeam) })).filter((x) => x.s).sort((a, b) => (b.s!.runs + b.s!.wkts * 22) - (a.s!.runs + a.s!.wkts * 22)).slice(0, 3);
   const joining = joiningIn(l.rules, l.teams, l.season + 1);
   const finale = l.season === l.rules.finalSeason;
-  const mine = l.history.filter((x) => x.champion === l.userTeam).length;
-  const finals = l.history.filter((x) => x.runnerUp === l.userTeam).length;
+  const mine = l.history.filter((x) => x.champion === (x.user.team??l.userTeam)).length;
+  const finals = l.history.filter((x) => x.runnerUp === (x.user.team??l.userTeam)).length;
   return (
     <div className="dyn-page">
       {finale && (
         <section className="finale">
           <h1>Your dynasty, {l.history[0]!.season} to {l.season}</h1>
           <p className="lede">{mine ? `${mine} title${mine > 1 ? 's' : ''}` : 'No titles'}{finals ? ` and ${finals} lost final${finals > 1 ? 's' : ''}` : ''} in {l.history.length} seasons. The real player pool is exhausted. No generated players will join.</p>
-          <ol className="years">{l.history.map((x) => <li key={x.season} className={x.champion === l.userTeam ? 'won' : ''}><strong>{x.season}</strong><Paddle id={x.champion} size="s" /><small>{x.champion === l.userTeam ? 'You won' : `You: ${x.user.rank} of ${x.table.length}`}</small></li>)}</ol>
+          <ol className="years">{l.history.map((x) => <li key={x.season} className={x.champion === (x.user.team??l.userTeam) ? 'won' : ''}><strong>{x.season}</strong><Paddle id={x.champion} size="s" /><small>{x.champion === (x.user.team??l.userTeam) ? 'You won' : `You: ${x.user.rank} of ${x.table.length}`}</small></li>)}</ol>
         </section>
       )}
       <section className="champ"><Paddle id={h.champion} size="l" /><div><h1>{h.champion === l.userTeam ? 'You are champions' : `${teamName(h.champion)} are champions`}</h1><p>They beat {teamName(h.runnerUp)} in the {h.season} final. <Src kind="sim" /></p><p>You {h.user.note === 'Champions' ? 'won it all' : h.user.note.charAt(0).toLowerCase() + h.user.note.slice(1)}{h.user.note.startsWith('Finished') ? ' in the league' : `, after finishing ${h.user.rank} of ${h.table.length} in the league`}.</p></div></section>
@@ -45,11 +47,12 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
 
             {best.map(({ p, s }) => <div key={p.id}><dt>Your standout</dt><dd><PName p={p} onOpen={onPlayer} /> {s!.runs} runs, {s!.wkts} wickets</dd></div>)}
           </dl>
-          {!finale && <button className="btn btn-main btn-wide" onClick={() => game.startOffseason()}>Go to the {l.season + 1} offseason</button>}
+          {!finale && !board(l).fired && <button className="btn btn-main btn-wide" onClick={() => game.startOffseason()}>Go to the {l.season + 1} offseason</button>}
           {!finale && <p className="muted">{mega ? `${l.season + 1} is a mega auction year. You can retain up to ${l.rules.retention.maxPlayers} players.${joining ? ` ${joinNames(joining)} join the league.` : ''}` : `${l.season + 1} is a mini-auction year. Your squad stays unless you release players.`}</p>}
           <button className="btn btn-line" onClick={onHistory}>See history and records</button>
         </section>
       </div>
+      {!finale && <Jobs l={l} game={game}/>}
       <Awards l={l} year={l.season} onPlayer={onPlayer} />
       <International l={l} onPlayer={onPlayer}/>
       <TeamOveralls l={l} onTeam={onTeam} />

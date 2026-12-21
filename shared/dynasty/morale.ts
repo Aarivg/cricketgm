@@ -1,0 +1,42 @@
+import { overall } from './lineup.ts';
+import { ratingValue } from './owners.ts';
+import { clubSeason } from './clubStats.ts';
+import type { DPlayer, League } from './types.ts';
+
+export interface Mood {
+  team:string; year:number; games:number; played:number;
+  opportunity:number; role:number; pay:number; results:number; score:number; request:boolean;
+}
+
+export function happiness(l:League,p:DPlayer):Mood|undefined {
+  const previous=p.mood;
+  if (!l.fixtures.length && previous?.year===l.season-1 &&
+      (!p.contract || p.contract.teamId===previous.team)) return previous;
+  if (!p.contract || p.retired) return;
+  const {teamId:team,salary}=p.contract;
+  const arrival=l.trades?.find(t=>t.season===l.season && Object.hasOwn(t.earned,p.id))?.date ??
+    (p.contract.via==='free-agent' ? l.transactions.find(t=>t.season===l.season && t.playerId===p.id && t.type==='signed')?.note?.slice(-10) : undefined);
+  const fixtures=l.fixtures.filter(f=>f.result && (f.home===team || f.away===team) &&
+    (!arrival || f.date>=arrival) && (!p.availableAfter || f.date>p.availableAfter));
+  const missed=p.profile.injuries.reduce((n,i)=>n+(fixtures.some(f=>f.date===i.since) ?
+    Math.min(i.matches,fixtures.filter(f=>f.date>i.since).length) : 0),0);
+  const s=clubSeason(p,l.season,team);
+  const played=s?.m??0, games=Math.max(played,fixtures.length-missed);
+  const expectation=overall(p)>=80 ? .9 : overall(p)>=74 ? .7 : p.age<=23 ? .4 : .32;
+  const opportunity=Math.round(52*(played-games*expectation)/Math.max(7,games));
+  const slots=fixtures.map(f=>f.result!.innings.find(i=>i.teamId===team)?.bat.findIndex(b=>b.id===p.id)??-1).filter(i=>i>=0);
+  const topOrder=(p.role==='BAT'||p.role==='WK') && p.profile.skills.powerplay>=78;
+  const buried=topOrder && slots.length>=4 && slots.filter(i=>i>=5).length>slots.length/2;
+  const underbowled=(p.role==='PACE'||p.role==='SPIN') && played>=4 && (s?.bowlBalls??0)<played*10;
+  const role=buried||underbowled ? -10 : 0;
+  const pay=Math.round(Math.max(-14,Math.min(7,12*(salary/ratingValue(overall(p))-1))));
+  const wins=fixtures.filter(f=>f.result!.winner===team).length;
+  const results=Math.round((wins-fixtures.length/2)*28/Math.max(8,fixtures.length))+
+    (fixtures.some(f=>f.stage!=='league') ? 6 : 0);
+  const score=Math.max(0,Math.min(100,59+opportunity+role+pay+results));
+  return {team,year:l.season,games,played,opportunity,role,pay,results,score,request:games>=6 && score<35 && opportunity+role < -10};
+}
+
+export function moodText(m:Mood) {
+  return m.request ? 'Wants a trade' : m.score>=70 ? 'Happy' : m.score>=50 ? 'Settled' : 'Unsettled';
+}

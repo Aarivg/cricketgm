@@ -1,3 +1,4 @@
+import { direction,timelineFit } from './direction.ts';
 import { formatCr, isMoney } from '../money.ts';
 import { nextFixture, RuleError } from './league.ts';
 import { autoPick, isAvailable, overall } from './lineup.ts';
@@ -82,7 +83,8 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
     const out = players(give,club), incoming = players(get,partner);
     const ours = side(l,club,out,incoming), theirs = side(l,partner,incoming,out);
     const funds = tradeBudget(l,partner);
-    const price = (group: DPlayer[]) => group.reduce((n,p) => n + value(l,p,theirs.depth,theirs.team.style === 'youth'),0);
+    const mode=direction(l,partner).mode;
+    const price = (group: DPlayer[]) => group.reduce((n,p) => n + timelineFit(mode,p,l.season)*value(l,p,theirs.depth,theirs.team.style === 'youth'),0);
     const ask = price(incoming), bid = price(out);
     // Rivals accept a close swap. Otherwise they quote the difference with a negotiating margin.
     const even = ask > 0 && bid > 0 && Math.abs(ask-bid) <= ask * .10;
