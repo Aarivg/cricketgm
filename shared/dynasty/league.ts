@@ -543,12 +543,13 @@ export function developSeason(l: League): League {
   if (l.developed >= l.season) return l;
   const all = Object.values(l.players);
   const norms = seasonNorms(all, l.season);
+  const prior = [1,2].filter(back => l.season-back >= 2027).map(back => seasonNorms(all,l.season-back));
   const players = { ...l.players };
   for (const p of all) {
     if (p.retired !== null) continue;
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : 0;
     const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
-    const x = progress(report, l.season, l.seed, norms, l.rules, level);
+    const x = progress(report, l.season, l.seed, norms, l.rules, level, prior);
     players[p.id] = { ...report, profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };

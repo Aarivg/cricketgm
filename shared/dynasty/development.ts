@@ -1,5 +1,6 @@
 import { seasonProgress } from './season.ts';
 import { hash, mulberry32, roll } from '../rng.ts';
+import type { DynastyRules } from './rules.ts';
 import type { DPlayer, League } from './types.ts';
 
 function makeAttributes(p: DPlayer) {
@@ -30,6 +31,19 @@ export function archetype(p: DPlayer) {
   return best === a.finishing ? 'Finisher' : best === p.profile.skills.powerplay ? 'Explosive opener' : best === a.rotation ? 'Anchor' : 'Middle-order hitter';
 }
 
+/** Smooth the configured steps across adjacent ages. Physical demands matter most after 26. */
+export function agingRate(p: DPlayer, key: 'bat'|'bowl', seed: string, r: DynastyRules) {
+  const a = attributes(p);
+  const wear = key === 'bowl' ? (p.bowlStyle === 'pace' ? 1.15 : -.9) : p.role === 'WK' ? .3 : 0;
+  const timing = (roll(seed+'|aging|'+p.id)-.5)*2 + (70-a.resilience)/30;
+  const age = p.age + 1 + (timing + wear)*Math.min(1,Math.max(0,p.age-23)/4);
+  const curve = r.development.curve;
+  const at = (year:number) => (curve.find(c => year <= c.maxAge) ?? curve[curve.length-1]!).drift;
+  const smooth = (year:number) => (at(year-1) + 2*at(year) + at(year+1))/4;
+  const lo = Math.floor(age);
+  return smooth(lo) + (age-lo)*(smooth(lo+1)-smooth(lo));
+}
+
 // Hidden career paths change the age curve, independently of a hot or cold season.
 export function careerDrift(p: DPlayer, year: number, seed: string) {
   const x = roll(seed + '|path|' + p.id), a = attributes(p);
@@ -38,9 +52,9 @@ export function careerDrift(p: DPlayer, year: number, seed: string) {
   const path = x < .035 ? (age < 26 ? 1.6 : 0)
     : x < .16 ? (age <= 23 ? 1.2 : age >= 28 ? -1 : 0)
     : x < .33 ? (age < 24 ? -.65 : age <= 29 ? 1.4 : 0)
-    : x < .42 ? (year === peak ? 4 : year === peak + 1 ? -4 : 0)
+    : x < .42 ? (age < 29 && year === peak ? 2 : age < 30 && year === peak + 1 ? .6 : 0)
     : x < .52 ? (age < 26 ? -1.7 : 0)
-    : x < .68 && age > 31 ? 1 : 0;
+    : x < .68 && age > 31 ? .6 : 0;
   const comeback = p.profile.injuries.some(i => i.kind === 'long' && i.since.startsWith(String(year - 1)));
   return path + (a.dedication - 70) / 45 + (comeback && a.dedication >= 70 ? 1.2 : 0);
 }
@@ -80,10 +94,12 @@ export function circuitReport(l: League, p: DPlayer) {
   return completed ? { ...p, domestic:domestic(p,l.season,l.seed,completed,total) } : p;
 }
 
-export function circuitForm(lines: DomesticLine[]) {
+export function circuitForm(lines: DomesticLine[], discipline?: 'bat' | 'bowl') {
   const totals = lines.reduce((a, x) => {
     const scale = ['Ranji Trophy','First class'].includes(x.event) ? .42 : /Vijay|U19/.test(x.event) ? .68 : 1;
-    return a + Math.max(x.runs * Math.sqrt(scale) / 28, x.wickets * scale / 1.35) / x.games;
+    const batting = x.runs * Math.sqrt(scale) / 28;
+    const bowling = x.wickets * scale / 1.35;
+    return a + (discipline === 'bat' ? batting : discipline === 'bowl' ? bowling : Math.max(batting,bowling)) / Math.max(1,x.games);
   }, 0);
   return Math.max(-1, Math.min(1.5, (totals / Math.max(1,lines.length) - .85) * 1.6));
 }

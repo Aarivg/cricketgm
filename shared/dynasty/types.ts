@@ -74,7 +74,12 @@ export interface Injury { what: string; kind: 'short' | 'long'; matches: number;
 /** One Impact Player swap: who came on, who went off, and before which innings. */
 export interface ImpactSwap { teamId: TeamId; in: string; out: string; innings: 1 | 2 }
 /** One season's rating change and why. */
-export interface Progress { season: number; from: number; to: number; why: string }
+/** Per-discipline grades are optional so earlier careers keep their original history. */
+export interface GradeChange { from: number; to: number; development: number; coaching: number }
+export interface Progress {
+  season: number; from: number; to: number; why: string;
+  bat?: GradeChange; bowl?: GradeChange;
+}
 export interface BatLine { id: string; r: number; b: number; f: number; s: number; how: string | null; by: string | null }
 export interface BowlLine { id: string; b: number; r: number; w: number }
 export interface Innings {

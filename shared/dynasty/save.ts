@@ -95,6 +95,7 @@ const stand = z.object({ pair: z.tuple([z.string(),z.string()]), runs: money, te
 const clubStats = z.object({ salary: money.optional(), catches: money.optional(),
   splits: z.record(z.string(),z.tuple([money,money,money,money,money])).optional(), season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
 const stats = clubStats.extend({ stints: z.array(clubStats).optional() });
+const gradeChange = z.object({ from:num, to:num, development:num, coaching:num });
 const skills = z.object({ powerplay: num.nonnegative(), death: num.nonnegative(), spin: num.nonnegative(), pace: num.nonnegative() });
 const rights = z.object({
   cards: z.record(teamId, money),
@@ -116,7 +117,7 @@ const player = z.object({
   contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'free-agent', 'draft', 'transfer', 'renewal']) }).nullable(),
   retired: int.nullable(), unsigned: int,
   injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), left: int.min(1), since: z.iso.date() }).nullable(),
-  ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string() })), seasons: z.array(stats),
+  ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string(), bat:gradeChange.optional(), bowl:gradeChange.optional() })), seasons: z.array(stats),
 });
 const innings = z.object({ stand,
   teamId, runs: int, wkts: int.max(10), balls: int, extras: int, phases: z.array(z.object({ runs: int, wkts: int, balls: int })),

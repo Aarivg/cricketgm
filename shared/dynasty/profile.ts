@@ -24,7 +24,7 @@ export function scoutReport(l: League, p: DPlayer): string {
   const gap = p.profile.talent[key] - p[key] + error;
   const verdict = gap > 3 ? 'looks underrated' : gap < -3 ? 'may be overrated' : 'looks close to the rating';
   const range = 6 - l.career.academy;
-  const form = p.domestic?.length ? circuitForm(p.domestic) : 0;
+  const form = p.domestic?.length ? circuitForm(p.domestic,key) : 0;
   const middle = Math.round(p[key] + gap + form);
   const forecast = Math.round(middle + Math.min(8,Math.max(0,27-p.age)*.9) - Math.max(0,p.age-31)*1.2);
   const band = (v:number) => Math.max(1,Math.min(95,v-range)) + '–' + Math.max(1,Math.min(95,v+range));
@@ -59,18 +59,19 @@ export function afterMatch(p: DPlayer, swing: number, usage: Skills[]): Profile 
 }
 
 /** Specialties follow the main discipline plus extra growth for balls actually faced or bowled in that situation. */
-export function developSkills(p: DPlayer, bat: number, bowl: number, talent: Profile['talent']): Profile {
+export function developSkills(p: DPlayer, bat: number, bowl: number, talent: Profile['talent'], evidence: Skills = emptyPractice()): Profile {
   const profile = p.profile;
   const skills = { ...profile.skills };
   for (const key of Object.keys(skills) as (keyof Skills)[]) {
     if (!skills[key]) continue;
     const delta = key === 'death' ? bowl - p.bowl : bat - p.bat;
     const practice = Math.min(1, profile.practice[key] / (key === 'death' ? 48 : 90));
-    skills[key] = rating(skills[key] + delta + (p.age <= 27 ? 1.8 : 0.7) * practice);
-  }
-  if (p.age >= 31 && profile.confidence > 0) {
-    const specialty = bowl > bat ? 'death' : skills.spin > skills.pace ? 'spin' : 'pace';
-    skills[specialty] = rating(skills[specialty] + 1.5);
+    const base = key === 'death' ? bowl : bat;
+    const edge = skills[key] + delta - base;
+    // Room to improve shrinks as a specialist gets further ahead of his base skill.
+    const training = (p.age <= 27 ? 1.35 : .45) * practice * Math.max(0,1-edge/12);
+    const updated = edge * .95 + training + evidence[key];
+    skills[key] = rating(base + Math.max(-14,Math.min(14,updated)));
   }
   return { ...profile, talent, skills, practice: emptyPractice() };
 }
