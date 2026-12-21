@@ -72,7 +72,8 @@ it('steps through overs, wickets, innings breaks and the finish without spilling
 });
 
 it('covers a tied playoff and Super Over with the same targets and outcome as instant play', () => {
-  const tied = { ...playoffs, seed:'tie93' };
+  // With strategy-aware XIs this seed produces a tie followed by a 16–19 Super Over.
+  const tied = { ...playoffs, seed:'tie18' };
   const { feed, played } = preparePlayoff(tied);
   const result = played.result!;
   expect(result.superOver).toBeTruthy();

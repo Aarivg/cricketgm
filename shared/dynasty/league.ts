@@ -1,3 +1,4 @@
+import { preseason } from './preview.ts';
 import { direction } from './direction.ts';
 import { happiness } from './morale.ts';
 import { tradeMarket } from './tradeMarket.ts';
@@ -128,7 +129,8 @@ export function finishAuction(l: League, s: AuctionState): League {
     teams[t.id] = { ...teams[t.id]!, purse: t.purse, lineup: null, subs: null };
   }
   const fixtures = makeSchedule(teamIds(l), l.season, l.seed, l.rules);
-  return fillSquads(next(l, { players, teams, transactions, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
+  const ready=fillSquads(next(l, { players, teams, transactions, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
+  return {...ready,previews:[...(ready.previews??[]),preseason(ready)]};
 }
 
 /** Brings every squad up to the minimum and makes sure it can field a lawful XI, at base price, in turn. */

@@ -111,7 +111,9 @@ export function offerContract(l: League, id: string, salary: number, outgoing:st
   if (squad.filter(q => q.overseas).length > l.rules.squad.maxOverseas) throw new RuleError('All overseas places are filled.');
   const effect = purseEffect({ ...l, players }, l.userTeam, l.decisions);
   if (effect.problems.length) throw new RuleError(effect.problems.join(' '));
-  const move: Transaction = { playerId: id, type: from ? 'transferred' : 'renewed', teamId: l.userTeam, season: l.season, amount: salary,
+  const exchange=l.season+'-'+l.transactions.length;
+  for(const swap of swaps) swap.exchange={id:exchange,from:l.players[swap.playerId]!.contract!.teamId,fee:0};
+  const move: Transaction = { ...(from?{exchange:{id:exchange,from,fee}}:{}), playerId: id, type: from ? 'transferred' : 'renewed', teamId: l.userTeam, season: l.season, amount: salary,
     note: from ? `From ${from} for a fee of ₹${fee} lakh` : 'Agreed with agent' };
   return { ...update(l, { tradeBlock:l.career.tradeBlock?.filter(x => !outgoing.includes(x)) }, fee), players, transactions: [...l.transactions, ...swaps, move] };
 }
@@ -161,7 +163,7 @@ export function rivalSwaps(l:League) {
       const transactions = [...l.transactions];
       for (const [player,teamId] of [[p,b],[q,a]] as const) {
         players[player.id] = { ...player,contract:{...player.contract!,teamId,since:l.season,via:'transfer'} };
-        transactions.push({ season:l.season,type:'transferred',teamId,playerId:player.id,amount:player.contract!.salary,note:'Swap from '+player.contract!.teamId });
+        transactions.push({ exchange:{id:l.season+'-'+l.transactions.length,from:player.contract!.teamId,fee:0}, season:l.season,type:'transferred',teamId,playerId:player.id,amount:player.contract!.salary,note:'Swap from '+player.contract!.teamId });
       }
       if ([a,b].some(t => purseEffect({...l,players},t,{release:[],retain:[]}).problems.length)) continue;
       l = { ...l,players,transactions };

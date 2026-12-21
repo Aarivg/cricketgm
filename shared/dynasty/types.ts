@@ -117,6 +117,7 @@ export interface TeamSeason {
   subs: string[] | null;
 }
 export interface Transaction {
+  exchange?: { id:string; from:string; fee:number };
   season: number; type: 'opening' | 'bought' | 'retained' | 'released' | 'expired' | 'retired' | 'signed' | 'newcomer' | 'prospect' | 'left' | 'drafted' | 'renewed' | 'transferred';
   playerId: string; teamId: TeamId | null; amount: number | null; note?: string;
 }
@@ -167,6 +168,7 @@ export interface SeasonTrade extends TradeOffer {
 }
 
 export interface League {
+  previews?: import('./preview.ts').Preview[];
   trades?: SeasonTrade[];
   inquiries?: TradeInquiry[];
   career: Career;

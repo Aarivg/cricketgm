@@ -1,3 +1,5 @@
+import { Preview } from './Preview.tsx';
+import { Audit } from './Audit.tsx';
 import { direction } from '../../../shared/dynasty/direction.ts';
 import { Finder } from './Finder.tsx';
 import { Jobs } from './Jobs.tsx';
@@ -50,6 +52,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
     }
     switch (tab) {
       case 'home': return <Season {...p} go={setTab}/>;
+      case 'audit': return <Audit l={l} onPlayer={p.onPlayer}/>;
       case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':
       case 'proposals': return <Trades key={tab+nextFixture(l)?.id} {...p}
@@ -57,13 +60,14 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
         initial={typeof target === 'object' ? target : undefined}/>;
       case 'block':
       case 'saved': return <TradeDesk key={tab} page={tab} {...p} tradeFor={tradeFor}/>;
+      case 'preview': return <Preview l={l} onTeam={p.onTeam} onPlayer={p.onPlayer}/>;
       case 'plans': return <><p className="muted">Recruitment priorities guide retention, trade prices and close XI decisions. Clubs reassess the playoff race halfway through the season.</p>
         {Object.keys(l.teams).map(id=>{
           const plan=direction(l,id);
           return <section className="office-line" key={id}>
             <div><button className="linkish" onClick={()=>p.onTeam(id)}>{teamName(id)}</button>
               <p>{id===l.userTeam?'You control recruitment and selection.':plan.reason}</p>
-              <small>Core age {plan.age?plan.age.toFixed(1):'—'} · {plan.young} under 25 at 65+ OVR</small></div>
+              <small>Core age {plan.age?plan.age.toFixed(1):'—'} · {plan.young} under 25 at 65+ OVR · {needsSummary(squadOf(l,id))}</small></div>
             <b>{id===l.userTeam?'You':plan.mode}</b>
           </section>;
         })}</>;
@@ -123,6 +127,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
   const form = played.filter(f => f.home === me || f.away === me).slice(-5);
   const books = finances(l);
   const roster = squadOf(l, me).sort((a, b) => overall(b) - overall(a));
+  const prediction=l.previews?.find(s=>s.season===l.season)?.rows.find(r=>r.team===me);
   const requests=roster.filter(p=>happiness(l,p)?.request);
   const link = (id: HubTab, label: string) => <button className="linkish" onClick={() => go(id)}>{label} →</button>;
   return (
@@ -137,7 +142,8 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
             className={f.result!.winner === me ? 'win' : 'loss'}>{f.result!.winner === me ? 'W' : 'L'}</button>)}</div></div>
         <div><small>Fan support</small><b>{l.career.fans}%</b></div>
       </div>
-      {requests.length>0 && <aside className="trade-bar trade-alert"><span>Requesting a trade · {requests.map(p=><button key={p.id} className="linkish" onClick={()=>onPlayer(p.id)}>{p.name}</button>)}</span>{link('trades','Review trades')}</aside>}
+      {prediction && !mine.played && <div className="office-line"><span>Preseason · {prediction.wins.toFixed(1)} wins · {prediction.top.toFixed(1)}% playoffs · {prediction.title.toFixed(1)}% title</span>{link('preview','Season predictions')}</div>}
+      {requests.length>0 && <aside className="trade-bar trade-alert"><span>Requesting a trade · {requests.map((p,i)=><span key={p.id}>{i?', ':''}<button className="linkish" onClick={()=>onPlayer(p.id)}>{p.name}</button></span>)}</span>{!inPlayoffs && link('finder','Find a trade')}</aside>}
       <div className="gm-dash">
       <section className="next gm-panel">
         <header><h2>{inPlayoffs ? 'Playoffs' : 'Next match'}</h2>{link('squad', 'Set XI')}</header>

@@ -472,3 +472,11 @@
 .player-development .grade-year:is(:hover,[aria-pressed=true]) { background: #ebf4ff; }
 .grade-track { background: #e7edf4; height: 10px; }
 .grade-track span { display: block; height: 100%; background: #2676c8; }
+
+@media (max-width: 600px) {
+  .gm-shell .prediction-table .stats :is(td,th) { padding: 7px 4px; font-size: .8rem; }
+}
+
+.gm-shell .deal-heading { justify-content: space-between; padding-bottom: 8px; }
+.gm-shell .deal-heading strong { color: var(--haze); font-weight: 550; }
+.gm-shell .trade-alert .linkish { white-space: normal; }

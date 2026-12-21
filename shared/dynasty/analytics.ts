@@ -1,7 +1,7 @@
 import { playoffPlaces } from './season.ts';
 import { hash, mulberry32 } from '../rng.ts';
 import { table } from './league.ts';
-import { autoPick } from './lineup.ts';
+import { autoPick, overall } from './lineup.ts';
 import { leagueStrengths } from './strength.ts';
 import type { League, TableRow } from './types.ts';
 
@@ -10,21 +10,37 @@ export function projectedNRR(row:TableRow, scored:number, allowed:number, balls:
 }
 
 // Independent random stream. Existing results are fixed, including any completed knockout games.
-export function forecasts(l:League) {
+export function forecasts(l:League,sample=500) {
   const rows = table(l), { strengths } = leagueStrengths(l);
   const rnd = mulberry32(hash(l.seed+'|forecast|'+l.season));
   const open = l.fixtures.filter(f => !f.result && f.stage==='league');
   const played = l.fixtures.filter(f => f.result && f.stage!=='league');
-  const sample = 500, places = playoffPlaces(l);
-  const totals = Object.fromEntries(rows.map(r => [r.teamId,{ top:0, bye:0, title:0, byWins:new Map<number,[number,number]>() }]));
-  const win = (a:string,b:string,home=0) => rnd() < 1/(1+Math.exp((strengths[b]!.overall-strengths[a]!.overall-home)/8)) ? a : b;
+  const places = playoffPlaces(l);
+  const ratings:Record<string,number>={};
+  const absences:Record<string,number[]>={};
+  for(const {teamId:id} of rows){
+    const team=strengths[id]!;
+    ratings[id]=.68*team.overall+.12*team.batting+.12*team.bowling+.08*team.depth;
+    const dates=open.filter(f=>f.home===id||f.away===id).map(f=>f.date);
+    absences[id]=dates.map((date,i)=>team.xi.reduce((n,pid)=>{
+      const p=l.players[pid];
+      if(!p || (!(p.availableAfter && p.availableAfter>=date) && (p.injury?.left??0)<=i)) return n;
+      return n+Math.max(.2,(overall(p)-team.depth)/11);
+    },0));
+  }
+  const games=open.map(f=>({a:f.home,b:f.away,home:1-absences[f.home]!.shift()!+absences[f.away]!.shift()!}));
+  const totals = Object.fromEntries(rows.map(r => [r.teamId,{ ranks:0, wins:[] as number[], top:0, bye:0, title:0, byWins:new Map<number,[number,number]>() }]));
+  const form:Record<string,number>={};
+  const win = (a:string,b:string,home=0) => rnd() < 1/(1+Math.exp((form[b]!-form[a]!-home)/8)) ? a : b;
   for (let i=0;i<sample;i++) {
     const extra = Object.fromEntries(rows.map(r=>[r.teamId,0]));
-    for (const f of open) extra[win(f.home,f.away,1)]!++;
+    for(const r of rows) form[r.teamId]=ratings[r.teamId]!+(rnd()+rnd()-1)*3;
+    for (const f of games) extra[win(f.a,f.b,f.home)]!++;
     const order = rows.map(r => ({ id:r.teamId, wins:r.wins+extra[r.teamId]!, tie:r.nrr+(rnd()-.5)*Math.min(1,open.length/10) }));
     if (open.length) order.sort((a,b)=>b.wins-a.wins || b.tie-a.tie);
     for (const [rank,{id}] of order.entries()) {
       const stat = totals[id]!, n = extra[id]!;
+      stat.ranks+=rank+1;stat.wins.push(order[rank]!.wins);
       const line = stat.byWins.get(n) ?? [0,0];
       line[1]++;
       if (rank<2) stat.bye++;
@@ -49,7 +65,9 @@ export function forecasts(l:League) {
   return rows.map(r => {
     const t = totals[r.teamId]!;
     const target = [...t.byWins].sort(([a],[b])=>a-b).find(([,v])=> v[1]>=5 && v[0]/v[1]>=.75);
-    return { ...r, top: t.top*100/sample, topTwo:t.bye*100/sample, title:t.title*100/sample, target:target?.[0],
+    const sorted=t.wins.sort((a,b)=>a-b);
+    return { ...r,expected:sorted.reduce((sum,w)=>sum+w,0)/sample,meanRank:t.ranks/sample,
+      low:sorted[Math.floor(.1*sample)]!,high:sorted[Math.floor(.9*sample)]!,top: t.top*100/sample, topTwo:t.bye*100/sample, title:t.title*100/sample, target:target?.[0],
       left:open.filter(f => f.home===r.teamId || f.away===r.teamId).length };
   });
 }

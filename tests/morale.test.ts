@@ -15,3 +15,12 @@ it('requires sustained frustration and carries negotiations across the offseason
   const off={...l,season:2028,fixtures:[]};
   expect(agentTerms(off,{...p,mood}).ask).toBeGreaterThan(agentTerms(off,{...p,mood:{...mood,score:85}}).ask);
 });
+
+it('keeps near-neutral salary sentiment identical through JSON saves',()=>{
+  const l=newLeague();
+  const p={...Object.values(l.players).find(p=>p.contract)!,role:'BAT' as const,bat:85};
+  p.contract={...p.contract!,salary:925};
+  const mood=happiness(l,p)!;
+  expect(mood.pay).toBe(0);
+  expect(JSON.parse(JSON.stringify(mood))).toStrictEqual(mood);
+});

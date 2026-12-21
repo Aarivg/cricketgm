@@ -23,15 +23,17 @@ export function happiness(l:League,p:DPlayer):Mood|undefined {
   const s=clubSeason(p,l.season,team);
   const played=s?.m??0, games=Math.max(played,fixtures.length-missed);
   const expectation=overall(p)>=80 ? .9 : overall(p)>=74 ? .7 : p.age<=23 ? .4 : .32;
-  const opportunity=Math.round(52*(played-games*expectation)/Math.max(7,games));
+  // JSON saves serialize negative zero as zero. Normalize rounded contributions before storage.
+  const rounded=(value:number)=>Math.round(value)||0;
+  const opportunity=rounded(52*(played-games*expectation)/Math.max(7,games));
   const slots=fixtures.map(f=>f.result!.innings.find(i=>i.teamId===team)?.bat.findIndex(b=>b.id===p.id)??-1).filter(i=>i>=0);
   const topOrder=(p.role==='BAT'||p.role==='WK') && p.profile.skills.powerplay>=78;
   const buried=topOrder && slots.length>=4 && slots.filter(i=>i>=5).length>slots.length/2;
   const underbowled=(p.role==='PACE'||p.role==='SPIN') && played>=4 && (s?.bowlBalls??0)<played*10;
   const role=buried||underbowled ? -10 : 0;
-  const pay=Math.round(Math.max(-14,Math.min(7,12*(salary/ratingValue(overall(p))-1))));
+  const pay=rounded(Math.max(-14,Math.min(7,12*(salary/ratingValue(overall(p))-1))));
   const wins=fixtures.filter(f=>f.result!.winner===team).length;
-  const results=Math.round((wins-fixtures.length/2)*28/Math.max(8,fixtures.length))+
+  const results=rounded((wins-fixtures.length/2)*28/Math.max(8,fixtures.length))+
     (fixtures.some(f=>f.stage!=='league') ? 6 : 0);
   const score=Math.max(0,Math.min(100,59+opportunity+role+pay+results));
   return {team,year:l.season,games,played,opportunity,role,pay,results,score,request:games>=6 && score<35 && opportunity+role < -10};

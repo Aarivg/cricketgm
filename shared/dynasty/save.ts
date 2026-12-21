@@ -135,6 +135,8 @@ const tradeOffer = z.object({
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
 const leagueSchema = z.object({
+  previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
+    picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
   career: z.object({
     clubs:z.record(teamId,z.object({budget:money,academy:int.min(0).max(3),fans:int.min(0).max(100)})).optional(),
     academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
@@ -181,7 +183,7 @@ const leagueSchema = z.object({
     id: z.string(), round: int.positive(), deadline: int.positive(), limit: int, reason: z.string(),
     status: z.enum(['pending','accepted','declined','expired','withdrawn']),
   })).optional(),
-  transactions: z.array(z.object({
+  transactions: z.array(z.object({ exchange:z.object({id:z.string(),from:teamId,fee:money}).optional(),
     season: int, type: z.enum(['opening', 'bought', 'retained', 'released', 'expired', 'retired', 'signed', 'newcomer', 'prospect', 'left', 'drafted', 'transferred', 'renewed']),
     playerId: z.string(), teamId: teamId.nullable(), amount: int.nullable(), note: z.string().optional(),
   })),
@@ -256,6 +258,7 @@ export function leagueProblems(l: League): string[] {
     if (![...i.bat, ...i.bowl].every((x) => known(x.id))) out.push(`Scorecard ${f.id} has an unknown player.`);
   }
   if (![...l.career.scouts, ...(l.career.tradeBlock ?? []), ...Object.keys(l.career.offers)].every(known)) out.push('Unknown player in career decisions.');
+  if(l.previews?.some(p=>p.picks.some(x=>!known(x.id)))) out.push('Unknown player in season predictions.');
   const traded = new Set<string>();
   for (const deal of l.trades ?? []) {
     const ids = [...deal.give, ...deal.get];

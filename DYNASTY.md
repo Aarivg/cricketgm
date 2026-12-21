@@ -18,6 +18,10 @@ The sidebar groups pages under **League**, **Team**, **Players**, **Stats**, **T
 - **Dashboard** shows the next match, form, points, team leaders and accounts. The score strip follows your franchise. Click a completed match for its scorecard.
 - **Roster** opens on your team’s projected XI, substitutes and bench alongside salaries, expiry dates, form and current-season totals. Choose **Edit XI** to change the lineup. During the trade window, **Offer** and **Acquire** open a proposal with that player selected.
 - **Trade** has separate tabs for building a deal, answering offers in the inbox and reviewing trade history. Select one or two players from your side and leave the other side empty to compare cash bids. A bid loads a proposal for review. Only **Confirm trade** completes it.
+- **Trade finder** checks every rival for legal offers on one or two players. Filter by role and prioritize fit, youth, salary savings or a cash sale. Review the club's direction, salary commitments and cash adjustment before opening a proposal in Trade.
+- **Trade analysis** follows the players each club acquired, counting only production for the new team during its first stint. It separates transfer cash from wages and estimates value above replacement. The grading assumptions are on the page. Older saves retain regular-season trades. Offseason swaps and transfers are grouped from this update onward.
+- **Team strategies** shows which rivals are contending, rebuilding or developing young players, along with squad needs. Their plan influences bids, retentions, offers and selection. Clubs reassess their position once half the schedule is complete.
+- **Season predictions** records 1,000 simulated campaigns after the auction. Compare the original forecast with live title odds, final standings and the breakout watch list. Older saves show live odds until the next auction.
 - **Trading block** shows cash bids for up to two players during the season. Before a mini-auction, it opens the transfer window. **Trade proposals** takes you to your inbox. Reopen deals under **Saved trades** to check the current terms before you commit.
 - **Daily schedule** shows the selected day and the next six match days, including grounds and pitch forecasts. **Schedule** filters by team, round and match status. Open a result for the scorecard.
 - **Finances** breaks payroll down by player and tracks revenue, expenses and annual board results.
@@ -70,6 +74,10 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion is on by default. Turn it off on the New league screen or use **Tools → Expansion draft** to cancel a future draft or schedule a pair of clubs for an eligible mega auction. Existing teams and fixtures stay in place. The playoff field grows from four to six when the league reaches 12 teams and stays at six with 14.
 
 ### Managing the club
+
+**GM history** records your team each season. After the final you can review offers and accept a job before beginning the next offseason. Playoff finishes, profit and fan support affect board trust. After three seasons in charge, missing the playoffs twice in a row with trust below 27 ends your contract. Choose an offer to continue that league. The budget and academy stay with the club.
+
+**Mood** measures playing time, role, pay and results. Inspect the breakdown on a player's overview. Sustained frustration after six games available for selection can lead to a trade request. A bigger role may resolve it. Happiness also affects what an agent asks to stay.
 
 News links simulated headlines to scorecards and player pages, distinguishes rumours from transactions and tracks weekly power rankings. Fan comments are invented for the game.
 
@@ -144,6 +152,8 @@ Circuit tracks unsigned real players. Simulated appearances in the Ranji Trophy,
 The [BCCI Challenger Trophy](https://www.bcci.tv/news/article/squads-for-men-s-u19-one-day-challenger-trophy-announced), [Asia Cup](https://www.bcci.tv/news/article/india-u19-squad-for-acc-mens-u19-asia-cup-announced), [Australia tour](https://www.bcci.tv/news/article/india-u19-squad-for-australia-u19-mens-tour-of-india-announced) and [ICC U19 World Cup](https://www.icc-cricket.com/news/all-the-squads-for-the-icc-u19-men-s-cricket-world-cup-2026) squad announcements supply the extra identities in `data/real-youth.v1.json`. Each entry links to a source. These are youth cohorts at the time of publication. Later entrants may have spent years in domestic cricket by the time they enter your auction. No generated replacements enter the game.
 
 The domestic scouting board ranks simulated tournament aggregates. Indian players can appear in the Syed Mushtaq Ali Trophy, Vijay Hazare Trophy, Ranji Trophy and state T20 cricket. Overseas players have T20 and first-class results. Age-eligible players also have U19 results. Outside performance feeds development and recruiting. These statistics are generated for the game.
+
+**POT** estimates the 75th percentile of peak overall across 256 career paths over the next six seasons or through the final season, whichever comes first. The Development tab also shows the median and middle 80% of outcomes. Workload, aging, injury history and scouting affect these estimates. The projection does not set a hard ceiling.
 
 Each player has hidden batting and bowling talent. The ratings you see are estimates. The season review in `shared/dynasty/progression.ts` updates those estimates after the final.
 

@@ -103,7 +103,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
   const [reply,setReply] = useState<string>();
   const [mine,setMine] = useState(false);
   const responses = inbox(l);
-  const history = (l.trades ?? []).filter(t => !mine || t.club === l.userTeam);
+  const history = (l.trades ?? []).filter(t => !mine || t.club === l.userTeam || t.partner === l.userTeam);
   const input = useRef<HTMLInputElement>(null);
   const [message,setMessage] = useState('');
   const { partner, give, get } = draft;
