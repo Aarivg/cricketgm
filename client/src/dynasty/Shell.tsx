@@ -87,14 +87,15 @@ interface Props {
 function ScoreStrip({ l, onMatch }: { l: League; onMatch: Props['onMatch'] }) {
   const [preview, setPreview] = useState<Fixture | null>(null);
   const venue = preview && venueFor(l, preview);
-  const played = l.fixtures.filter(f => f.result).slice(-5);
-  const games = [...played, ...l.fixtures.filter(f => !f.result).slice(0, 8 - played.length)];
+  const schedule = l.fixtures.filter(f => f.home === l.userTeam || f.away === l.userTeam);
+  const played = schedule.filter(f => f.result).slice(-5);
+  const games = [...played, ...schedule.filter(f => !f.result).slice(0, 8 - played.length)];
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = strip.current;
     if (el) el.scrollLeft = Math.max(0, (el.querySelector<HTMLElement>('[data-next]')?.offsetLeft ?? el.scrollWidth) - el.clientWidth / 2);
   }, [games.find(f => !f.result)?.id]);
-  return <><div className="gm-strip" ref={strip}>{games.map(f =>
+  return <><div className="gm-strip" role="region" aria-label={teamName(l.userTeam) + " fixtures"} ref={strip}>{games.map(f =>
     <button key={f.id} className={f.home === l.userTeam || f.away === l.userTeam ? 'is-mine' : ''}
       data-next={!f.result || undefined} onClick={() => f.result ? onMatch(f) : setPreview(f)}>
       <span>{niceDate(f.date)}<small>{f.result ? f.result.superOver ? 'SO' : 'FT' : stageName(l, f)}</small></span>
@@ -193,10 +194,12 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
   const home = pages[0]![1];
   const actions: [string, () => void][] = [];
   if (season) {
+    if (mine) actions.push(['Watch live · ' + mine.home + ' v ' + mine.away, game.watchLive]);
+    if (next && next !== mine) actions.push(['Watch league match · ' + next.home + ' v ' + next.away, game.watchNext]);
     if (mine) actions.push(['Sim next match · ' + niceDate(mine.date), () => void game.sim('match')], ['Sim week', () => void game.sim('week')]);
     actions.push(['Sim to playoffs', () => void game.sim('playoffs')]);
   } else if (playoffs && next) {
-    actions.push(['Watch live · ' + stageName(l, next), game.watchPlayoff], ['Play instantly', () => void game.sim('match')]);
+    actions.push(['Watch live · ' + stageName(l, next), game.watchLive], ['Play instantly', () => void game.sim('match')]);
   } else if (view.live) actions.push(['Start the season', () => game.closeAuction()]);
   else if (l.phase === 'auction') {
     actions.push(['Enter auction · ' + options.pace, () => { go('home'); game.openAuction(options.pace, options.breaks); }]);

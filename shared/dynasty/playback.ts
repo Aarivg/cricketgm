@@ -1,4 +1,4 @@
-import { nextFixture, playMatch, RuleError } from './league.ts';
+import { nextFixture, nextUserFixture, playMatch, RuleError } from './league.ts';
 import type { LiveBall } from './match.ts';
 import type { League } from './types.ts';
 
@@ -8,8 +8,19 @@ export function preparePlayoff(before: League) {
   if (before.phase !== 'playoffs' || !fixture || fixture.stage === 'league') {
     throw new RuleError('Live coverage starts in the playoffs.');
   }
+  return prepareBroadcast(before,'next');
+}
+
+/** Advance intervening fixtures privately. Backing out leaves the entire save unchanged. */
+export function prepareBroadcast(before: League, focus: 'club' | 'next' = 'club') {
+  const fixture = focus === 'club' && before.phase === 'season' ? nextUserFixture(before) : nextFixture(before);
+  if (!fixture || (before.phase !== 'season' && before.phase !== 'playoffs')) {
+    throw new RuleError('There is no upcoming match to watch.');
+  }
+  let start = before;
+  while (nextFixture(start)?.id !== fixture.id) start = playMatch(start);
   const feed: LiveBall[] = [];
-  const after = playMatch(before,feed);
+  const after = playMatch(start,feed);
   const played = after.fixtures.find(f => f.id === fixture.id)!;
   return { before, after, played, feed };
 }

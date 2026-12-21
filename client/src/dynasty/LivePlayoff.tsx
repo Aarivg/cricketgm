@@ -101,7 +101,7 @@ interface Props { match: Broadcast; game: DynastyGame; onScorecard: (f: Fixture)
 
 export function LivePlayoff({ match, game, onScorecard }: Props) {
   const { before: l, played: f, feed } = match;
-  const key = 'ipl:playoff:' + l.id;
+  const key = 'ipl:playoff:' + l.id + (f.stage === 'league' ? ':' + f.id : '');
   const [state,set] = useState(() => resume(key,match));
   const { at, speed, playing } = state;
   const done = at === feed.length, result = f.result!;
@@ -175,7 +175,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
     {done ? <div className="live-controls">
       <strong>Player of the match · {l.players[result.best]!.name}</strong>
       <button className="btn btn-line" onClick={() => onScorecard(f)}>Scorecard</button>
-      <button className="btn btn-main" onClick={game.leaveBroadcast}>{match.after.phase === 'recap' ? 'Season recap' : 'Continue playoffs'}</button>
+      <button className="btn btn-main" onClick={game.leaveBroadcast}>{match.after.phase === 'recap' ? 'Season recap' : match.after.phase === 'playoffs' ? 'Continue playoffs' : 'Back to season'}</button>
     </div> : <div className="live-controls">
       <button className="btn btn-main" onClick={toggle}>
         <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path fill="currentColor" d={playing ? 'M1 1h4v12H1zM9 1h4v12H9z' : 'M2 1v12l11-6z'}/></svg>

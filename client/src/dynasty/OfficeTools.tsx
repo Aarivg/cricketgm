@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nextUserFixture } from '../../../shared/dynasty/league.ts';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { isMegaSeason } from '../../../shared/dynasty/rules.ts';
 import { makeExport } from '../../../shared/dynasty/save.ts';
@@ -141,11 +142,12 @@ export function OfficeTools(props:Props) {
       <p>Choose where to stop. Check your lineup and trade deadlines before advancing.</p>
       <div className="gm-filters">
         {view.busy?<button className="btn btn-line" onClick={game.stopSim}>Stop simulation</button>:l.phase==='season'?<>
-          <button className="btn btn-main" onClick={()=>void game.sim('match')}>Sim next match</button>
+          {nextUserFixture(l) && <button className="btn btn-main" onClick={game.watchLive}>Watch live</button>}
+          <button className="btn btn-line" onClick={()=>void game.sim('match')}>Sim next match</button>
           <button className="btn btn-line" onClick={()=>void game.sim('week')}>Sim week</button>
           <button className="btn btn-line" onClick={()=>void game.sim('playoffs')}>Sim to playoffs</button>
         </>:l.phase==='playoffs'?<>
-          <button className="btn btn-main" onClick={game.watchPlayoff}>Watch live</button>
+          <button className="btn btn-main" onClick={game.watchLive}>Watch live</button>
           <button className="btn btn-line" onClick={()=>void game.sim('match')}>Play instantly</button>
         </>:<>Simulation pauses for {l.phase} decisions. {link('home','Continue league')}</>}
       </div>
@@ -175,7 +177,7 @@ export function OfficeTools(props:Props) {
     </>;
     case 'manual':return <>
       <section><h2>Build your squad</h2><p>Start in the {link('auction','auction hub')}. Add targets to your {link('shortlist','watch list')} and check {link('teams','rival budgets')} before bidding. Review your {link('contracts','contracts')} ahead of the offseason.</p></section>
-      <section><h2>Run a match</h2><p>Use {link('fixtures','Schedule')} to scout the opposition. During the season, pick your XI, batting order and substitutes in Squad and XI. Open Play to simulate a match or watch a playoff live.</p></section>
+      <section><h2>Run a match</h2><p>Use {link('fixtures','Schedule')} to scout the opposition. During the season, pick your XI, batting order and substitutes in Squad and XI. Open Play to simulate a match or watch the next match ball by ball.</p></section>
       <section><h2>Improve the team</h2><p>{link('compare','Compare players')} and track {link('injuries','injuries')}. During the regular season, shop players on the {link('block','trading block')} or review {link('proposals','incoming offers')} before they expire.</p></section>
       <section><h2>Keep your progress</h2><p>{link('saves','Save and import')} explains backups. Use {link('shortcuts','keyboard shortcuts')} to get around the league.</p></section>
     </>;

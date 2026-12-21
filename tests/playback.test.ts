@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { commentary } from '../client/src/dynasty/liveCommentary.ts';
 import { finishAuction, nextFixture, playMatch } from '../shared/dynasty/league.ts';
-import { advance, ballLabel, finishPlayoff, overIndex, preparePlayoff } from '../shared/dynasty/playback.ts';
+import { advance, ballLabel, finishPlayoff, overIndex, prepareBroadcast, preparePlayoff } from '../shared/dynasty/playback.ts';
 import { openSave } from '../shared/dynasty/save.ts';
 import { newLeague, runAuction } from './dynasty-helpers.ts';
 
@@ -82,4 +82,21 @@ it('covers a tied playoff and Super Over with the same targets and outcome as in
   expect(chase[0]!.target).toBe(first.at(-1)!.runs+1);
   expect([chase.at(-1)!.runs,first.at(-1)!.runs]).toEqual(result.superOver!.runs);
   expect(chase.every(b => b.balls <= 6 && b.wkts <= 2)).toBe(true);
+});
+
+it('watches the next club fixture without committing earlier league games until full time', () => {
+  let current = regular;
+  while ([nextFixture(current)!.home,nextFixture(current)!.away].includes(current.userTeam)) current = playMatch(current);
+  const before = JSON.stringify(current);
+  const next = prepareBroadcast(current,'next');
+  expect(next.played.id).toBe(nextFixture(current)!.id);
+  const game = prepareBroadcast(current);
+  expect([game.played.home,game.played.away]).toContain(current.userTeam);
+  expect(game.feed.length).toBeGreaterThan(0);
+  expect(JSON.stringify(current)).toBe(before);
+  let expected = current;
+  while (nextFixture(expected)!.id !== game.played.id) expected = playMatch(expected);
+  expect(finishPlayoff(current,game)).toEqual(playMatch(expected));
+  expect(() => finishPlayoff(game.after,game)).toThrow(/changed/);
+  expect(openSave(JSON.parse(JSON.stringify(game.after))).ok).toBe(true);
 });

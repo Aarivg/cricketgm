@@ -1,4 +1,4 @@
-import { finishPlayoff, preparePlayoff, type Broadcast } from '../../../shared/dynasty/playback.ts';
+import { finishPlayoff, prepareBroadcast, type Broadcast } from '../../../shared/dynasty/playback.ts';
 import { completeTrade, declineOffer } from '../../../shared/dynasty/trades.ts';
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
 import { AuctionRunner } from '../../../shared/runner.ts';
@@ -191,9 +191,11 @@ export class DynastyGame {
 
   // ---- season ----
 
-  watchPlayoff = () => {
+  watchLive = () => this.broadcast('club');
+  watchNext = () => this.broadcast('next');
+  private broadcast(focus: 'club' | 'next') {
     if (this.view.busy || this.view.broadcast || this.conflicted()) return;
-    try { this.set({ broadcast: preparePlayoff(this.view.league), message: null }); }
+    try { this.set({ broadcast: prepareBroadcast(this.view.league,focus), message: null }); }
     catch (e) { if (!(e instanceof RuleError)) throw e; this.say(e.message,'bad'); }
   };
   finishBroadcast = (match: Broadcast) => {

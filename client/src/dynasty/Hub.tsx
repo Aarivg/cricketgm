@@ -128,7 +128,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
             <p className="next-when">{stageName(l, next)}, {niceDate(next.date)} · {l.rules.venues[venueFor(l,next)]?.name}</p>
             <Versus l={l} f={next} rows={rows} />
             <div className="sim-row">
-              <button className="btn btn-main" disabled={view.busy || view.save.state === 'conflict'} onClick={game.watchPlayoff}>
+              <button className="btn btn-main" disabled={view.busy || view.save.state === 'conflict'} onClick={game.watchLive}>
                 <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M3 1v14l12-7z" /></svg>Watch live
               </button>
               <button className="btn btn-line play-now" disabled={view.busy} onClick={() => void game.sim('match')}>Play {stageName(l, next)} instantly</button>
@@ -143,7 +143,8 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
         ) : <p className="next-when">Your league matches are done. {l.fixtures.filter((f) => !f.result).length} left to play elsewhere.</p>}
         {!inPlayoffs && (
           <div className="sim-row">
-            {nextMine && <button className="btn btn-main" disabled={view.busy} onClick={() => void game.sim('match')}>Sim next match</button>}
+            {nextMine && <button className="btn btn-main" disabled={view.busy || view.save.state === 'conflict'} onClick={game.watchLive}>Watch live</button>}
+            {nextMine && <button className="btn btn-line" disabled={view.busy} onClick={() => void game.sim('match')}>Sim next match</button>}
             {nextMine && <button className="btn btn-line" disabled={view.busy} onClick={() => void game.sim('week')}>Sim week</button>}
             {!nextMine && !view.busy ? <button className="btn btn-main" onClick={() => void game.sim('playoffs')}>Finish the league stage</button> : view.busy ? <button className="btn btn-line" onClick={game.stopSim}>Stop</button> : <button className="btn btn-line" onClick={() => void game.sim('playoffs')}>Sim to playoffs</button>}
           </div>
