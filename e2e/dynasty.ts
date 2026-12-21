@@ -127,7 +127,7 @@ try {
   await compare.nth(0).check(); await compare.nth(1).check();
   await p.click('text=Compare (2/3)'); await p.waitForSelector('text=Player comparison');
   await p.keyboard.press('Escape');
-  await navigate('Shortlist');
+  await navigate('Watch list');
   assert.equal(await p.locator('.gm-data tbody tr').count(), 1);
   await p.keyboard.press('/'); await p.fill('.gm-query', 'Kohli'); await p.keyboard.press('Enter');
   await p.waitForSelector('.player-tags');
@@ -164,7 +164,7 @@ try {
   assert.ok(scored > 0);
   await p.getByRole('button',{ name: 'Bowling', exact: true }).click();
   assert.equal(await sumRuns(),scored);
-  for (const t of ['Standings', 'Leaders', 'Schedule', 'History']) { await navigate(t); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
+  for (const t of ['Standings', 'League leaders', 'Schedule', 'History']) { await navigate(t); await p.waitForTimeout(60); await shot(p, t.toLowerCase()); }
   await navigate('Dashboard'); await playoffs(p); await shot(p, 'champions');
   await p.locator('section:has(> h2:has-text("Team overalls"))').screenshot({ path: `${OUT}/dynasty-overalls-recap.png` });
   await p.locator('section:has(> h2:has-text("Rating changes"))').screenshot({ path: `${OUT}/dynasty-rating-changes.png` });
@@ -230,7 +230,7 @@ try {
   }
   assert.deepEqual(l.history.map((h) => h.season), [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]);
   await p.waitForSelector('text=Your dynasty, 2027 to 2039'); await shot(p, 'finale');
-  await p.click('text=See history and records'); await p.waitForSelector('text=Hall of Fame'); await shot(p, 'history-2039');
+  await p.click('text=See history and records'); await p.waitForSelector('h2:has-text("Hall of Fame")'); await shot(p, 'history-2039');
   assert.deepEqual(errors, [], 'no browser errors');
   console.log('PASS');
 } catch (e) { console.error('FAIL', e, errors); process.exitCode = 1; } finally { await browser.close(); srv.kill(); }

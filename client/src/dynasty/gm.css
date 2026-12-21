@@ -376,11 +376,33 @@
   .gm-brand { font-size: 1.26rem; }
   .gm-brand svg { width: 26px; margin-right: 6px; }
   .gm-shell.compact-nav { --side: 56px; }
-  .compact-nav .gm-nav { padding-inline: 5px; }
-  .compact-nav .gm-nav .gm-label, .compact-nav .gm-nav button > span:not(.paddle) { display: none; }
-  .compact-nav .gm-nav > div { padding-block: 5px; border-bottom: 1px solid var(--line); }
-  .compact-nav .gm-nav button:not(.btn) { position: relative; justify-content: center; padding: 9px 0; }
-  .compact-nav .gm-nav .trade-count { position: absolute; top: 0; right: 0; padding: 0 5px; font-size: .76rem; }
+  .compact-nav .gm-nav:not(:hover):not(:focus-within) { padding-inline: 4px; }
+  .compact-nav .gm-nav:not(:hover):not(:focus-within) :is(button > span, .nav-group:not(:first-of-type) > div, .trade-count) { display: none; }
+  .compact-nav .gm-nav:not(:hover):not(:focus-within) button:not(.btn) { justify-content: center; padding: 10px; }
+  .compact-nav .gm-nav:not(:hover):not(:focus-within) button svg { display: block; }
+  .compact-nav .gm-nav:not(:hover):not(:focus-within) .group-toggle::before { display: none; }
+  .compact-nav .gm-nav:is(:hover,:focus-within) { width: 15rem; box-shadow: 4px 0 14px #20334820; }
+  .compact-nav .current-group .group-toggle { color: var(--link); }
+}
+
+/* Flat text navigation with native disclosure buttons. */
+.gm-shell { --side: 15rem; }
+.gm-shell .gm-nav { padding: 8px 0 40px; background: #f8f9fa; overscroll-behavior: contain; }
+.gm-shell .gm-nav button:not(.btn) { padding: 7px 15px; border-radius: 0; color: #20262d; font-size: 1rem; line-height: 1.36; font-weight: 510; gap: 6px; }
+.gm-nav button:not(.btn) svg { display: none; }
+.gm-shell .gm-nav button:not(.btn):hover { background: #edf0f4; color: #055db9; }
+.gm-shell .gm-nav button[aria-current]:not(.btn) { background: #e8ecf0; color: #0868dc; box-shadow: none; font-weight: 600; }
+.gm-shell .gm-nav .group-toggle:not(.btn) { color: #5e6269; text-transform: uppercase; font-size: .89rem; line-height: 1.6; font-weight: 620; margin-top: 10px; }
+.gm-nav .group-toggle::before { content: ''; border: 5px solid transparent; border-left: 7px solid currentColor; width: 0; height: 0; }
+.gm-nav .group-toggle[aria-expanded=true]::before { transform: rotate(90deg) translateX(2px); }
+.gm-nav .trade-count { margin-left: auto; }
+.gm-date { display: flex; align-items: center; gap: 4px; }
+.gm-top .current-club:not(.btn) { display: inline-flex; gap: 7px; align-items: center; margin-right: 12px; font-weight: 620; }
+.gm-date .current-club span { margin: 0; }
+.gm-shell .gm-date .paddle-face { color: var(--team-ink); text-transform: none; }
+@media (max-width: 1190px) { .gm-top .current-club:not(.btn) { display: none; } }
+@media (max-width: 1050px) {
+  .gm-shell .gm-nav button:not(.btn) { padding: 9px 18px; min-height: 41px; font-size: 1.08rem; }
 }
 
 .office-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 4px; border-bottom: 1px solid var(--line); }

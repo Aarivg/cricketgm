@@ -14,7 +14,7 @@ export function Franchises({ l, onTeam }: { l: League; onTeam: (id: string) => v
     const salaries = squad.reduce((sum,p) => sum + p.contract!.salary,0);
     return { id, squad, salaries, purse:l.teams[id]!.purse, ...strengths[id]! };
   });
-  const [sort, setSort] = useState<'overall' | 'salaries' | 'purse' | 'depth'>('overall');
+  const [sort, setSort] = useState<'overall' | 'salaries' | 'purse' | 'depth'>('salaries');
   rows.sort((a,b) => b[sort]-a[sort] || a.id.localeCompare(b.id));
   return <>
     <div className="gm-tabs">

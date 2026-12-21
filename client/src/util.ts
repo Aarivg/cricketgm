@@ -32,3 +32,13 @@ export async function copyText(text: string): Promise<boolean> {
   return ok;
 }
 export const whatsappUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+export function download(name: string, text: string, type = 'application/json'): boolean {
+  try {
+    const url = URL.createObjectURL(new Blob([text], { type }));
+    const a = document.createElement('a');
+    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    return true;
+  } catch { return false; }
+}

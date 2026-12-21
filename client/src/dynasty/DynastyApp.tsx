@@ -9,7 +9,7 @@ import type { Fixture, League } from '../../../shared/dynasty/types.ts';
 import type { AuctionState, TeamId } from '../../../shared/types.ts';
 import { Auction } from '../Auction.tsx';
 import { Dialog, GameDataContext, Paddle, teamStyle } from '../ui.tsx';
-import { SOLO_ONLY, copyText, randomId } from '../util.ts';
+import { SOLO_ONLY, copyText, download, randomId } from '../util.ts';
 import { AuctionSummary, PreAuction, MatchCard, type AuctionOptions } from './AuctionParts.tsx';
 import { TeamPage } from './TeamPage.tsx';
 import { deleteSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
@@ -25,15 +25,6 @@ const MAX_SLOTS = 8;
 const PHASE: Record<string, string> = { auction: 'auction', season: 'regular season', playoffs: 'playoffs', recap: 'season finished', offseason: 'offseason decisions', draft: 'expansion draft' };
 type Screen = { at: 'slots' } | { at: 'new'; team?: TeamId } | { at: 'problem'; slot: Slot; title: string; text: string; raw: unknown; restart?: () => void } | { at: 'play'; game: DynastyGame };
 
-function download(name: string, text: string): boolean {
-  try {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    return true;
-  } catch { return false; }
-}
 const fileName = (l: { name: string; season: number }) => `${l.name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'Dynasty'} ${l.season}.json`;
 
 export function DynastyApp({ openId, onOpen, onExit }: { openId: string | null; onOpen: (id: string | null) => void; onExit: () => void }) {
@@ -252,7 +243,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   return (
     <GameDataContext.Provider value={data}>
       {live || view.broadcast ? content :
-        <Shell editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
+        <Shell switchLeague={() => { if (view.save.state === 'failed' || view.save.state === 'conflict') setMenu(true); else onLeave(); }} editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
           onPlayer={setPlayer} onTeam={setTeam} onMatch={setMatch}>{content}</Shell>}
       {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
       {player && <PlayerDialog game={game} l={l} id={player} onClose={() => setPlayer(null)} />}

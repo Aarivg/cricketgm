@@ -1,3 +1,4 @@
+import { TradeDesk } from './TradeDesk.tsx';
 import { Franchises, Transactions, TeamStats } from './LeagueOffice.tsx';
 import { Players } from './Players.tsx';
 import { finances } from '../../../shared/dynasty/career.ts';
@@ -20,7 +21,7 @@ import { autoPick, battingOrder, isAvailable, lineupProblems, overall, unavailab
 import { leaders, lineupFor, nextFixture, nextUserFixture, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
 import { nextMegaAfter } from '../../../shared/dynasty/rules.ts';
-import type { DPlayer, Fixture, League, RecordKey, TableRow, Transaction } from '../../../shared/dynasty/types.ts';
+import type { DPlayer, Fixture, League, RecordKey, TableRow, TradeOffer, Transaction } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
 import { Paddle, TeamFacts } from '../ui.tsx';
 import { StrengthBoard, StrengthLine } from '../Strength.tsx';
@@ -34,17 +35,30 @@ interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => vo
 export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing: boolean) => void; tab: HubTab; setTab: (t: HubTab) => void }) {
   const l = p.view.league;
   const offer = inbox(l)[0];
-  const [target, setTarget] = useState<string>();
+  const [target, setTarget] = useState<string | TradeOffer>();
   useEffect(() => { if (target) setTarget(undefined); }, [target]);
-  const tradeFor = (id: string) => { setTarget(id); setTab('trades'); };
+  const tradeFor = (id: string | TradeOffer) => { setTarget(id); setTab('trades'); };
   function page() {
+    if (!l.fixtures.length && ['table','playoffs','teamStats','fixtures'].includes(tab)) {
+      return <p>The {l.season} schedule, standings and playoff bracket open after squads are finalized. <button className="linkish" onClick={() => setTab('home')}>Return to {l.phase}</button></p>;
+    }
     switch (tab) {
       case 'home': return <Season {...p} go={setTab}/>;
-      case 'trades': return <Trades key={nextFixture(l)?.id} {...p} target={target}/>;
+      case 'trades':
+      case 'proposals': return <Trades key={tab+nextFixture(l)?.id} {...p}
+        target={tab === 'proposals' ? 'inbox' : typeof target === 'string' ? target : undefined}
+        initial={typeof target === 'object' ? target : undefined}/>;
+      case 'block':
+      case 'saved': return <TradeDesk key={tab} page={tab} {...p} tradeFor={tradeFor}/>;
+      case 'power': return <News key={tab} rankings l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
       case 'news': return <News l={l} onMatch={p.onMatch} onPlayer={p.onPlayer}/>;
       case 'club': return <Club game={p.game} l={l} onPlayer={p.onPlayer}/>;
       case 'squad': return <Squad {...p} onEditing={onEditing}/>;
       case 'fixtures': return <Fixtures {...p}/>;
+      case 'franchise': return <><FranchiseHistory l={l} onPlayer={p.onPlayer}/><Legacy l={l} onPlayer={p.onPlayer}/></>;
+      case 'hall': return l.history.length ? <Hall l={l} onPlayer={p.onPlayer}/> : <p>Hall of Fame voting opens after your first season. Players earn points for runs, wickets, caps and awards.</p>;
+      case 'records': return <History key="records" {...p} initial="Records"/>;
+      case 'settings': return <RulesSummary l={l}/>;
       case 'teamStats': return <TeamStats l={l} onTeam={p.onTeam}/>;
       case 'teams': return <Franchises l={l} onTeam={p.onTeam}/>;
       case 'transactions': return <Transactions l={l} onPlayer={p.onPlayer}/>;
@@ -52,7 +66,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'playoffs': return <Bracket l={l} rows={table(l)} onMatch={p.onMatch}/>;
       case 'stats': return <Stats {...p}/>;
       case 'circuit': return <Circuit l={l} onPlayer={p.onPlayer}/>;
-      case 'history': return <History {...p}/>;
+      case 'history': return <History key="league" {...p}/>;
       default: return <Players key={tab} l={l} game={p.game} start={tab} onPlayer={p.onPlayer} tradeFor={tradeFor} editXI={() => setTab('squad')}/>;
     }
   }
@@ -60,7 +74,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
     {tab === 'home' && offer && <aside className="club-card trade-bar trade-alert">
       <div><strong>Trade offer from {teamName(offer.partner)}</strong>
         <div className="muted">Respond before your round {offer.deadline} match.</div></div>
-      <button className="btn btn-main" onClick={() => { setTarget('inbox'); setTab('trades'); }}>View offer</button>
+      <button className="btn btn-main" onClick={() => setTab('proposals')}>View offer</button>
     </aside>}
     {page()}
   </div>;
@@ -382,9 +396,9 @@ function Stats({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
 }
 
 const RECORDS: [RecordKey, string][] = [['teamTotal', 'Highest total'], ['lowTotal', 'Lowest all-out total'], ['innings', 'Highest score'], ['bowling', 'Best bowling'], ['seasonRuns', 'Most runs in a season'], ['seasonWickets', 'Most wickets in a season']];
-export function History({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
+export function History({ view, onPlayer, initial = 'Seasons' }: Pick<P, 'view' | 'onPlayer'> & { initial?: string }) {
   const l = view.league;
-  const [page,setPage] = useState('Seasons');
+  const [page,setPage] = useState(initial);
   const seasons = [...new Set(l.transactions.map((t) => t.season))].sort((a, b) => b - a);
   const [season, setSeason] = useState(l.season);
   const [team, setTeam] = useState<TeamId>(l.userTeam);
