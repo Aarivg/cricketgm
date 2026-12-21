@@ -36,23 +36,28 @@ export function Brand() {
 
 const navigation = {
   League: {
-    table: 'Standings', playoffs: 'Playoffs', teams: 'League finances', history: 'History',
-    power: 'Power rankings', transactions: 'Transactions', news: 'News feed',
+    table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
+    power: 'Power rankings', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
   Team: {
     roster: 'Roster', squad: 'Squad and XI', fixtures: 'Schedule', club: 'Finances', contracts: 'Contracts',
-    franchise: 'Team history',
+    franchise: 'Team history', gm: 'GM history',
   },
   Players: {
     unsigned: 'Free agents', trades: 'Trade', block: 'Trading block', proposals: 'Trade proposals', saved: 'Saved trades',
-    circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
+    auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },
   Stats: {
-    stats: 'League leaders', players: 'Player ratings', numbers: 'Player stats', bios: 'Player bios',
-    advanced: 'Advanced search', teamStats: 'Team stats',
-    records: 'Statistical feats',
+    log: 'Match log', stats: 'League leaders', players: 'Player ratings', numbers: 'Player stats', bios: 'Player bios',
+    playerGraph: 'Player graphs', advanced: 'Advanced search', teamStats: 'Team stats', teamGraph: 'Team graphs',
+    leagueStats: 'League stats', injuries: 'Injuries', records: 'Statistical feats', awards: 'Award races',
   },
-  Tools: { settings: 'League settings' },
+  Tools: {
+    achievements: 'Achievements', auto: 'Auto play', backup: 'Export league', exportStats: 'Export stats',
+    expansion: 'Expansion draft', events: 'Scheduled events', settings: 'League settings', preferences: 'Display settings',
+    cleanup: 'Manage data',
+  },
+  Help: { manual: 'Manual', shortcuts: 'Keyboard shortcuts', saves: 'Save and import' },
 };
 type Group = keyof typeof navigation;
 export type HubTab = 'home' | { [K in Group]: keyof typeof navigation[K] }[Group];
@@ -67,7 +72,7 @@ function sections(l: League, complete: boolean): [string, Page[]][] {
   const groups: [string, Page[]][] = [['', [['home', home]]]];
   for (const [group, links] of Object.entries(navigation)) {
     const items = (Object.entries(links) as Page[]).filter(([id]) =>
-      (id !== 'squad' || l.phase === 'season' || l.phase === 'playoffs'));
+      (id !== 'expansion' || l.phase !== 'draft') && (id !== 'squad' || l.phase === 'season' || l.phase === 'playoffs'));
     groups.push([group, items]);
   }
   return groups;
@@ -140,6 +145,12 @@ function Search({ l, pages, go, player, team, close }: {
 }
 
 export function Shell({ switchLeague, game, view, editing, options, phase, tab, navigate, menu, onPlayer, onTeam, onMatch, children }: Props) {
+  const [hideScores, setHideScores] = useState(() => store.get('local','cricketgm.hideScores') === '1');
+  useEffect(() => {
+    const refresh = () => setHideScores(store.get('local','cricketgm.hideScores') === '1');
+    window.addEventListener('cricketgm-display', refresh);
+    return () => window.removeEventListener('cricketgm-display', refresh);
+  }, []);
   const [compact, setCompact] = useState(() => store.get('local','cricketgm.compactNav') === '1');
   const [folded, setFolded] = useState(() => (store.get('local',foldKey) ?? '').split('|').filter(Boolean));
   const [popup, setPopup] = useState<'play' | 'search' | 'nav' | null>(null);
@@ -260,7 +271,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
     </nav>
     <main className="gm-main">
       {view.live && tab !== 'home' && <p className="toast">Squads update when you start the season. <button className="linkish" onClick={() => go('home')}>Auction results</button></p>}
-      {l.fixtures.length > 0 && <ScoreStrip l={l} onMatch={onMatch}/>}
+      {!hideScores && l.fixtures.length > 0 && <ScoreStrip l={l} onMatch={onMatch}/>}
       {tab !== 'home' && <h1 className="gm-title">{pages.find(([id]) => id === tab)?.[1]}</h1>}
       {children}
     </main>

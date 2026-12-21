@@ -408,3 +408,23 @@
 .office-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
 .office-line > :first-child { flex: 1 1 220px; min-width: 0; }
 .office-line p { margin: 3px 0; }
+.gm-notes textarea { display: block; width: 100%; font: inherit; color: inherit; background: white; border: 1px solid var(--rail); border-radius: 4px; padding: 10px; margin: 8px 0; resize: vertical; }
+.gm-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.gm-shell .report-bar:not(.btn) { background: transparent; border: 0; border-bottom: 1px solid var(--line); display: grid; width: 100%; grid-template-columns: minmax(7rem, 24%) 1fr 4ch; text-align: left; align-items: center; gap: 12px; padding: 7px 4px; color: var(--link); }
+.gm-shell .report-bar:not(.btn):hover { background: #f2f6fc; }
+.report-track { background: #edf2f7; height: 14px; border-radius: 2px; overflow: hidden; }
+.report-track span { display: block; height: 100%; background: #3180cd; }
+.report-bar strong { color: #293745; font-variant-numeric: tabular-nums; text-align: right; }
+
+.gm-shell .day-picker { display: grid; grid-template-columns: auto minmax(90px, 130px) auto; justify-content: start; }
+.gm-shell .day-picker select { width: 100%; }
+.gm-shell .match-day h2 { padding: 6px 10px; margin: 0; background: #f3f6fa; font-size: .95rem; }
+.day-match { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 8px 24px; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+.day-match > div:first-child button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; padding-block: 4px; }
+.day-match button strong { margin-left: auto; color: #20262d; }
+@media (max-width: 700px) {
+  .day-match { grid-template-columns: 1fr; }
+  .day-match > div:last-child { font-size: .9rem; }
+  .gm-shell .day-picker { grid-template-columns: auto minmax(0,1fr) auto; }
+  .gm-shell .day-picker .btn { padding-inline: 9px; }
+}

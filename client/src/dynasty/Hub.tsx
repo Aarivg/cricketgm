@@ -1,3 +1,5 @@
+import { OfficeTools } from './OfficeTools.tsx';
+import { Reports } from './Reports.tsx';
 import { TradeDesk } from './TradeDesk.tsx';
 import { Franchises, Transactions, TeamStats } from './LeagueOffice.tsx';
 import { Players } from './Players.tsx';
@@ -39,7 +41,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
   useEffect(() => { if (target) setTarget(undefined); }, [target]);
   const tradeFor = (id: string | TradeOffer) => { setTarget(id); setTab('trades'); };
   function page() {
-    if (!l.fixtures.length && ['table','playoffs','teamStats','fixtures'].includes(tab)) {
+    if (!l.fixtures.length && ['table','playoffs','teamStats','fixtures','daily'].includes(tab)) {
       return <p>The {l.season} schedule, standings and playoff bracket open after squads are finalized. <button className="linkish" onClick={() => setTab('home')}>Return to {l.phase}</button></p>;
     }
     switch (tab) {
@@ -55,10 +57,16 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'club': return <Club game={p.game} l={l} onPlayer={p.onPlayer}/>;
       case 'squad': return <Squad {...p} onEditing={onEditing}/>;
       case 'fixtures': return <Fixtures {...p}/>;
+      case 'daily': case 'log': case 'leagueStats': case 'injuries': case 'gm': case 'achievements':
+      case 'awards': case 'playerGraph': case 'teamGraph':
+        return <Reports key={tab} page={tab} l={l} onMatch={p.onMatch} onPlayer={p.onPlayer} onTeam={p.onTeam}/>;
       case 'franchise': return <><FranchiseHistory l={l} onPlayer={p.onPlayer}/><Legacy l={l} onPlayer={p.onPlayer}/></>;
       case 'hall': return l.history.length ? <Hall l={l} onPlayer={p.onPlayer}/> : <p>Hall of Fame voting opens after your first season. Players earn points for runs, wickets, caps and awards.</p>;
       case 'records': return <History key="records" {...p} initial="Records"/>;
       case 'settings': return <RulesSummary l={l}/>;
+      case 'notes': case 'backup': case 'exportStats': case 'auto': case 'events': case 'expansion': case 'preferences':
+      case 'manual': case 'shortcuts': case 'saves': case 'cleanup': case 'auction':
+        return <OfficeTools key={tab} page={tab} view={p.view} game={p.game} go={setTab}/>;
       case 'teamStats': return <TeamStats l={l} onTeam={p.onTeam}/>;
       case 'teams': return <Franchises l={l} onTeam={p.onTeam}/>;
       case 'transactions': return <Transactions l={l} onPlayer={p.onPlayer}/>;
