@@ -84,7 +84,7 @@ export function Club({ l, game, onPlayer }: Props & { game: DynastyGame }) {
   </div></>;
 }
 
-export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGame }) {
+export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: DynastyGame; expanded?: boolean }) {
   const players = windowPlayers(l);
   const [bridge,setBridge] = useState('');
   const [role,setRole] = useState('All');
@@ -93,7 +93,7 @@ export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGam
   const [choice, setChoice] = useState('');
   const [amount, setAmount] = useState('');
   const p = players.find(q => q.id === choice) ?? players[0];
-  if (!p) return null;
+  if (!p) return expanded ? <p>No players are available for transfers.</p> : null;
   const { counter, prior } = agentTerms(l, p);
   const available = tradeList(l,l.userTeam).filter(q => !l.decisions.release.includes(q.id));
   const outgoing = p.contract ? send.filter(id => available.some(q => q.id === id)) : [];
@@ -107,10 +107,10 @@ export function TransferWindow({ l, game, onPlayer }: Props & { game: DynastyGam
   const fee = cash && p.contract ? Number(cash) : ask;
   const salary = Math.round(Number(amount) * 100);
   const until = Math.min(l.season + 1, nextMegaAfter(l.rules, l.season) - 1, l.rules.finalSeason);
-  return <details className="adv transfer">
+  return <details open={expanded} className="adv transfer">
     <summary>Transfer window &amp; contract renewals</summary>
     <p>The transfer deadline is the moment you confirm releases. Clubs protect their top eight. Listed players consent if you meet their terms. Fees come from your {formatCr(l.career.budget)} club budget. Salaries count against the purse.</p>
-    <details className="adv"><summary>Trade finder · {block.length} on your block</summary>
+    <details open={expanded} className="adv"><summary>Trade finder · {block.length} on your block</summary>
       <p>List a consenting player to find one-for-one packages. Confirming releases closes the window.</p>
       <div className="filters">{available.map(q => <label className="check" key={q.id}>
         <input type="checkbox" checked={block.includes(q)} onChange={()=>game.listTrade(q.id)} />

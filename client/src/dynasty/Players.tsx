@@ -12,7 +12,7 @@ import { Dialog } from '../ui.tsx';
 import type { DynastyGame } from './game.ts';
 import { formWord, overs, PName, teamName } from './parts.tsx';
 
-const views = ['Overview', 'Ratings', 'Contracts', 'Batting', 'Bowling'] as const;
+const views = ['Bios', 'Overview', 'Ratings', 'Contracts', 'Batting', 'Bowling'] as const;
 type View = typeof views[number];
 type Row = { p: DPlayer; stats: ReturnType<typeof playerTotals> };
 type Column = {
@@ -56,7 +56,15 @@ const bowling: Column[] = [
   { label:'Avg', title:'Bowling average', value: ({stats:s}) => ratio(s.conceded,s.wickets), format:fixed },
   { label:'SR', title:'Balls per wicket', value: ({stats:s}) => ratio(s.bowled,s.wickets), format:fixed },
 ];
-const byView = { Overview: [skills[0]!, skills[7]!, contracts[1]!, contracts[2]!, matches, batting[1]!, batting[4]!, bowling[1]!, bowling[4]!], Ratings: skills, Contracts: contracts, Batting: batting, Bowling: bowling };
+const bios: Column[] = [
+  { label:'Nation', value:({p}) => p.country || (p.overseas ? 'Overseas' : 'India') },
+  { label:'Joined', value:({p}) => p.joined },
+  { label:'Style', value:({p}) => p.bowlStyle ?? null },
+  { label:'Seasons', value:({p}) => p.seasons.length },
+  { label:'Matches', value:({p}) => p.seasons.reduce((m,s) => m+s.m,0) },
+  { label:'Injuries', value:({p}) => p.profile.injuries.length },
+];
+const byView = { Bios:bios, Overview: [skills[0]!, skills[7]!, contracts[1]!, contracts[2]!, matches, batting[1]!, batting[4]!, bowling[1]!, bowling[4]!], Ratings: skills, Contracts: contracts, Batting: batting, Bowling: bowling };
 function show(c: Column, r: Row) {
   const value = c.value(r);
   return typeof value === 'number' && c.format ? c.format(value) : value ?? '—';
@@ -70,7 +78,7 @@ export function Pager({ page, size, count, change }: { page: number; size: numbe
   </div>;
 }
 const pageSize = 30;
-export type PlayerPage = 'roster' | 'players' | 'shortlist' | 'numbers' | 'contracts';
+export type PlayerPage = 'roster' | 'players' | 'shortlist' | 'numbers' | 'contracts' | 'compare' | 'advanced' | 'unsigned' | 'bios';
 function TeamSummary({ l, team, editXI }: { l: League; team: string; editXI: () => void }) {
   const squad = squadOf(l, team);
   const row = table(l).find(r => r.teamId === team);
@@ -91,10 +99,14 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   tradeFor: (id: string) => void; editXI: () => void;
   l: League; game: DynastyGame; start: PlayerPage; onPlayer: (id: string) => void;
 }) {
-  const [mode, setMode] = useState<View>(start === 'roster' ? 'Overview' : start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
-  const [team, setTeam] = useState(start === 'roster' ? l.userTeam : '');
+  const [mode, setMode] = useState<View>(start === 'bios' ? 'Bios' : start === 'roster' ? 'Overview' : start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
+  const [team, setTeam] = useState(start === 'roster' || start === 'contracts' ? l.userTeam : '');
   const [year, setYear] = useState(l.season);
   const [q, setQ] = useState('');
+  const [age,setAge] = useState('');
+  const [rating,setRating] = useState('');
+  const [salary,setSalary] = useState('');
+  const [country,setCountry] = useState('');
   const [role, setRole] = useState('');
   const [filter, setFilter] = useState('');
   const [index, setIndex] = useState(0);
@@ -126,6 +138,10 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   const descending = sort.key ? sort.desc : sortCol !== selection;
   const pool = useMemo(() => Object.values(l.players).map(p => ({ p, stats: playerTotals(p,stats ? year : l.season,(stats || overview) && l.teams[team] ? team : '') })), [l.players, l.season, year, team, stats, overview]);
   const rows = pool.filter(({p,stats:s}) => {
+    if (start === 'unsigned' && (p.retired || p.contract)) return false;
+    if (start === 'advanced' && ((age && p.age > +age) || (rating && overall(p) < +rating) ||
+      (salary && (p.contract?.salary ?? p.basePrice) > +salary * 100) ||
+      (country && !(p.country || (p.overseas ? 'Overseas' : 'India')).toLowerCase().includes(country.trim().toLowerCase())))) return false;
     if (start === 'shortlist' && !shortlist.has(p.id)) return false;
     if (role && p.role !== role || !p.name.toLowerCase().includes(q.trim().toLowerCase())) return false;
     if (filter === 'Domestic' && p.overseas || filter === 'Overseas' && !p.overseas ||
@@ -143,11 +159,13 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   });
   const page = Math.min(index, Math.max(0,Math.ceil(rows.length/pageSize)-1));
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [page, mode, year, team, q, role, filter, sort]);
+  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [page, mode, year, team, q, role, filter, sort, age, rating, salary, country]);
   const selected = picked.map(id => ({ p:l.players[id]!, stats:playerTotals(l.players[id]!) }));
   return <>
     {start === 'roster' && l.teams[team] && <TeamSummary l={l} team={team} editXI={editXI}/>}
-    <div className="gm-tabs">{views.filter(v => v !== 'Overview' || start === 'roster').map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
+    {start === 'unsigned' && <p className="muted">Unsigned players can enter future auctions. Use the watch list to track targets. Availability depends on the auction pool and transfer window.</p>}
+    {start === 'compare' && <p>Check two or three players below. Your selections stay checked while you change teams or search for a name.</p>}
+    <div className="gm-tabs">{views.filter(v => (v !== 'Overview' || start === 'roster') && (start !== 'unsigned' || v === 'Ratings' || v === 'Contracts' || v === 'Bios')).map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
       setMode(v); setSort({ key:'', desc:true }); setIndex(0);
       if (!l.teams[team]) setTeam('');
     }}>{v}</button>)}</div>
@@ -156,11 +174,17 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
       {stats && <select aria-label="Season" value={year} onChange={e => setYear(+e.target.value)}>
         {years.map(y => <option key={y}>{y}</option>)}<option value="0">Career</option>
       </select>}
-      <select aria-label="Team" value={team} onChange={e => setTeam(e.target.value)}>
+      {start !== 'unsigned' && <select aria-label="Team" value={team} onChange={e => setTeam(e.target.value)}>
         <option value="">{stats || start === 'shortlist' ? 'All teams' : 'All active players'}</option>
         {!stats && <><option value="unsigned">Unsigned</option><option value="retired">Retired</option></>}
         {Object.keys(l.teams).sort().map(id => <option key={id} value={id}>{teamName(id)}</option>)}
-      </select>
+      </select>}
+      {start === 'advanced' && <>
+        <label className="field">Maximum age<input type="number" min="0" value={age} onChange={e=>setAge(e.target.value)}/></label>
+        <label className="field">Minimum rating<input type="number" min="0" max="100" value={rating} onChange={e=>setRating(e.target.value)}/></label>
+        <label className="field">Max salary or base (₹ Cr)<input type="number" min="0" step=".1" value={salary} onChange={e=>setSalary(e.target.value)}/></label>
+        <label className="field">Country<input value={country} onChange={e=>setCountry(e.target.value)}/></label>
+      </>}
       <select aria-label="Role" value={role} onChange={e => setRole(e.target.value)}>
         <option value="">All roles</option>{ROLES.map(r => <option key={r} value={r}>{ROLE_LABEL[r]}</option>)}
       </select>

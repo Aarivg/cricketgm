@@ -168,3 +168,15 @@ export function findTrade(l: League, kind: DealType): TradeOffer | null {
   }
   return null;
 }
+
+/** Collect sale bids using the same roster, eligibility and cash checks as a negotiated trade. */
+export function cashBids(l: League, give: string[]): TradeOffer[] {
+  if (!give.length || !tradeOpen(l,l.userTeam)) return [];
+  return Object.keys(l.teams).flatMap(partner => {
+    if (partner === l.userTeam || !tradeOpen(l,partner)) return [];
+    const terms = reviewTrade(l,{partner,give,get:[],cash:0});
+    if (!terms.ok || terms.counter >= 0) return [];
+    const bid = {partner,give,get:[],cash:terms.counter};
+    return reviewTrade(l,bid).issue ? [] : [bid];
+  }).sort((a,b) => a.cash-b.cash);
+}

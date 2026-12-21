@@ -147,6 +147,8 @@ export class DynastyGame {
       leave: () => undefined, playAgain: () => undefined,
     };
   }
+  updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades'>) =>
+    this.apply(l => ({ ...l, ...changes, revision:l.revision+1 }));
   shortlist = (id: string) => this.apply(l => toggleShortlist(l, id));
   toggleWatch(id: string): void {
     const w = this.view.league.watch;

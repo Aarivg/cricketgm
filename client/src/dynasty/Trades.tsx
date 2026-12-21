@@ -3,13 +3,13 @@ import { croreDigits, formatCr } from '../../../shared/money.ts';
 import { nextFixture } from '../../../shared/dynasty/league.ts';
 import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
-import { findTrade, inbox, moved, reviewTrade, tradeBudget, tradeOpen, type DealType } from '../../../shared/dynasty/trades.ts';
+import { cashBids, findTrade, inbox, moved, reviewTrade, tradeBudget, tradeOpen, type DealType } from '../../../shared/dynasty/trades.ts';
 import type { League, TradeInquiry, TradeOffer } from '../../../shared/dynasty/types.ts';
 import { Dialog, Paddle } from '../ui.tsx';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { niceDate, PName, teamName } from './parts.tsx';
 
-type Props = { target?: string; game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void };
+type Props = { target?: string; initial?: TradeOffer; game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void };
 const fee = (cash: number) => cash === 0 ? 'No cash' : (cash > 0 ? 'You pay ' : 'You receive ') + formatCr(Math.abs(cash));
 
 function Terms({ l, offer, club = l.userTeam }: { l: League; offer: TradeOffer; club?: string }) {
@@ -74,19 +74,19 @@ function Roster({ l, id, selected, toggle, onPlayer, after, cash }: {
   </section>;
 }
 
-export function Trades({ game, view, onPlayer, target }: Props) {
+export function Trades({ game, view, onPlayer, target, initial }: Props) {
   const l = view.league;
   const rivals = Object.keys(l.teams).filter(t => t !== l.userTeam && tradeOpen(l,t));
   const open = tradeOpen(l,l.userTeam) && rivals.length > 0;
   const initialClub = target && l.players[target]?.contract?.teamId;
-  const [page,setPage] = useState<'Build trade'|'Inbox'|'Trade history'>(!open ? 'Trade history' : target === 'inbox' ? 'Inbox' : 'Build trade');
-  const [draft,setDraft] = useState<Omit<TradeOffer,'cash'>>({
+  const [page,setPage] = useState<'Build trade'|'Inbox'|'Trade history'>(target === 'inbox' ? 'Inbox' : open ? 'Build trade' : 'Trade history');
+  const [draft,setDraft] = useState<Omit<TradeOffer,'cash'>>(initial ?? {
     partner: initialClub && initialClub !== l.userTeam ? initialClub : rivals[0] ?? '',
     give: target && initialClub === l.userTeam ? [target] : [],
     get: target && initialClub && initialClub !== l.userTeam ? [target] : [],
   });
-  const [receive,setReceive] = useState(false);
-  const [amount,setAmount] = useState('');
+  const [receive,setReceive] = useState((initial?.cash ?? 0) < 0);
+  const [amount,setAmount] = useState(initial?.cash ? croreDigits(Math.abs(initial.cash)) : '');
   const [confirm,setConfirm] = useState(false);
   const [reply,setReply] = useState<string>();
   const [mine,setMine] = useState(false);
@@ -135,12 +135,10 @@ export function Trades({ game, view, onPlayer, target }: Props) {
     });
   }
   const reset = review.ok && review.ours.reset;
-  const markets = give.length && !get.length ? rivals.flatMap(id => {
-    const terms = reviewTrade(l,{ partner:id, give, get:[], cash:0 });
-    if (!terms.ok || terms.counter >= 0) return [];
-    const bid = { partner:id, give, get:[], cash:terms.counter };
-    return reviewTrade(l,bid).issue ? [] : [bid];
-  }).sort((a,b) => a.cash-b.cash) : [];
+  const drafts = l.savedTrades ?? [];
+  const saved = drafts.some(d => d.season === l.season && d.partner === partner && d.cash === cash &&
+    d.give.length === give.length && d.get.length === get.length && d.give.every(id => give.includes(id)) && d.get.every(id => get.includes(id)));
+  const markets = !get.length ? cashBids(l,give) : [];
   return <div className="trade-room">
     <div className="gm-tabs">{(['Build trade','Inbox','Trade history'] as const).map(name =>
       <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>
@@ -233,6 +231,10 @@ export function Trades({ game, view, onPlayer, target }: Props) {
           <small className="muted">Cash comes from club funds. Full salaries count against the receiving club’s purse.</small>
           <div className="trade-bar">
             <button className="btn btn-main" disabled={!!issue || view.busy} onClick={() => setConfirm(true)}>Review trade</button>
+            <button className="btn btn-line" disabled={view.busy || !valid || !(give.length + get.length) || saved || drafts.length >= 100}
+              onClick={() => game.updateOffice({ savedTrades:[{ season:l.season, partner, cash, give, get }, ...drafts] })}>
+              {saved ? 'Saved' : drafts.length >= 100 ? 'Drafts full' : 'Save trade'}
+            </button>
             <button className="btn btn-line" onClick={() => change({ partner, give: [], get: [] })}>Clear</button>
           </div>
         </div>

@@ -382,3 +382,7 @@
   .compact-nav .gm-nav button:not(.btn) { position: relative; justify-content: center; padding: 9px 0; }
   .compact-nav .gm-nav .trade-count { position: absolute; top: 0; right: 0; padding: 0 5px; font-size: .76rem; }
 }
+
+.office-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.office-line > :first-child { flex: 1 1 220px; min-width: 0; }
+.office-line p { margin: 3px 0; }

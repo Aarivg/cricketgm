@@ -158,6 +158,8 @@ const leagueSchema = z.object({
     picks: z.array(z.object({ teamId, playerId: z.string().nullable(), from: teamId.nullable(), cost: money, why: z.string() })),
   }).nullable(),
   agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
+  gmNotes: z.array(z.object({ season: int, text: z.string().max(2000) })).max(200).optional(),
+  savedTrades: z.array(tradeOffer.extend({ season: int })).max(100).optional(),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()), shortlist: z.array(z.string()).optional(),
   history: z.array(z.object({
     payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),

@@ -181,6 +181,8 @@ export interface League {
   watch: string[];
   /** Career shortlist, independent of the current auction's bidding alerts. */
   shortlist?: string[];
+  gmNotes?: { season: number; text: string }[];
+  savedTrades?: (TradeOffer & { season: number })[];
   history: SeasonRecord[];
   transactions: Transaction[];
   records: Partial<Record<RecordKey, RecordEntry>>;
