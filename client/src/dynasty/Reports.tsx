@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { archiveMatch } from '../../../shared/dynasty/rivalry.ts';
 import { leaders, nextFixture, table } from '../../../shared/dynasty/league.ts';
-import { seasonAwards } from '../../../shared/dynasty/career.ts';
+import { awardRanks } from '../../../shared/dynasty/career.ts';
 import type { League, Fixture, TableRow } from '../../../shared/dynasty/types.ts';
 import { formatCr } from '../../../shared/money.ts';
-import { Awards } from './Career.tsx';
 import { forecast } from '../../../shared/dynasty/match.ts';
 import { ground } from '../../../shared/dynasty/grounds.ts';
 import { venueFor } from '../../../shared/dynasty/season.ts';
@@ -159,6 +158,31 @@ function Graph({l,page,onTeam,onPlayer,year}: Props & {year:number}) {
   </>;
 }
 
+function Races({l,year,onPlayer}: Pick<Props,'l'|'onPlayer'> & {year:number}) {
+  const ranks=awardRanks(l,year);
+  if (!ranks.mvp.length) return <p>The races begin when the first match finishes.</p>;
+  const final=l.history.some(h=>h.season===year);
+  const races=[
+    {name:'Orange Cap',stat:'Runs',rows:leaders(l,year,'runs').slice(0,10).map(r=>({...r,value:r.s.runs}))},
+    {name:'Purple Cap',stat:'Wkts',rows:leaders(l,year,'wkts').slice(0,10).map(r=>({...r,value:r.s.wkts}))},
+    {name:'Player of the season',stat:'Pts',rows:ranks.mvp.slice(0,10).map(r=>({...r,value:r.points}))},
+    {name:'Emerging player · U24',stat:'Pts',rows:ranks.emerging.slice(0,10).map(r=>({...r,value:r.points}))},
+  ];
+  return <>
+    <p className="muted">{final?'Final standings':'Live standings'} · Top 10 per award, including playoffs. Each run earns one point and each wicket earns 22.</p>
+    <div className="award-tables">{races.map(({name,stat,rows})=><section key={name}>
+      <h2>{name}</h2>
+      {!rows.length ? <p>No qualifying players yet.</p> :
+        <div className="gm-data gm-scroll"><table className="stats" aria-label={name}>
+          <thead><tr><th>#</th><th>Player</th><th>Team</th><th title="Matches">M</th><th>{stat}</th></tr></thead>
+          <tbody>{rows.map(({p,s,value},i)=><tr key={p.id} className={s.teamId===l.userTeam?'mine':''}>
+            <td>{i+1}</td><td><PName p={p} onOpen={onPlayer}/></td><td>{s.teamId}</td><td>{s.m}</td><td><strong>{value}</strong></td>
+          </tr>)}</tbody>
+        </table></div>}
+    </section>)}</div>
+  </>;
+}
+
 export function Reports(props:Props) {
   const {l,page,onPlayer}=props;
   const years=[...new Set([l.season,...l.history.map(h=>h.season)])].sort((a,b)=>b-a);
@@ -166,19 +190,10 @@ export function Reports(props:Props) {
   if(page==='daily') return <Daily {...props}/>;
   if(page==='injuries') return <Injuries {...props}/>;
   if(page==='gm'||page==='achievements'||page==='leagueStats') return <Seasons {...props}/>;
-  const race=page==='awards'?seasonAwards(l,year):null;
   return <>
     <div className="gm-filters"><label>Season <select value={year} onChange={e=>setYear(Number(e.target.value))}>
       {years.map(y=><option key={y}>{y}</option>)}</select></label></div>
-    {page==='log'?<Log {...props} key={year} year={year}/> : race ? <>
-      <Awards l={l} year={year} onPlayer={onPlayer}/>
-      {!race.mvp && <p>The race begins when the first match finishes.</p>}
-      {race.mvp && !l.history.some(h=>h.season===year) && <section><h2>Current contenders</h2>
-        <p className="muted">Each run earns one point and each wicket earns 22.</p>
-        {[race.mvp,race.emerging].map((r,i)=>r && <div className="office-line" key={i}>
-          <span>{i?'Emerging player · U24':'Player of the season'}</span><PName p={r.p} onOpen={onPlayer}/><strong>{r.points} pts</strong>
-        </div>)}
-      </section>}
-    </> : <Graph {...props} year={year}/>}
+    {page==='log'?<Log {...props} key={year} year={year}/> : page==='awards' ?
+      <Races l={l} year={year} onPlayer={onPlayer}/> : <Graph {...props} year={year}/>}
   </>;
 }

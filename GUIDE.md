@@ -1,14 +1,14 @@
 # Cricket GM guide
 
-[Play in your browser](https://aarivg.github.io/paddle-up/) · [Dynasty guide](DYNASTY.md)
+[Play in your browser](https://aarivg.github.io/cricketgm/) · [Dynasty guide](DYNASTY.md)
 
 ## Run it
 
 Needs Node 20 or newer and Git.
 
 ```bash
-git clone https://github.com/Aarivg/paddle-up.git
-cd paddle-up
+git clone https://github.com/Aarivg/cricketgm.git
+cd cricketgm
 npm install
 npm run dev
 ```

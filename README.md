@@ -1,6 +1,6 @@
 # Cricket GM
 
-## [Play Cricket GM in your browser](https://aarivg.github.io/paddle-up/)
+## [Play Cricket GM in your browser](https://aarivg.github.io/cricketgm/)
 
 Sign real cricketers at auction, pick your XI and chase IPL titles across 13 seasons.
 
@@ -8,7 +8,7 @@ Choose **New league** or resume a save. No login or download required.
 
 ## Front office
 
-Open **Play** from any league page to advance the season. Follow playoff matches ball by ball, change the speed or skip to the result.
+Open **Play** from any league page to advance the season. Follow live matches ball by ball, change the speed or skip to the result.
 
 Collapse sidebar sections or press **/** to find a player, franchise or page. Compare three players, build your **Watch list** and review rival offers under **Players → Trade proposals** before deadlines.
 

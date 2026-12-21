@@ -1,3 +1,4 @@
+import { signFreeAgent } from '../../../shared/dynasty/freeAgents.ts';
 import { finishPlayoff, prepareBroadcast, type Broadcast } from '../../../shared/dynasty/playback.ts';
 import { completeTrade, declineOffer } from '../../../shared/dynasty/trades.ts';
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
@@ -146,6 +147,11 @@ export class DynastyGame {
       togglePause: () => (this.runner?.state.pausedRemaining === null ? this.runner.pause() : this.runner?.unpause()),
       leave: () => undefined, playAgain: () => undefined,
     };
+  }
+  signAgent(id:string, salary:number) {
+    if (!this.apply(l=>signFreeAgent(l,id,salary))) return false;
+    this.say(this.view.league.players[id]!.name + ' signed for the rest of the season.');
+    return true;
   }
   expansion = (year: number | null) => this.apply(l => planExpansion(l,year));
   updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades'>) =>

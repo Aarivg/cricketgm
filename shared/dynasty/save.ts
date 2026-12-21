@@ -113,7 +113,7 @@ const player = z.object({
   id: z.string(), name: z.string(), role, overseas: z.boolean(), country: z.string().nullable(), sourcedRole: z.string().nullable(),
   origin: z.enum(['retained-2027', 'pool-2027', 'late-2027', 'newcomer', 'prospect']), ratingBasis: z.enum(['game-estimate', 'role-based', 'prospect']), joined: int,
   age: int, bat: num, bowl: num, bowlStyle: z.enum(['pace', 'spin']).nullable(), potential: num, form: num, basePrice: money, availableAfter: z.string().nullable(),
-  contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'draft', 'transfer', 'renewal']) }).nullable(),
+  contract: z.object({ teamId, salary: money, since: int, until: int, via: z.enum(['opening', 'auction', 'retained', 'signing', 'free-agent', 'draft', 'transfer', 'renewal']) }).nullable(),
   retired: int.nullable(), unsigned: int,
   injury: z.object({ what: z.string(), kind: z.enum(['short', 'long']), matches: int.min(1), left: int.min(1), since: z.iso.date() }).nullable(),
   ratings: z.array(z.tuple([int, num])), progress: z.array(z.object({ season: int, from: num, to: num, why: z.string() })), seasons: z.array(stats),

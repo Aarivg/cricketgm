@@ -1,3 +1,4 @@
+import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
 import { nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { squadOf } from '../../../shared/dynasty/owners.ts';
 import { moved, tradeOpen } from '../../../shared/dynasty/trades.ts';
@@ -113,11 +114,15 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   const [sort, setSort] = useState({ key:'', desc:true });
   const [picked, setPicked] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
+  const [availableOnly,setAvailableOnly]=useState(false);
+  const [offer,setOffer]=useState<{p:DPlayer;salary:number}>();
+  const free=start==='unsigned';
+  const market=free ? freeAgentMarket(l) : null;
   const stats = mode === 'Batting' || mode === 'Bowling';
   const shortlist = new Set(l.shortlist);
   const years = [...new Set([l.season, ...l.history.map(h => h.season)])].sort((a,b) => b-a);
   const overview = mode === 'Overview';
-  const showTrade = !stats && tradeOpen(l,l.userTeam) && Object.keys(l.teams).some(id => id !== l.userTeam && tradeOpen(l,id));
+  const showTrade = !free && !stats && tradeOpen(l,l.userTeam) && Object.keys(l.teams).some(id => id !== l.userTeam && tradeOpen(l,id));
   const next = l.fixtures.find(f => !f.result && [f.home,f.away].includes(team));
   const xi = next ? lineupFor(l,team,next.date).ids : [];
   const subs = next ? subsFor(l,team,xi,next.date) : [];
@@ -129,7 +134,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   const club: Column = { label:'Team', value: ({p,stats:s}) => stats ? s.clubs : p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned') };
   const cols: Column[] = [
     { label:'Player', value: ({p}) => p.name },
-    overview && next ? selection : club,
+    market?.open ? {label:'Cost',value:({p})=>market.quote(p).salary,format:n=>formatCr(Number(n))} : overview && next ? selection : club,
     { label:'Role', value: ({p}) => p.role },
     ...(!stats ? [{ label:'Age', title:'Estimated age', value: ({p}: Row) => p.age }] : []),
     ...byView[mode],
@@ -138,7 +143,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   const descending = sort.key ? sort.desc : sortCol !== selection;
   const pool = useMemo(() => Object.values(l.players).map(p => ({ p, stats: playerTotals(p,stats ? year : l.season,(stats || overview) && l.teams[team] ? team : '') })), [l.players, l.season, year, team, stats, overview]);
   const rows = pool.filter(({p,stats:s}) => {
-    if (start === 'unsigned' && (p.retired || p.contract)) return false;
+    if (free && (p.retired || p.contract || p.origin==='prospect' || (market?.open && availableOnly && market.quote(p).issue))) return false;
     if (start === 'advanced' && ((age && p.age > +age) || (rating && overall(p) < +rating) ||
       (salary && (p.contract?.salary ?? p.basePrice) > +salary * 100) ||
       (country && !(p.country || (p.overseas ? 'Overseas' : 'India')).toLowerCase().includes(country.trim().toLowerCase())))) return false;
@@ -152,6 +157,10 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
     if (team) return p.contract?.teamId === team;
     return start === 'shortlist' || !p.retired;
   }).sort((a,b) => {
+    if (market?.open && !sort.key) {
+      const eligibility=Number(!!market.quote(a.p).issue)-Number(!!market.quote(b.p).issue);
+      if (eligibility) return eligibility;
+    }
     const x = sortCol.value(a), y = sortCol.value(b);
     if (x === null || y === null) return Number(x === null) - Number(y === null);
     const diff = typeof x === 'number' && typeof y === 'number' ? x-y : String(x).localeCompare(String(y));
@@ -163,7 +172,25 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   const selected = picked.map(id => ({ p:l.players[id]!, stats:playerTotals(l.players[id]!) }));
   return <>
     {start === 'roster' && l.teams[team] && <TeamSummary l={l} team={team} editXI={editXI}/>}
-    {start === 'unsigned' && <p className="muted">Unsigned players can enter future auctions. Use the watch list to track targets. Availability depends on the auction pool and transfer window.</p>}
+    {market && (market.open ? <>
+      <div className="roster-overview">
+        <span>Purse <b>{formatCr(market.purse)}</b></span>
+        <span>Open slots <b>{market.slots}</b></span>
+        <span>Overseas slots <b>{market.overseasSlots}</b></span>
+        <span>Matches left <b>{market.remaining}</b></span>
+      </div>
+      <p className="muted">Eligible players appear first by default. Cost covers the rest of this season, including playoffs. Mid-season signings cannot be traded.</p>
+      <label className="check"><input type="checkbox" checked={availableOnly} onChange={e=>{setAvailableOnly(e.target.checked);setIndex(0);}}/>Show only players I can sign</label>
+    </> : <p>Signings open during the regular season until your last league match. Star a player to track him on your watch list.</p>)}
+    {offer && market && <Dialog title={'Sign '+offer.p.name+'?'} onClose={()=>setOffer(undefined)}>
+      <p>{offer.p.role} · {overall(offer.p)} Ovr · {offer.p.overseas?'Overseas':'Domestic'} · Through {l.season}</p>
+      <p>Pay <strong>{formatCr(offer.salary)}</strong> from the purse. You’ll have {formatCr(market.purse-offer.salary)} and {market.slots-1} squad slots left.</p>
+      <p className="muted">Your saved XI stays intact. Automatic selection can pick this player immediately.</p>
+      <div className="gm-filters">
+        <button className="btn btn-main" disabled={game.view.busy || !!market.quote(offer.p).issue} onClick={()=>{if(game.signAgent(offer.p.id,offer.salary)) setOffer(undefined);}}>Confirm signing</button>
+        <button className="btn btn-line" onClick={()=>setOffer(undefined)}>Cancel</button>
+      </div>
+    </Dialog>}
     {start === 'compare' && <p>Check two or three players below. Your selections stay checked while you change teams or search for a name.</p>}
     <div className="gm-tabs">{views.filter(v => (v !== 'Overview' || start === 'roster') && (start !== 'unsigned' || v === 'Ratings' || v === 'Contracts' || v === 'Bios')).map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
       setMode(v); setSort({ key:'', desc:true }); setIndex(0);
@@ -198,7 +225,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
       {!picked.length && <small>Check up to three players to compare. Stars save players to your career shortlist.</small>}
     </div>
     {overview && next && <p className="lineup-note">Next match · {next.home} v {next.away} · {l.teams[team]!.lineup ? 'Saved XI' : 'Projected XI'}</p>}
-    <div className="gm-data gm-scroll" ref={scroller}>
+    <div className={'gm-data gm-scroll'+(market?.open?' gm-free-agents':'')} ref={scroller}>
       <table className="stats">
         <thead><tr>{cols.map(c => <th key={c.label} aria-sort={sortCol === c ? descending ? 'descending' : 'ascending' : 'none'}>
           <button title={c.title ?? c.label} onClick={() => {
@@ -207,6 +234,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
         </th>)}{showTrade && <th>Trade</th>}</tr></thead>
         <tbody>{rows.slice(page * pageSize,(page+1)*pageSize).map(row => {
           const {p} = row, checked = picked.includes(p.id), saved = shortlist.has(p.id);
+          const terms=market?.open ? market.quote(p) : null;
           const canTrade = p.contract && tradeOpen(l,p.contract.teamId) && !moved(l,p.id) && isAvailable(p,nextFixture(l)?.date ?? null);
           return <tr key={p.id} className={checked ? 'mine' : overview && xi.includes(p.id) ? 'in-xi' : ''}>
             <td><div><input type="checkbox" aria-label={'Compare ' + p.name} checked={checked} disabled={!checked && picked.length === 3}
@@ -214,7 +242,10 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
               <button className="gm-star" disabled={game.view.busy} aria-pressed={saved} aria-label={'Shortlist ' + p.name} onClick={() => game.shortlist(p.id)}>{saved ? '★' : '☆'}</button>
               <PName p={p} onOpen={onPlayer}/>{p.injury && <span title={p.injury.what} className="gm-hurt">+{p.injury.left}</span>}
             </div></td>
-            {cols.slice(1).map(c => <td key={c.label} className={sortCol === c ? 'sorted' : ''}>{show(c,row)}</td>)}
+            {cols.slice(1).map(c => <td key={c.label} className={sortCol === c ? 'sorted' : ''}>{terms && c.label==='Cost' ?
+              terms.issue ? <span>{show(c,row)}<br/><small>{terms.issue}</small></span> :
+                <button className="linkish sign-agent" disabled={game.view.busy || game.view.save.state==='conflict'} onClick={()=>setOffer({p,salary:terms.salary})}>Sign · {show(c,row)}</button>
+              : show(c,row)}</td>)}
             {showTrade && <td>{canTrade && <button className="linkish start-deal" disabled={game.view.busy} onClick={() => tradeFor(p.id)}>
               {p.contract?.teamId === l.userTeam ? 'Offer' : 'Acquire'}
             </button>}</td>}
@@ -223,7 +254,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
       </table>
     </div>
     {!rows.length && <p className="muted">{start === 'shortlist' && !shortlist.size ? 'Star players from a roster, player profile or ratings table to see them here.' :
-      stats ? 'No appearances match these filters. Try another season or team.' : 'No players match these filters.'}</p>}
+      free && availableOnly ? 'No eligible players. Check your purse and squad limits.' : stats ? 'No appearances match these filters. Try another season or team.' : 'No players match these filters.'}</p>}
     <Pager count={rows.length} size={pageSize} page={page} change={setIndex}/>
     {comparing && <Dialog wide title="Player comparison" onClose={() => setComparing(false)}>
       <p className="muted">Current ratings and contracts · IPL career totals</p>

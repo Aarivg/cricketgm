@@ -308,7 +308,7 @@ function Squad({ game, view, onPlayer, onEditing }: P & { onEditing: (editing: b
         </section>
       </div>
       <section><h2>Deals</h2><div className="scroll"><table className="stats card"><thead><tr><th>Player</th><th>Salary</th><th>Until</th><th>Via</th></tr></thead><tbody>
-        {[...squad].sort((a, b) => b.contract!.salary - a.contract!.salary).map((p) => <tr key={p.id}><td><PName p={p} onOpen={onPlayer} /></td><td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td><td>{{ opening: 'Retained 2027', auction: 'Auction', retained: 'Retained', draft: 'Expansion draft', signing: 'Base price', transfer: 'Transfer', renewal: 'Renewal' }[p.contract!.via]}</td></tr>)}
+        {[...squad].sort((a, b) => b.contract!.salary - a.contract!.salary).map((p) => <tr key={p.id}><td><PName p={p} onOpen={onPlayer} /></td><td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td><td>{{ opening: 'Retained 2027', auction: 'Auction', retained: 'Retained', draft: 'Expansion draft', signing: 'Base price', 'free-agent': 'Free agent', transfer: 'Transfer', renewal: 'Renewal' }[p.contract!.via]}</td></tr>)}
       </tbody></table></div></section>
     </>
   );

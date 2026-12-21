@@ -4,7 +4,7 @@ Run a ten-team franchise from the 2027 mini-auction to the last real player inta
 
 ## Start or resume
 
-1. [Play Cricket GM](https://aarivg.github.io/paddle-up/) or run the game locally with `npm install && npm run dev`.
+1. [Play Cricket GM](https://aarivg.github.io/cricketgm/) or run the game locally with `npm install && npm run dev`.
 2. **New league** picks your team, name, seed and house rules. **Resume** opens a saved one at the exact step you left.
 3. It saves by itself after every decision, bid and match. You can close the tab at any point, including mid-auction.
 
@@ -14,8 +14,8 @@ Up to eight dynasties are kept in this browser (IndexedDB). **Menu, Export to a 
 
 The sidebar groups pages under **League**, **Team**, **Players**, **Stats**, **Tools** and **Help**. Select a heading to collapse or reopen it. Your browser remembers the layout. On a phone, tap the menu icon to open the sidebar. On desktop, the same icon collapses the sidebar to leave more space for tables. Press **/** or **Ctrl/⌘ K** to search players, teams and pages. Arrow keys move through results and Enter opens one.
 
-- **Play** follows the calendar. It lets you start an auction, simulate from any league page, watch the playoffs and move into the offseason. Save XI edits before simulating. Offseason decisions still need confirmation.
-- **Dashboard** shows the next match, form, points, team leaders and accounts. Click a W or L or a completed match in the score strip for the scorecard.
+- **Play** follows the calendar. It lets you start an auction, simulate from any league page, watch matches live and move into the offseason. Save XI edits before simulating. Offseason decisions still need confirmation.
+- **Dashboard** shows the next match, form, points, team leaders and accounts. The score strip follows your franchise. Click a completed match for its scorecard.
 - **Roster** opens on your team’s projected XI, substitutes and bench alongside salaries, expiry dates, form and current-season totals. Choose **Edit XI** to change the lineup. During the trade window, **Offer** and **Acquire** open a proposal with that player selected.
 - **Trade** has separate tabs for building a deal, answering offers in the inbox and reviewing trade history. Select one or two players from your side and leave the other side empty to compare cash bids. A bid loads a proposal for review. Only **Confirm trade** completes it.
 - **Trading block** shows cash bids for up to two players during the season. Before a mini-auction, it opens the transfer window. **Trade proposals** takes you to your inbox. Reopen deals under **Saved trades** to check the current terms before you commit.
@@ -24,7 +24,7 @@ The sidebar groups pages under **League**, **Team**, **Players**, **Stats**, **T
 - **Team stats** compares batting and bowling by phase, with separate regular-season and playoff filters. Select a heading to sort.
 - **Player ratings** starts with the full league. Choose columns to sort, star players to shortlist them and check two or three rows for a comparison. During auction preparation, filter the pool by your career shortlist. Star a target in that pool to make auction skips stop for him.
 - **Player stats** includes batting and bowling. Choose Career for all years. Team filters count just the matches each player played for that club, including partial seasons after trades.
-- **Player graphs** and **Team graphs** let you compare seasons. Select a bar to open the corresponding player or franchise. **Award races** tracks the caps, player of the season and emerging player.
+- **Player graphs** and **Team graphs** let you compare seasons. Select a bar to open the corresponding player or franchise. **Award races** ranks up to ten players for each cap, player of the season and emerging player. Select an earlier year for the final standings.
 - **History** separates season results, franchise records, individual records, moves and house rules. The Hall of Fame is on the Seasons tab after the first final.
 - **League finances** compares payroll, purse, depth and needs. **Transactions** filters league moves by season, destination team, type and player name.
 
@@ -52,7 +52,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 
 - **Auction.** The same engine as the single auction. Star players as targets, then use **Next target**, **Next set** or **To the end** to skip. Skipped lots are played by the AI teams under normal rules, instantly. At the end you can have the AI bid for you or sit out.
 - **Season.** Each team plays 14 matches in a ten-team league, 16 with 12 teams and 18 with 14 teams. That gives 70, 96 and 126 regular-season fixtures respectively. Half are at home. Each team faces every opponent once and five opponents twice. Existing seasons keep their saved fixtures. **Sim next match**, **Sim week** and **Sim to playoffs** all play the same matches and give the same results. Simming stops halfway, after three straight defeats, when one of your players is injured, when an unavailable player becomes available, when your XI is not lawful, and at the end of the league stage.
-- **Watch live.** From the Season tab, watch any upcoming playoff game or play it instantly. Use Pause and Play, select 0.5× to 16×, step a ball at a time, jump to a wicket or the end of an over or innings, or skip to the result. Highlights filters the commentary to boundaries and wickets. Back lets you return to the same ball in this tab while your lineup and career stay unchanged. The last ball saves the match and advances the bracket. Super Overs show team totals because the tiebreak uses combined batting and bowling skills.
+- **Watch live.** Choose **Watch live** on the dashboard for your next league match or the next playoff. If other teams play first, the **Play** menu also lets you watch the next league fixture instead. The simulation handles every delivery. Use Pause and Play, select 0.5× to 16×, step a ball at a time, jump to a wicket or the end of an over or innings, or skip to the result. Highlights filters the commentary to boundaries and wickets. Back lets you return to the same ball in this tab while your lineup and career stay unchanged. The last ball saves the match and any intervening fixtures. Super Overs show team totals because the tiebreak uses combined batting and bowling skills.
 - **Playoffs.** Ten teams use Qualifier 1 (1 v 2), Eliminator (3 v 4), Qualifier 2 (loser of Q1 v winner of the Eliminator), Final. With 12 or 14 teams the top six advance. Seeds 3 and 4 host 6 and 5. Seed 1 hosts the lower-ranked winner and seed 2 hosts the other. A predetermined venue hosts a neutral final. Existing saves already in Qualifier 1 finish the old bracket.
 - **Offseason.** Everyone ages once. Some retire, expired deals end, new players arrive. You retain (mega) or release (mini), and see the exact purse before you lock.
 
@@ -67,7 +67,7 @@ Player pages keep the two apart: "From the 2027 file" on one side, "In this game
 2. The new teams take turns picking from those players, in snake order: up to six each, at most two from any one team, at most four overseas. Picks cost ₹15, 11, 7, 5, 3 and 2 Cr. After three picks a team may pass to save money.
 3. Anyone not picked goes into the mega auction, where the new teams bid with the rest of their purse.
 
-Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion can be switched off on the New league screen. A dynasty saved before expansion existed gets its first new teams at its next mega auction.
+Step through it with **Next pick** or use **Finish the draft**. To protect a player, retain him. Expansion is on by default. Turn it off on the New league screen or use **Tools → Expansion draft** to cancel a future draft or schedule a pair of clubs for an eligible mega auction. Existing teams and fixtures stay in place. The playoff field grows from four to six when the league reaches 12 teams and stays at six with 14.
 
 ### Managing the club
 
@@ -77,7 +77,9 @@ Team pages track rivalries. Finals, close scores, balanced records and regulars 
 
 **Finances** tracks fan support, the playoff objective, profit and the academy. The club starts with ₹10 Cr. Scouting, facilities and transfer fees use club funds. Salaries use the auction purse. At season end, wins and fan support contribute to revenue. Making the playoffs earns ₹3 Cr and a profit earns another ₹2 Cr.
 
-**In-season trades** are a dynasty house rule. Open **Trade** between matches to buy, sell or exchange up to two fit players per side, with optional cash. **Find a deal** previews a workable offer from any club. Choose a partner to build your own. Rivals weigh age, form, ability and positional depth. They start each season with ₹10 Cr in trade funds. Both clubs need a regular-season match remaining, a legal XI, squad space and salary room. A player can move once per regular season. The contract travels with the player. The receiving club takes the full cap charge, while payroll is split by the fraction of league games the former club has played. Fees count toward club profit. Personal season totals and cap races span both clubs.
+**Free agents** can sign until your last regular-season match. Open **Players → Free agents** to see prices, purse room and available slots. Cost reflects the remaining fraction of the season, rounded up to ₹5 lakh increments. Your signing can play in the playoffs and cannot be traded this season.
+
+**In-season trades** are a dynasty house rule. Open **Trade** between matches to buy, sell or exchange up to two fit players per side, with optional cash. **Find a deal** previews a workable offer from any club. Choose a partner to build your own. Rivals weigh age, form, remaining contract length, ability and positional depth. Players rated 80 or higher or earning at least ₹12 Cr carry a minimum return of at least ₹10 Cr, rising with rating and salary. Players coming back count toward that minimum, so a smaller cash adjustment can complete a fair swap. They start each season with ₹10 Cr in trade funds. Both clubs need a regular-season match remaining, a legal XI, squad space and salary room. A player can move once per regular season. The contract travels with the player. The receiving club takes the full cap charge, while payroll is split by the fraction of league games the former club has played. Fees count toward club profit. Personal season totals and cap races span both clubs.
 
 **Rival clubs** also negotiate during the season. They look for injury cover, underused players, affordable upgrades and younger players under contract. Teams chasing the playoffs favour immediate help. Teams falling behind can listen to bids for older regulars on expiring contracts. Rivals check the next opponent, pitch and likely Impact Player choices before signing short-term cover. In the final three rounds they want a starter for an expiring deal. Rivals stop initiating deals after two trades in a season. Both clubs must agree on the value of the exchange. See completed deals in **News** and **Trades → League trades**.
 

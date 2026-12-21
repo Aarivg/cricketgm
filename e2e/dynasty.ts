@@ -164,7 +164,16 @@ try {
   await shot(p, 'scouting');
   await p.keyboard.press('Escape');
   await p.click('.xi li:nth-child(2) [aria-label$=" up"]'); await p.click('text=Save XI'); await p.waitForSelector('h2:has-text("Your XI")'); await shot(p, 'xi');
-  await navigate('Dashboard'); await p.click('text=Sim next match'); await p.waitForSelector('.toast'); await saved(p); await shot(p, 'hub');
+  await navigate('Dashboard');
+  const strip=await p.locator('.gm-strip button').allInnerTexts();
+  assert.ok(strip.length && strip.every(text=>text.includes('DC')));
+  await p.click('.sim-row >> text=Watch live');
+  await p.click('.live-controls >> text=Pause');
+  assert.ok((await p.innerText('.live-title')).includes('DC'));
+  await p.click('.live-controls >> text=End over');
+  await p.getByRole('button',{name:'Back',exact:true}).click();
+  assert.equal((await check(p,'unfinished live league match')).fixtures.filter(f=>f.result).length,0);
+  await p.click('text=Sim next match'); await p.waitForSelector('.toast'); await saved(p); await shot(p, 'hub');
   await p.click('text=Sim week'); await p.waitForSelector('text=A week has been played'); await saved(p);
   const played = (await check(p, 'mid-season')).fixtures.filter((f) => f.result).length;
   await p.reload(); await p.waitForSelector('text=Sim next match');
@@ -177,6 +186,9 @@ try {
   assert.equal(club.scouts.length, 1);
   assert.equal((await check(p, 'after reload')).fixtures.filter((f) => f.result).length, played);
   await toPlayoffs(p); await saved(p);
+  await navigate('Award races');
+  assert.deepEqual(await p.locator('.award-tables tbody').evaluateAll(tables=>tables.map(t=>t.children.length)),[10,10,10,10]);
+  await shot(p,'award-races');
   await navigate('Team stats');
   const sumRuns = () => p.locator('.gm-data tbody tr').evaluateAll(rows => rows.reduce((n,row) => n + Number(row.children[2]?.textContent),0));
   const scored = await sumRuns();

@@ -22,7 +22,7 @@ export interface ClubStats {
   m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;
   bowlBalls: number; conceded: number; wkts: number; bestW: number; bestR: number;
 }
-export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'draft' | 'renewal' | 'transfer' }
+export interface Contract { teamId: TeamId; salary: number; since: number; until: number; via: 'opening' | 'auction' | 'retained' | 'signing' | 'free-agent' | 'draft' | 'renewal' | 'transfer' }
 
 export interface Skills { powerplay: number; death: number; spin: number; pace: number }
 export interface Profile {

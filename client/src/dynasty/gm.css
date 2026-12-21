@@ -433,3 +433,22 @@
 .gm-panel .sim-row:has(> :nth-child(4)) .btn:first-child { grid-column: auto; }
 .trade-estimate { margin: 10px 0; padding: 10px 12px; border-left: 3px solid var(--link); background: #f3f7fc; }
 .trade-estimate small { color: #46566b; }
+.gm-data .stats .sign-agent:not(.pname) { color: #087445; font-weight: 650; padding: 5px 0; }
+.gm-data .stats .sign-agent:hover { text-decoration: underline; }
+.award-tables { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,420px),1fr)); gap: 22px; }
+.award-tables section { min-width: 0; }
+.award-tables .gm-data { max-height: none; }
+.award-tables .stats { width: 100%; }
+.award-tables .stats :is(th,td):nth-child(2) { text-align: left; }
+.award-tables tbody tr:first-child { box-shadow: inset 3px 0 #087445; }
+.award-tables section:first-child tbody tr:first-child { box-shadow: inset 3px 0 #ee8212; }
+.award-tables section:nth-child(2) tbody tr:first-child { box-shadow: inset 3px 0 #7939b6; }
+@media (max-width: 540px) {
+  .award-tables .gm-data .stats :is(th,td) { padding: 7px 5px; }
+  .award-tables .pname { white-space: normal; text-align: left; }
+}
+
+.gm-shell .gm-free-agents .stats :is(td,th):nth-child(2) { text-align: left; }
+.gm-shell .award-tables { margin-top: 14px; }
+.gm-shell .draft-controls .btn { margin-block: 10px; }
+.gm-shell .draft-controls .muted { margin-bottom: 12px; }

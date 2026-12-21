@@ -87,7 +87,7 @@ function ExpansionControls({game,view}: Pick<Props,'game'|'view'>) {
   const selected=year && years.includes(year) ? year : years[0];
   const last=pending.at(-1);
   const blocked=view.busy || !!view.live || view.save.state==='conflict';
-  return <section>
+  return <section className="draft-controls">
     <h2>{count} teams · {count>=12?6:4} playoff spots</h2>
     <p>With 12 teams, each club plays 16 matches and six qualify for the playoffs. The top two earn byes. With 14 teams, each club plays 18 matches and six qualify.</p>
     {pair && selected && <>

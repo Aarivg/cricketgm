@@ -37,13 +37,18 @@ export function matchRecap(m: MatchResult, players: League['players']): string {
   return `${m.winner} win ${finish}. Player of the match ${star.name} finishes with ${[knock, spell].filter(Boolean).join(' and ') || 'a decisive spell'}.${news}`;
 }
 
-export function seasonAwards(l: League, year: number) {
+export function awardRanks(l: League, year: number) {
   const rows = Object.values(l.players).flatMap(p => {
     const s = p.seasons.find(x => x.season === year);
     if (!s?.m) return [];
     return [{ p, s, points: s.runs + 22 * s.wkts }];
   }).sort((a, b) => b.points - a.points || a.p.id.localeCompare(b.p.id));
-  return { mvp: rows[0], emerging: rows.find(({ p }) => p.age - ((p.retired ?? l.season) - year) <= 23) };
+  return { mvp: rows, emerging: rows.filter(({ p }) => p.age - ((p.retired ?? l.season) - year) <= 23) };
+}
+
+export function seasonAwards(l: League, year: number) {
+  const ranks = awardRanks(l,year);
+  return { mvp:ranks.mvp[0], emerging:ranks.emerging[0] };
 }
 
 export function hallOfFame(l: League) {

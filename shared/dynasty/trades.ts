@@ -7,7 +7,7 @@ import type { DPlayer, League, TradeInquiry, TradeOffer } from './types.ts';
 
 const games = (l: League, id: string) => l.fixtures.filter(f => f.stage === 'league' && (f.home === id || f.away === id));
 export const tradeOpen = (l: League, id: string) => l.phase === 'season' && games(l,id).some(f => !f.result);
-export const moved = (l: League, id: string) => l.trades?.some(t => t.season === l.season && Object.hasOwn(t.earned,id));
+export const moved = (l: League, id: string) => l.players[id]?.contract?.via === 'free-agent' || l.trades?.some(t => t.season === l.season && Object.hasOwn(t.earned,id));
 export const tradeBudget = (l: League, id: string) => id === l.userTeam ? l.career.budget :
   (l.trades ?? []).reduce((n,t) => t.season !== l.season ? n :
     t.partner === id ? n + t.cash : t.club === id ? n - t.cash : n, 1000);
