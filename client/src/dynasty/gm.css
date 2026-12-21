@@ -452,3 +452,23 @@
 .gm-shell .award-tables { margin-top: 14px; }
 .gm-shell .draft-controls .btn { margin-block: 10px; }
 .gm-shell .draft-controls .muted { margin-bottom: 12px; }
+
+.player-development { font-variant-numeric: tabular-nums; }
+.player-development .gain { color: #067449; }
+.player-development .loss { color: #b93831; }
+.player-development p { margin: 10px 0; line-height: 1.45; }
+.grade-summary { display: grid; grid-template-columns: repeat(3,1fr); padding: 12px; background: #f0f5fa; color: #415166; font-size: .9rem; }
+.grade-summary strong { display: block; font-size: 1.45rem; color: #192c40; }
+.grade-heading, .grade-detail h3 { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.grade-heading { margin-top: 14px; }
+.grade-heading select { color: inherit; background: white; border: 1px solid #bdcbd9; padding: 6px 8px; font: inherit; border-radius: 4px; }
+.grade-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(225px,100%),1fr)); gap: 12px; }
+.grade-detail { border: 1px solid #dce4ee; padding: 12px; border-radius: 4px; }
+.grade-detail h3, .grade-heading h3, .grade-detail .kv { margin: 0; }
+.grade-detail h3 span { font-weight: 550; }
+.grade-detail small { display: block; margin: 4px 0 8px; color: #526376; }
+.grade-detail .kv div:last-child { border-top: 1px solid #dce4ee; }
+.player-development .grade-year { display: grid; width: 100%; grid-template-columns: 4ch 1fr 3ch 4ch; gap: 12px; align-items: center; padding: 8px 6px; color: #203449; background: none; border: none; }
+.player-development .grade-year:is(:hover,[aria-pressed=true]) { background: #ebf4ff; }
+.grade-track { background: #e7edf4; height: 10px; }
+.grade-track span { display: block; height: 100%; background: #2676c8; }

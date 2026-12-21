@@ -104,7 +104,7 @@ function RatingChanges({ l, onPlayer }: { l: DynastyView['league']; onPlayer: (i
   return (
     <section>
       <h2>Rating changes <Src kind="sim" /></h2>
-      <p className="muted">Ratings move on what each player did against what his rating promised, then age. The best players move slowly; lesser ones can jump.</p>
+      <p className="muted">Batting and bowling develop separately. More balls give a clearer read on performance. Open a player's Development tab to see how age, training and results shaped each rating.</p>
       <div className="pre">
         <section><h3>Your squad</h3><ul className="rows">{(all ? mine : mine.slice(0, 8)).map((x) => <Row key={x.p.id} x={x} />)}</ul>
           {mine.length > 8 && <button className="btn btn-line" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${mine.length}`}</button>}</section>

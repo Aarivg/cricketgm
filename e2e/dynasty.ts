@@ -200,6 +200,17 @@ try {
   await p.locator('section:has(> h2:has-text("Team overalls"))').screenshot({ path: `${OUT}/dynasty-overalls-recap.png` });
   await p.locator('section:has(> h2:has-text("Rating changes"))').screenshot({ path: `${OUT}/dynasty-rating-changes.png` });
 
+  step('Season review: inspect the skill breakdown for a squad member');
+  await p.locator('.r-rating.move + .r-name .pname').first().click();
+  await p.locator('.gm-tabs').getByText('Development', { exact: true }).click();
+  const review = p.locator('.player-development');
+  await review.locator('.grade-detail').first().waitFor();
+  assert.equal(await review.getByLabel('Review season').inputValue(), '2027');
+  assert.match(await review.innerText(), /Total change/);
+  await shot(p, 'development');
+  await p.keyboard.press('Escape');
+  await review.waitFor({ state: 'hidden' });
+
   step('2028: retentions, reload, lock, mega auction, reload');
   await p.click('text=Go to the 2028 offseason'); await p.waitForSelector('button:text-is("Lock decisions")');
   await p.click('.choose li:nth-child(1) .btn'); await p.click('.choose li:nth-child(2) .btn'); await saved(p);

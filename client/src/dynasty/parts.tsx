@@ -1,3 +1,4 @@
+import { Development } from './Development.tsx';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { NationalRecord } from './International.tsx';
 import { nation } from '../../../shared/dynasty/international.ts';
@@ -47,7 +48,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       {game && <button className="btn btn-line" aria-pressed={!!l.shortlist?.includes(id)} disabled={game.view.busy}
         onClick={() => game.shortlist(id)}>{l.shortlist?.includes(id) ? '★ Shortlisted' : '☆ Add to shortlist'}</button>}
       <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
-      <div className="gm-tabs">{['Overview','Stats','Scouting','History'].map(name =>
+      <div className="gm-tabs">{['Overview','Stats','Development','Scouting','History'].map(name =>
         <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
       {page === 'Overview' && <>
       <div className="split">
@@ -82,6 +83,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
         game && !p.retired && l.phase !== 'recap' && <button className="btn btn-line" disabled={l.career.budget < scoutPrice} onClick={() => game.scout(id)}>Scout for {formatCr(scoutPrice)} · {formatCr(l.career.budget)} available</button>}
       {children}
       </>}
+      {page === 'Development' && <Development p={p} l={l}/>}
       {page === 'Scouting' && <><PlayerInsights p={p}/><NationalRecord p={p}/></>}
       {page === 'History' && <>
       {injuries.length > 0 && <><h3>Injury history</h3>

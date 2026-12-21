@@ -65,7 +65,15 @@ const bios: Column[] = [
   { label:'Matches', value:({p}) => p.seasons.reduce((m,s) => m+s.m,0) },
   { label:'Injuries', value:({p}) => p.profile.injuries.length },
 ];
-const byView = { Bios:bios, Overview: [skills[0]!, skills[7]!, contracts[1]!, contracts[2]!, matches, batting[1]!, batting[4]!, bowling[1]!, bowling[4]!], Ratings: skills, Contracts: contracts, Batting: batting, Bowling: bowling };
+const change: Column = {
+  label: 'Δ Ovr', title: 'Overall change at the last season review',
+  value: ({p}) => {
+    const last = p.progress.at(-1);
+    return last ? last.to - last.from : null;
+  },
+  format: n => n > 0 ? '+' + n : String(n),
+};
+const byView = { Bios:bios, Overview: [skills[0]!, change, skills[7]!, contracts[1]!, contracts[2]!, matches, batting[1]!, batting[4]!, bowling[1]!, bowling[4]!], Ratings: [skills[0]!, change, ...skills.slice(1)], Contracts: contracts, Batting: batting, Bowling: bowling };
 function show(c: Column, r: Row) {
   const value = c.value(r);
   return typeof value === 'number' && c.format ? c.format(value) : value ?? '—';

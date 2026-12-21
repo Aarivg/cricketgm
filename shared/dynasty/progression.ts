@@ -164,6 +164,10 @@ export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorm
   const path = careerDrift(p, season, seed);
   const domestic = !p.contract && p.domestic?.length ? p.domestic : undefined;
 
+  // A full domestic circuit offers useful practice but less development than regular IPL starts.
+  const domesticGames = domestic?.reduce((sum,line)=>sum+line.games,0) ?? 0;
+  const domesticTraining = age <= 28 ? Math.min(1.2, domesticGames * .05) : 0;
+
   const step = (now: number, key: 'bat' | 'bowl', main: boolean) => {
     if (!now) return { to: 0, perf: 0, age: 0, grade:undefined };
     const sample = key === 'bat' ? (s?.balls ?? 0) : (s?.bowlBalls ?? 0);
@@ -183,7 +187,7 @@ export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorm
     // is weak evidence, no matter how extreme the extrapolated full-season rate looks.
     let perf = x === null ? 0 : clamp(x,24) * reliability * d.perfWeight * sens * (1+trend);
     perf *= Math.min(1,sample/48);
-    ageMove += (path + (room > 0 && !p.contract && age <= 28 ? .65 : 0)) * (p.contract ? .12 + .88*reps : .65);
+    ageMove += (path + (room > 0 ? domesticTraining : 0)) * (p.contract ? .12 + .88*reps : .65);
     if (main && domestic) perf += circuitForm(domestic,key);
     if (!main) { perf *= 0.5; ageMove *= 0.5; }
     const coaching = main && p.age <= 25 && room > 0 ? reps * academy * .55 : 0;
