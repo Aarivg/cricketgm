@@ -1,3 +1,4 @@
+import { expansionOptions } from '../../../shared/dynasty/management.ts';
 import { useState } from 'react';
 import { nextUserFixture } from '../../../shared/dynasty/league.ts';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
@@ -79,7 +80,34 @@ function Export({view,page}:Props) {
   </section>;
 }
 
-function Calendar({view,page,go}:Props) {
+function ExpansionControls({game,view}: Pick<Props,'game'|'view'>) {
+  const l=view.league, count=Object.keys(l.teams).length;
+  const {pair,years,pending}=expansionOptions(l);
+  const [year,setYear]=useState(years[0]);
+  const selected=year && years.includes(year) ? year : years[0];
+  const last=pending.at(-1);
+  const blocked=view.busy || !!view.live || view.save.state==='conflict';
+  return <section>
+    <h2>{count} teams · {count>=12?6:4} playoff spots</h2>
+    <p>With 12 teams, each club plays 16 matches and six qualify for the playoffs. The top two earn byes. With 14 teams, each club plays 18 matches and six qualify.</p>
+    {pair && selected && <>
+      <h3>Add {pair.teams.map(t=>teamName(t)).join(' and ')}</h3>
+      <div className="gm-filters">
+        <select aria-label="Expansion year" value={selected} onChange={e=>setYear(Number(e.target.value))}>
+          {years.map(y=><option key={y} value={y}>{y} mega auction</option>)}
+        </select>
+        <button className="btn btn-main" disabled={blocked} onClick={()=>game.expansion(selected)}>Add expansion draft</button>
+      </div>
+    </>}
+    {last && <button className="btn btn-line" disabled={blocked} onClick={()=>{
+      if(window.confirm('Cancel the future draft for '+last.teams.map(t=>teamName(t)).join(' and ')+'? Existing teams and fixtures stay in place.')) game.expansion(null);
+    }}>Cancel last scheduled draft</button>}
+    {view.live && <p>Finish the auction to change upcoming drafts.</p>}
+    {!!pending.length && <p className="muted">Drafts run in order before mega auctions. To change a year, cancel the last scheduled draft and add it again.</p>}
+  </section>;
+}
+
+function Calendar({view,page,go,game}:Props) {
   const l=view.league, r=l.rules;
   const remaining=r.expansion.waves.filter(w=>w.teams.some(t=>!l.teams[t]));
   const years=Array.from({length:r.finalSeason-l.season+1},(_,i)=>l.season+i);
@@ -106,8 +134,9 @@ function Calendar({view,page,go}:Props) {
   </>;
   const events=page==='expansion'?rows.filter(r=>r.teams.length):rows;
   return <>
+    {page==='expansion' && <ExpansionControls game={game} view={view}/>}
     {page==='expansion' && <p>New franchises can draft up to {r.expansion.picks} players each before a mega auction. Each existing club can lose up to {r.expansion.maxFromOneTeam} players.</p>}
-    {!events.length && <p>No further expansion drafts are scheduled for this league.</p>}
+    {!events.length && <p>No future drafts scheduled.</p>}
     {events.map(row=><div key={row.year} className="office-line">
       <div><strong>{row.year} · {row.auction}</strong>
         {!!row.teams.length && <p>Expansion draft · {row.teams.map(t=>teamName(t)).join(' and ')}</p>}

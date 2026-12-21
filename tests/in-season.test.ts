@@ -3,7 +3,7 @@ import { finances } from '../shared/dynasty/career.ts';
 import { clubSeason, salaryAt } from '../shared/dynasty/clubStats.ts';
 import { beginOffseason, finishAuction, leaders, lineupFor, nextUserFixture, playMatch, setLineup } from '../shared/dynasty/league.ts';
 import { makeExport, readExport } from '../shared/dynasty/save.ts';
-import { completeTrade, findTrade, reviewTrade, tradeBudget } from '../shared/dynasty/trades.ts';
+import { completeTrade, findTrade, reviewTrade, tradeBudget, tradeValue } from '../shared/dynasty/trades.ts';
 import { leagueProblems, newLeague, playSeason, runAuction } from './dynasty-helpers.ts';
 
 function midseason() {
@@ -52,7 +52,11 @@ it('negotiates a player plus cash and rejects a stale second transfer', () => {
 });
 
 it('preserves results, splits club records, resets a traded starter and keeps a single cap total after reload', () => {
-  expect(swap.cash).toBe(0);
+  // The first suggested swap can involve a bench player. Use two starting keepers here.
+  const player = (name:string) => Object.values(l.players).find(p=>p.name===name)!;
+  const target = player('Josh Inglis');
+  const swap = {partner:target.contract!.teamId,give:[player('Tristan Stubbs').id],get:[target.id],cash:0};
+  expect(reviewTrade(l,swap).issue).toBe('');
   const ids = lineupFor(l,'DC',nextUserFixture(l)!.date).ids;
   expect(ids).toContain(swap.give[0]);
   const next = completeTrade(setLineup(l,ids),swap);
@@ -89,4 +93,18 @@ it('blocks illegal money, duplicate players, injured players, exhausted salary r
   expect(() => completeTrade({ ...l, teams: { ...l.teams, DC: { ...l.teams.DC!, purse: 0 } } },buy)).toThrow(/salary room/);
   expect(() => completeTrade({ ...l, phase:'playoffs' },swap)).toThrow(/match left/);
   expect(() => completeTrade({ ...l, fixtures:l.fixtures.filter(f => f.home !== buy.partner && f.away !== buy.partner) },buy)).toThrow(/match left/);
+});
+
+it('rejects ₹6 Cr star deals even when the buyer has spare salary room or a stale offer', () => {
+  for (const offer of [buy,sell]) {
+    const id = (offer.get[0] ?? offer.give[0])!;
+    const star = { ...l.players[id]!, bat:90, bowl:90 };
+    const rich = { ...l, players:{...l.players,[id]:star}, career:{...l.career,budget:5000} };
+    expect(tradeValue(rich,star)).toBeGreaterThan(1800);
+    const cheap = { ...offer, cash:offer.get.length ? 600 : -600 };
+    expect(() => completeTrade(rich,cheap)).toThrow(/star/i);
+    const legacy = { ...rich, inquiries:[{...cheap,id:'old',status:'pending' as const,limit:cheap.cash,round:2,deadline:4,reason:'Old bid'}] };
+    expect(() => completeTrade(legacy,cheap,'old')).toThrow(/star/i);
+  }
+  expect(reviewTrade(l,swap).issue).toBe('');
 });

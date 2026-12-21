@@ -1,3 +1,4 @@
+import { rights, starFloor } from './tradeValue.ts';
 import { roll } from '../rng.ts';
 import { ROLE_LABEL, ROLES, type Role } from '../types.ts';
 import { autoSubs, isAvailable, overall } from './lineup.ts';
@@ -11,15 +12,6 @@ import type { DPlayer, Fixture, League, TableRow, TradeInquiry, TradeOffer } fro
 const starters: Record<Role,number> = { BAT: 3, WK: 1, AR: 2, PACE: 3, SPIN: 1 };
 const strength = (p: DPlayer) => overall(p) + p.form * .65;
 const appearances = (p: DPlayer, year: number) => p.seasons.find(s => s.season === year)?.m ?? 0;
-
-// Value the remaining rights, discounting rentals and expensive contracts.
-function rights(p: DPlayer, year: number, remaining: number) {
-  const value = ratingValue(overall(p));
-  const term = p.contract!.until > year ? 1.1 : .60 + .4 * remaining;
-  const age = p.age <= 25 ? 1.13 : p.age >= 34 ? .83 : 1;
-  const cost = Math.max(.75, Math.min(1.1, 1 + (value - p.contract!.salary) / 3000));
-  return .35 * value * term * age * cost * (1 + p.form * .03);
-}
 
 function plan(l: League, row: TableRow, cutoff: number, total: number, date: string) {
   const id = row.teamId, team = l.teams[id]!;
@@ -41,7 +33,7 @@ function plan(l: League, row: TableRow, cutoff: number, total: number, date: str
     return roles.get(p.role)!.length > starters[p.role];
   }).map(p => {
     const usage = appearances(p,l.season) / Math.max(1,row.played);
-    const ask = rights(p,l.season,left/total) * (.86 + .32 * usage + (p.age <= 24 && youth ? .14 : 0));
+    const ask = Math.max(starFloor(p), rights(p,l.season,left/total) * (.86 + .32 * usage + (p.age <= 24 && youth ? .14 : 0)));
     return { p, ask, usage };
   });
 
@@ -179,7 +171,9 @@ export function tradeMarket(played: League, f: Fixture): League {
       const review = reviewTrade(l,offer);
       if (!review.ok) continue;
       const inquiry: TradeInquiry = { ...offer, limit, id: f.id, round, deadline: round + 2, reason, status: 'pending' };
-      next = { ...l, inquiries: [...(l.inquiries ?? []),inquiry] };
+      const proposed = { ...l, inquiries: [...(l.inquiries ?? []),inquiry] };
+      if (reviewTrade(proposed,offer).issue) continue;
+      next = proposed;
       break;
     }
   }

@@ -177,6 +177,7 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
       <div className="filters"><label className="field"><span>Dynasty name</span><input value={name} maxLength={40} placeholder={team ? `${teamName(team)} dynasty` : 'Optional'} onChange={(e) => setName(e.target.value)} /></label>
         <label className="field"><span>Seed</span><input value={seed} maxLength={40} onChange={(e) => setSeed(e.target.value)} /></label></div>
       <p className="muted">The same seed and the same decisions always give the same results.</p>
+      <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two clubs join at each of the first two mega auctions. With 12 teams, the playoffs grow from four spots to six. Change future drafts under Tools → Expansion draft.</small></span></label>
       <details className="adv"><summary>House rules after 2027</summary>
         <p className="muted">These are game settings, not predictions of official rules. 2027 always uses the file’s own limits.</p>
         <label className="check"><input type="checkbox" checked={rules.ipl} onChange={e => setRules({ ...rules, ipl: e.target.checked })}/><span>IPL auction format<small>Role sets, overseas availability and six combined keeps and matches. Up to five capped (₹18/14/11/18/14 Cr) and two uncapped (₹4 Cr each). Overrides custom retention slots and prices below.</small></span></label>
@@ -189,7 +190,6 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
           {num('Minimum squad', rules.squad.min, (n) => ({ ...rules, squad: { ...rules.squad, min: n } }))}
         </div>
         <label className="field"><span>Retention costs in ₹ Cr, first player to last</span><input value={costs} onChange={(e) => setCosts(e.target.value)} /></label>
-        <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two fictional franchises join at each of the first two mega auctions. The season grows to 16 matches per team, then 18.</small></span></label>
         <label className="check"><input type="checkbox" checked={rules.retention.rightToMatch} onChange={e => setRules({ ...rules, retention: { ...rules.retention, rightToMatch: e.target.checked } })} /><span>Right to Match<small>Each unused retention becomes a card at the mega auction.</small></span></label>
         <button className="btn btn-line" onClick={() => { setRules({ ...DEFAULT_RULES, ipl: true }); setCosts(DEFAULT_RULES.retention.costsLakh.map((c) => c / 100).join(', ')); }}>Use the defaults</button>
       </details>

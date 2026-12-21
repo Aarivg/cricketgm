@@ -1,9 +1,10 @@
+import { starFloor } from '../../../shared/dynasty/tradeValue.ts';
 import { useRef, useState } from 'react';
 import { croreDigits, formatCr } from '../../../shared/money.ts';
 import { nextFixture } from '../../../shared/dynasty/league.ts';
 import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
-import { cashBids, findTrade, inbox, moved, reviewTrade, tradeBudget, tradeOpen, type DealType } from '../../../shared/dynasty/trades.ts';
+import { cashBids, findTrade, inbox, moved, reviewTrade, tradeBudget, tradeOpen, tradeValue, type DealType } from '../../../shared/dynasty/trades.ts';
 import type { League, TradeInquiry, TradeOffer } from '../../../shared/dynasty/types.ts';
 import { Dialog, Paddle } from '../ui.tsx';
 import type { DynastyGame, DynastyView } from './game.ts';
@@ -20,6 +21,17 @@ function Terms({ l, offer, club = l.userTeam }: { l: League; offer: TradeOffer; 
     <div><dt>{mine ? 'You send' : club + ' send'}</dt><dd>{names(offer.give, offer.cash)}</dd></div>
     <div><dt>{mine ? 'You get' : offer.partner + ' send'}</dt><dd>{names(offer.get, -offer.cash)}</dd></div>
   </dl>;
+}
+
+function Estimate({l,offer:{give,get}}: {l:League;offer:TradeOffer}) {
+  return <div className="trade-estimate">
+    <strong>Estimated player value</strong>
+    <dl className="kv">{[...give,...get].map(id=>{
+      const p=l.players[id]!;
+      return <div key={id}><dt>{p.name}</dt><dd>{formatCr(tradeValue(l,p))}</dd></div>;
+    })}</dl>
+    <small>Estimates include age, form and contract length. Returning players count toward the minimum for a star.</small>
+  </div>;
 }
 
 function Roster({ l, id, selected, toggle, onPlayer, after, cash }: {
@@ -64,7 +76,7 @@ function Roster({ l, id, selected, toggle, onPlayer, after, cash }: {
           <td><div>
             <input type="checkbox" aria-label={'Select ' + p.name} checked={picked}
               disabled={!picked && (!!status || selected.length === 2)} onChange={() => toggle(p.id)} />
-            <span><PName p={p} onOpen={onPlayer}/>{status && <small>{status}</small>}</span>
+            <span><PName p={p} onOpen={onPlayer}/>{status ? <small>{status}</small> : !!starFloor(p) && <small>Star · min {formatCr(starFloor(p))}</small>}</span>
           </div></td>
           <td>{p.role}</td><td>{p.age}</td><td><b>{overall(p)}</b></td>
           <td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td>
@@ -207,6 +219,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
         <div>
           <h2>{reply ? 'Counteroffer to' : 'Offer to'} {partner}</h2>
           <Terms l={l} offer={offer} />
+          {!!(give.length + get.length) && <Estimate l={l} offer={offer}/>}
           <div className="filters">
             <label className="field">Cash
               <select value={receive ? 'receive' : 'pay'} onChange={e => setReceive(e.target.value === 'receive')}>
@@ -242,6 +255,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
       {confirm && <Dialog title={'Trade with ' + partner} onClose={() => setConfirm(false)}>
         <div className="trade-room">
           <Terms l={l} offer={offer} />
+          {!!(give.length + get.length) && <Estimate l={l} offer={offer}/>}
           <strong>Club cash after trade · {formatCr(l.career.budget - cash)}</strong>
           {reset && <span className="trade-error">A starter is leaving. Your XI and substitutes will return to automatic selection.</span>}
           <p>This trade takes effect immediately. These players cannot move again this regular season.</p>

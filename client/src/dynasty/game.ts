@@ -8,7 +8,7 @@ import {
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
-import { listForTrade, adoptIplFormat, chooseToss, nominate, retainOffer, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
+import { planExpansion, listForTrade, adoptIplFormat, chooseToss, nominate, retainOffer, offerContract, scout, setMatchLimit, upgradeAcademy } from '../../../shared/dynasty/management.ts';
 import type { Career, League, TradeOffer } from '../../../shared/dynasty/types.ts';
 import type { AuctionState, PaceId } from '../../../shared/types.ts';
 import type { GameView, Notice } from '../game.ts';
@@ -147,6 +147,7 @@ export class DynastyGame {
       leave: () => undefined, playAgain: () => undefined,
     };
   }
+  expansion = (year: number | null) => this.apply(l => planExpansion(l,year));
   updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades'>) =>
     this.apply(l => ({ ...l, ...changes, revision:l.revision+1 }));
   shortlist = (id: string) => this.apply(l => toggleShortlist(l, id));

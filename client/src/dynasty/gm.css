@@ -431,3 +431,5 @@
 
 .gm-panel .sim-row:has(> :nth-child(4)) { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .gm-panel .sim-row:has(> :nth-child(4)) .btn:first-child { grid-column: auto; }
+.trade-estimate { margin: 10px 0; padding: 10px 12px; border-left: 3px solid var(--link); background: #f3f7fc; }
+.trade-estimate small { color: #46566b; }

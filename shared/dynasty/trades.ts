@@ -1,7 +1,8 @@
 import { formatCr, isMoney } from '../money.ts';
 import { nextFixture, RuleError } from './league.ts';
 import { autoPick, isAvailable, overall } from './lineup.ts';
-import { IDEAL, ratingValue, squadOf } from './owners.ts';
+import { rights, starFloor } from './tradeValue.ts';
+import { IDEAL, squadOf } from './owners.ts';
 import type { DPlayer, League, TradeInquiry, TradeOffer } from './types.ts';
 
 const games = (l: League, id: string) => l.fixtures.filter(f => f.stage === 'league' && (f.home === id || f.away === id));
@@ -26,11 +27,23 @@ export function declineOffer(l: League, id: string): League {
 
 const salary = (group: DPlayer[]) => group.reduce((n,p) => n + p.contract!.salary, 0);
 
-// Price the rights to an existing contract separately from the cap charge.
-function value(p: DPlayer, depth: DPlayer[], youth: boolean) {
-  const age = p.age <= 25 ? (youth ? 1.25 : 1.1) : p.age >= 34 ? .84 : 1;
+export function tradeValue(l: League, p: DPlayer) {
+  const schedule = games(l,p.contract!.teamId);
+  const remaining = schedule.filter(f => !f.result).length / Math.max(1,schedule.length);
+  return Math.round(rights(p,l.season,remaining));
+}
+
+function value(l: League, p: DPlayer, depth: DPlayer[], youth: boolean) {
+  const fit = p.age <= 25 && youth ? 1.12 : 1;
   const need = depth.filter(q => q.role === p.role).length < IDEAL[p.role] ? 1.15 : 1;
-  return ratingValue(overall(p)) * .35 * age * need * (1 + p.form * .03);
+  return tradeValue(l,p) * fit * need;
+}
+
+// A small cash adjustment is fine when another valuable player comes back.
+function minimumReturn(l: League, leaving: DPlayer[], arriving: DPlayer[]) {
+  if (!leaving.some(starFloor)) return -Infinity;
+  const floor = leaving.reduce((n,p) => n + (starFloor(p) || tradeValue(l,p)),0);
+  return floor - arriving.reduce((n,p) => n + tradeValue(l,p),0);
 }
 
 function side(l: League, id: string, leaving: DPlayer[], joining: DPlayer[]) {
@@ -69,16 +82,21 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
     const out = players(give,club), incoming = players(get,partner);
     const ours = side(l,club,out,incoming), theirs = side(l,partner,incoming,out);
     const funds = tradeBudget(l,partner);
-    const price = (group: DPlayer[]) => group.reduce((n,p) => n + value(p,theirs.depth,theirs.team.style === 'youth'),0);
+    const price = (group: DPlayer[]) => group.reduce((n,p) => n + value(l,p,theirs.depth,theirs.team.style === 'youth'),0);
     const ask = price(incoming), bid = price(out);
     // Rivals accept a close swap. Otherwise they quote the difference with a negotiating margin.
     const even = ask > 0 && bid > 0 && Math.abs(ask-bid) <= ask * .10;
     const quote = even ? 0 : Math.round(ask * 1.05 - bid * .95);
     // Honour a live bid even if form has changed since the phone call.
     const pending = club === l.userTeam && inbox(l).find(q => samePackage(q,offer));
-    const counter = Math.max(-funds, pending ? pending.limit : quote);
+    const minimum = minimumReturn(l,incoming,out);
+    const maximum = -minimumReturn(l,out,incoming);
+    const counter = Math.max(-funds,minimum,pending ? pending.limit : quote);
+    if (maximum < -funds) throw new RuleError(partner + ' cannot cover the star price. Ask for a player in return.');
     if (!get.length && !funds) throw new RuleError(partner + ' has no cash left. Try a swap.');
     const issue = cash > tradeBudget(l,club) ? 'Your club cannot afford this fee.' :
+      cash > maximum ? 'Too little in return for a star. Request more cash or a stronger player.' :
+      cash < minimum ? 'A star needs better terms. Add cash or a stronger player.' :
       cash < -funds || (club === l.userTeam && cash < counter) ? partner + ' wants different terms.' :
       !give.length && cash <= 0 ? 'A purchase needs a fee.' :
       !get.length && cash >= 0 ? 'Choose a player in return or receive a fee.' : '';
@@ -161,7 +179,8 @@ export function findTrade(l: League, kind: DealType): TradeOffer | null {
         if (delta > l.teams[l.userTeam]!.purse || -delta > l.teams[partner]!.purse) continue;
         const draft = { partner, give: p ? [p.id] : [], get: target ? [target.id] : [], cash: 0 };
         const review = reviewTrade(l,draft);
-        if (review.ok && review.counter <= l.career.budget && (kind !== 'Swap' || review.counter === 0))
+        if (review.ok && review.counter <= l.career.budget && (kind !== 'Swap' || review.counter === 0) &&
+            !reviewTrade(l,{ ...draft, cash:review.counter }).issue)
           return { ...draft, cash: review.counter };
       }
     }

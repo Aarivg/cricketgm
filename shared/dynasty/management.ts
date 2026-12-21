@@ -1,9 +1,10 @@
+import { starFloor } from './tradeValue.ts';
 import { isMoney } from '../money.ts';
 import { RuleError, purseEffect } from './league.ts';
 import { academyPrice, agentTerms, scoutPrice, windowPlayers, tradeList } from './career.ts';
 import { ratingValue, squadOf } from './owners.ts';
 import { overall } from './lineup.ts';
-import { isMegaSeason, nextMegaAfter, rulesProblems } from './rules.ts';
+import { DEFAULT_RULES, isMegaSeason, nextMegaAfter, rulesProblems } from './rules.ts';
 import type { Career, League, DPlayer, Transaction } from './types.ts';
 
 function update(l: League, changes: Partial<Career>, cost = 0): League {
@@ -45,7 +46,8 @@ export function retainOffer(l:League, id:string, salary:number) {
 export function sellerPrice(l:League,p:DPlayer,outgoing:string[]) {
   const fee = agentTerms(l,p).fee;
   const discount = outgoing.reduce((n,id) => n + Math.floor(ratingValue(overall(l.players[id]!))*.25),0);
-  return Math.max(0,fee-discount);
+  const credit = outgoing.reduce((n,id) => n + Math.max(starFloor(l.players[id]!),Math.round(ratingValue(overall(l.players[id]!))*.5)),0);
+  return Math.max(0,fee-discount,starFloor(p)-credit);
 }
 export function listForTrade(l: League, id: string) {
   const block = new Set(l.career.tradeBlock);
@@ -167,4 +169,39 @@ export function rivalSwaps(l:League) {
     }
   }
   return l;
+}
+
+/** The next draft must precede a mega auction, without changing an active schedule. */
+export function expansionOptions(l: League) {
+  const waves = l.rules.expansion.waves;
+  const pending = waves.filter(w => w.teams.some(id => !l.teams[id]));
+  const pair = DEFAULT_RULES.expansion.waves.find(w => w.teams.every(id =>
+    !l.teams[id] && !waves.some(v => v.teams.includes(id))));
+  let year = l.season + Number(l.phase !== 'offseason');
+  for (const wave of pending) year = nextMegaAfter(l.rules, Math.max(year,wave.season)-1)+1;
+  const years: number[] = [];
+  if (pair && l.phase !== 'draft') {
+    for (let y=Math.max(year,pair.season); y<=l.rules.finalSeason; y++) {
+      if (isMegaSeason(l.rules,y)) years.push(y);
+    }
+  }
+  return { pair, years, pending };
+}
+
+export function planExpansion(l: League, season: number | null): League {
+  const { pair, years, pending } = expansionOptions(l);
+  const waves = [...l.rules.expansion.waves];
+  if (season === null) {
+    if (l.phase === 'draft' || !pending.length || waves.at(-1) !== pending.at(-1)) {
+      throw new RuleError('Only a future draft can be cancelled.');
+    }
+    waves.pop();
+  } else {
+    if (!pair || !years.includes(season)) throw new RuleError('Choose an available mega auction for expansion.');
+    waves.push({ season, teams:[...pair.teams] });
+  }
+  const rules = { ...l.rules, expansion:{ ...l.rules.expansion, waves } };
+  const problems = rulesProblems(rules);
+  if (problems.length) throw new RuleError(problems.join(' '));
+  return { ...l, revision:l.revision+1, rules };
 }

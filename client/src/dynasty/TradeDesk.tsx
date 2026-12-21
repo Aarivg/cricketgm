@@ -1,3 +1,4 @@
+import { starFloor } from '../../../shared/dynasty/tradeValue.ts';
 import { isMegaSeason } from '../../../shared/dynasty/rules.ts';
 import { TransferWindow } from './Career.tsx';
 import { useState } from 'react';
@@ -46,6 +47,7 @@ export function TradeDesk({ page, game, view, tradeFor, onPlayer }: Props) {
   }
   if (!tradeOpen(l,l.userTeam)) return <p>Put players on the trading block between regular-season matches. Both teams need at least one match left.</p>;
   const offers = cashBids(l,give);
+  const floor = give.reduce((sum,id)=>sum+starFloor(l.players[id]!),0);
   return <div className="pre">
     <section><h2>Shop players</h2><p className="muted">Select up to two available players to see cash offers from other franchises.</p>
       <ul className="rows">{squad.map(p => <li key={p.id}>
@@ -56,6 +58,7 @@ export function TradeDesk({ page, game, view, tradeFor, onPlayer }: Props) {
       </li>)}</ul>
     </section>
     <section><h2>Cash offers</h2>
+      {floor > 0 && <p>Star minimum · {formatCr(floor)} in cash or player value. Clubs below that budget need to send players back.</p>}
       {!offers.length && <p className="muted">{give.length ? 'No club can take that package for cash. Try a player swap in Trade.' : 'Choose players to see offers.'}</p>}
       {offers.map(o => <div className="office-line" key={o.partner}>
         <span>{teamName(o.partner)}</span><b>{formatCr(-o.cash)}</b>
