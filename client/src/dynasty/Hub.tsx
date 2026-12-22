@@ -1,3 +1,5 @@
+import { Pathways } from './Pathways.tsx';
+import { GrowthCurves } from './GrowthCurves.tsx';
 import { TrainingPlans } from './TrainingPlans.tsx';
 import { Network } from './Network.tsx';
 import { Commissioner } from './Commissioner.tsx';
@@ -66,6 +68,8 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       return <p>The {l.season} schedule, standings and playoff bracket open after squads are finalized. <button className="linkish" onClick={() => setTab('home')}>Return to {l.phase}</button></p>;
     }
     switch (tab) {
+      case 'pathways': return <Pathways l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'growthCurves': return <GrowthCurves l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'trainingPlans': return <TrainingPlans l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'network': return <Network l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'home': return <Season {...p} go={setTab}/>;

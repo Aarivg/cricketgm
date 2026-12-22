@@ -15,9 +15,14 @@ const row = z.object({
 export const WORLD_PLAYERS = z.array(row).parse(raw.players);
 // Scorecard aggregates from Cricsheet's Syed Mushtaq Ali Trophy archive.
 // Roles and ages are estimates. A short cameo receives little weight.
-export const domesticPool=results.map((p,i)=>{
+// Preserve 30 slots per year. Strong state records advance through the queue.
+const order=results.map((p,i)=>{
+ const rate=(p.runs+18*p.wickets+100)/(p.games+6);
+ return {p,priority:i+(p.games<4?25:rate>=26&&p.games>=10?-25:0)};
+}).sort((a,b)=>a.priority-b.priority);
+export const domesticPool=order.map(({p},i)=>{
   const rate=(p.runs+18*p.wickets+100)/(p.games+6);
-  const entry=2028+Math.min(9,Math.floor(i/30));
+  const entry=2028+Math.floor(i/30);
   const role=row.shape.role.parse(p.role);
   const born=2026-(p.games>=20?30:p.games>=10?26:21)-Math.floor(roll(p.id)*4);
   return {id:'sma-'+p.id,name:p.name,country:'India',entry,born,role,

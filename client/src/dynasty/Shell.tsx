@@ -52,6 +52,7 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    pathways: "Domestic pathways",
     threeWay: 'Three-team trade',
     auctionClasses: 'Auction classes',
     bidBoard: 'Auction board',
@@ -60,6 +61,7 @@ const navigation = {
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },
   Stats: {
+    growthCurves: "Age comparisons",
     recordBook: 'Record book',
     frivolities: 'Frivolities',
     impact: 'Wins above replacement',
