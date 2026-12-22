@@ -37,6 +37,7 @@ export function Brand() {
 
 const navigation = {
   League: {
+    worldLeagues: 'World leagues',
     table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
     power: 'Power rankings', preview: 'Season predictions', plans: 'Team strategies', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
@@ -45,6 +46,7 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    youthWatch: 'Youth scouting',
     unsigned: 'Free agents', trades: 'Trade', finder: 'Trade finder', block: 'Trading block', proposals: 'Trade proposals', saved: 'Saved trades', audit: 'Trade analysis',
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },

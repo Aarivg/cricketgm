@@ -614,7 +614,7 @@ export function developSeason(l: League): League {
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
     const x = progress(report, l.season, l.seed, norms, l.rules, level, prior);
-    players[p.id] = { ...report, profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
+    players[p.id] = { ...report, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };
 }
@@ -826,7 +826,7 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
 }
 export function toggleShortlist(l: League, id: string): League {
-  if (!Object.hasOwn(l.players, id)) throw new RuleError('Unknown player.');
+  if (!Object.hasOwn(l.players,id) && !/^(world-|youth-|real-)/.test(id)) throw new RuleError('Unknown player.');
   const ids = l.shortlist ?? [];
   return next(l, { shortlist: ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id] });
 }

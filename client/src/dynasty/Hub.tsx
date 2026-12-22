@@ -1,3 +1,5 @@
+import { YouthWatch } from './YouthWatch.tsx';
+import { WorldLeagues } from './WorldLeagues.tsx';
 import { Preview } from './Preview.tsx';
 import { Audit } from './Audit.tsx';
 import { direction } from '../../../shared/dynasty/direction.ts';
@@ -52,6 +54,8 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
     }
     switch (tab) {
       case 'home': return <Season {...p} go={setTab}/>;
+      case 'worldLeagues': return <WorldLeagues l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'youthWatch': return <YouthWatch l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'audit': return <Audit l={l} onPlayer={p.onPlayer}/>;
       case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':

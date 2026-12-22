@@ -52,6 +52,7 @@ export interface DPlayer {
   mood?: import('./morale.ts').Mood;
   international?: import('./international.ts').NationalLine[];
   nationalEnd?: number;
+  circuitHistory?: Record<number,import('./development.ts').DomesticLine[]>;
   domestic?: import('./development.ts').DomesticLine[];
   profile: Profile;
   id: string; name: string; role: Role; overseas: boolean; country: string | null;

@@ -60,12 +60,13 @@ export function careerDrift(p: DPlayer, year: number, seed: string) {
 }
 
 export interface DomesticLine { event: string; games: number; runs: number; wickets: number; rate: number; economy: number }
-export const competitions = ['Ranji Trophy','Vijay Hazare Trophy','Syed Mushtaq Ali Trophy','U19','State T20','Overseas T20','First class'];
+export const foreignEvents=['BBL','SA20','The Hundred','CPL','ILT20','MLC','Bangladesh Premier League','Nepal Premier League'];
+export const competitions = ['Ranji Trophy','Vijay Hazare Trophy','Syed Mushtaq Ali Trophy','U19','State T20',...foreignEvents,'First class'];
 // Simulate each appearance in order, so a mid-season report is a prefix of the final card.
 export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, totalRounds = 1): DomesticLine[] {
   if (p.origin === 'prospect' || p.retired || !rounds) return [];
   const rnd = mulberry32(hash(seed + '|circuit|' + year + '|' + p.id));
-  const events = p.overseas ? ['Overseas T20','First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
+  const events = p.overseas ? [foreignEvents[Math.floor(roll(seed+'|league|'+year+p.id)*foreignEvents.length)]!,'First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
   if (p.age <= 19) events.unshift('U19');
   return events.flatMap(event => {
     const long = event === 'Ranji Trophy' || event === 'First class';
@@ -76,7 +77,7 @@ export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, tot
     const bat = Math.max(1, p.profile.talent.bat + 24 * (draw() - .5));
     const bowl = p.bowl ? Math.max(1,p.profile.talent.bowl + 24 * (draw() - .5)) : 0;
     let runs=0, wickets=0, balls=0, conceded=0;
-    const overs = long ? 24 : factor === 1 ? 4 : 9;
+    const overs = long ? 24 : event==='The Hundred'? 20/6 : factor === 1 ? 4 : 9;
     for (let i=0; i<games; i++) {
       const score = Math.round(69 * draw() ** 2 * (bat/72) ** 2 / Math.sqrt(factor));
       runs += score;
