@@ -1,3 +1,4 @@
+import {chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
 import {editPlayer,editRules,switchClub} from '../../../shared/dynasty/commissioner.ts';
 import {cycle} from '../../../shared/dynasty/trades.ts';
 import {extendDeal} from '../../../shared/dynasty/management.ts';
@@ -204,6 +205,10 @@ export class DynastyGame {
   matchLimit = (id: string, amount: number) => !this.view.live && this.apply(l => setMatchLimit(l, id, amount));
   toss = (choice: Career['toss']) => this.apply(l => chooseToss(l, choice));
   academy = () => this.apply(upgradeAcademy);
+  affiliate=(index:number,club:string)=>this.apply(l=>chooseClub(l,index,club));
+  loan=(id:string,duty="Auto",guaranteed=false)=>this.apply(l=>loan(l,id,duty,guaranteed));
+  recall=(id:string)=>this.apply(l=>recall(l,id));
+  promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
   hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));

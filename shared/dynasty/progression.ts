@@ -149,7 +149,7 @@ function statLine(s: SeasonStats | undefined, show: { bat: boolean; bowl: boolea
  * `season` is the season that was played; the player turns a year older in the offseason that follows, and the age curve
  * uses that age.
  */
-export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorms, r: DynastyRules, academy = 0, prior: readonly SeasonNorms[] = []): { bat: number; bowl: number; change: Progress; profile: DPlayer['profile'] } {
+export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorms, r: DynastyRules, academy = 0, prior: readonly SeasonNorms[] = [], loanGames=0): { bat: number; bowl: number; change: Progress; profile: DPlayer['profile'] } {
   const d = r.development, ovr = overall(p);
   const s = p.seasons.find((x) => x.season === season);
   const age = p.age + 1;
@@ -175,7 +175,7 @@ export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorm
     const target = d.fullPlayingTimeMatches * (key === 'bat' ? 15 : 18);
     const workload = Math.min(1,sample/target);
     // A substitute appearance is useful, but does not count as four overs of bowling.
-    const reps = .15*time + .85*workload;
+    const reps = Math.min(1,.15*time + .85*workload + .6*loanGames/d.fullPlayingTimeMatches);
     const room = Math.max(0,p.potential - Math.max(p.bat,p.bowl));
     const growth = Math.min(1.32,.25 + room/10);
     let ageMove = drift > 0 ? drift * (.10 + .90*reps) * growth : drift * (1.05 - .20*reps);

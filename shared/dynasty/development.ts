@@ -64,12 +64,12 @@ export interface DomesticLine { event: string; games: number; runs: number; wick
 export const foreignEvents=tours;
 export const competitions = ['Ranji Trophy','Vijay Hazare Trophy','Syed Mushtaq Ali Trophy','U19','State T20',...foreignEvents,'First class'];
 // Simulate each appearance in order, so a mid-season report is a prefix of the final card.
-export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, totalRounds = 1): DomesticLine[] {
+export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, totalRounds = 1, affiliate?:League['affiliate']): DomesticLine[] {
   if (p.origin === 'prospect' || p.retired || !rounds) return [];
   const rnd = mulberry32(hash(seed + '|circuit|' + year + '|' + p.id));
   const events = p.overseas ? ['First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
   if (p.age <= 19) events.unshift('U19');
-  const recorded=year>=2027&&p.overseas?tourLines(p.name,seed,year,rounds/totalRounds):[];
+  const recorded=year>=2027&&p.overseas?tourLines(p.name,seed,year,rounds/totalRounds,affiliate):[];
   return [...recorded,...events.flatMap(event => {
     const long = event === 'Ranji Trophy' || event === 'First class';
     const factor = long ? .42 : event === 'Vijay Hazare Trophy' || event === 'U19' ? .68 : 1;
@@ -94,7 +94,7 @@ export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, tot
 export function circuitReport(l: League, p: DPlayer) {
   if (p.contract || (l.phase !== 'season' && l.phase !== 'playoffs')) return p;
   const { completed, total } = seasonProgress(l.fixtures);
-  return completed ? { ...p, domestic:domestic(p,l.season,l.seed,completed,total) } : p;
+  return completed ? { ...p, domestic:domestic(p,l.season,l.seed,completed,total,l.affiliate) } : p;
 }
 
 export function circuitForm(lines: DomesticLine[], discipline?: 'bat' | 'bowl') {

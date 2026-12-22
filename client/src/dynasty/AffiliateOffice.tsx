@@ -1,0 +1,188 @@
+import { useState } from 'react';
+import { affiliateProgress, clubsFor, promotionBoard } from '../../../shared/dynasty/affiliate.ts';
+import { tour } from '../../../shared/dynasty/tours.ts';
+import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
+import { overall } from '../../../shared/dynasty/lineup.ts';
+import { formatCr } from '../../../shared/money.ts';
+import type { League } from '../../../shared/dynasty/types.ts';
+import type { DynastyGame } from './game.ts';
+import { Grid } from './Grid.tsx';
+import { PName } from './parts.tsx';
+export function AffiliateOffice({
+  l,
+  game,
+  index,
+  year,
+  jump,
+  onPlayer,
+}: {
+  l: League;
+  game: DynastyGame;
+  index: number;
+  year: number;
+  jump: (i: number) => void;
+  onPlayer: (id: string) => void;
+}) {
+  const clubs = clubsFor(index),
+    [club, set] = useState(clubs[0]!),
+    [confirm, select] = useState('');
+  const [guarantee,G]=useState(false);const [duty,D]=useState("Auto"); const a = l.affiliate;
+  if (!a)
+    return (
+      <section className="gm-panel">
+        <h3>Choose your affiliate</h3>
+        <p>
+          Own one club in one competition for this career. Its AI manages lineups and transfers. Promote a player
+          to {l.userTeam} or loan out young players. Other clubs send standouts to the IPL auction.
+        </p>
+        <div className="gm-filters">
+          <select
+            aria-label="Affiliate club"
+            value={club}
+            onChange={(e) => {
+              set(e.target.value);
+              select('');
+            }}
+          >
+            {clubs.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+          {confirm === club ? (
+            <>
+              <strong>Lock in {club} for this career?</strong>
+              <button className="btn btn-main" onClick={() => game.affiliate(index, club)}>
+                Confirm ownership
+              </button>
+              <button className="btn btn-line" onClick={() => select('')}>
+                Cancel
+              </button>
+            </>
+          ) : (
+            <button className="btn btn-main" onClick={() => select(club)}>
+              Choose affiliate
+            </button>
+          )}
+        </div>
+      </section>
+    );
+  if (a.index !== index || year !== l.season)
+    return (
+      <button className="btn btn-line" onClick={() => jump(a.index)}>
+        My affiliate · {a.club} →
+      </button>
+    );
+  if (a.owner !== l.userTeam)
+    return (
+      <p>
+        {a.club} is affiliated with {a.owner}.
+      </p>
+    );
+  const market = freeAgentMarket(l),
+    arrivals = promotionBoard(l),
+    current = tour(index, l.seed, year, affiliateProgress(l), a);
+  const youth = Object.values(l.players).filter((p) => p.contract?.teamId === l.userTeam && p.age <= 23);
+  const moves = a.moves.filter((m) => m.season === year);
+  const open = market.open && !moves.some((m) => m.kind === 'promotion');
+  return (
+    <section className="gm-panel">
+      <h2>
+        {a.club} · {a.owner} affiliate
+      </h2>
+      <p>
+        Since {a.joined} · {formatCr(market.purse)} available · {market.slots} squad places ·{' '}
+        {market.overseasSlots} overseas places
+      </p>
+      <h3>Development loans</h3><label><input type="checkbox" checked={guarantee} onChange={e=>G(e.target.checked)}/> Guarantee starts ({formatCr(50)})</label> <label>Next assignment <select value={duty} onChange={e=>D(e.target.value)}>{['Auto','Open','Finish','Death','Captain'].map(d=><option key={d}>{d}</option>)}</select></label>
+      <p>
+        Send up to two players aged 23 or younger. They keep their IPL contracts and cannot play for you until
+        recalled. Affiliate appearances count toward development. Loans end at season close.
+      </p>
+      <Grid
+        headers={['Player', 'Age', 'Role', 'M', 'Runs', 'W', 'Loan']}
+        rows={youth.map((p) => {
+          const row = current.roster.find((m) => m.id === 'loan-' + p.id);
+          return [
+            <PName p={p} onOpen={onPlayer} />,
+            p.age,
+            p.role,
+            row?.games ?? 0,
+            row?.runs ?? 0,
+            row?.wickets ?? 0,
+            p.onLoan ? (
+              <button className="btn btn-line" onClick={() => game.recall(p.id)}>
+                Recall
+              </button>
+            ) : row ? (
+              'Returned'
+            ) : (
+              <button
+                className="btn btn-line"
+                disabled={!market.open || !!p.injury || youth.filter((x) => x.onLoan).length >= 2}
+                onClick={() => game.loan(p.id,duty,guarantee)}
+              >
+                Send on loan
+              </button>
+            ),
+          ];
+        })}
+      />
+      <h3>Promotions</h3>
+      <p>
+        One signing per regular season. Salary covers remaining IPL matches. Ages, roles and ratings are estimates
+        where unavailable. Reserved auction entries stay in their original class.
+      </p>
+      <Grid
+        headers={['Player', 'Role', 'OVR', 'M', 'Runs', 'W', 'IPL contract']}
+        rows={arrivals.map(({ member: m, p, issue, salary }) => [
+          p && l.players[p.id] ? <PName p={p} onOpen={onPlayer} /> : m.name,
+          p?.role ?? '—',
+          p ? overall(p) : '—',
+          m.games,
+          m.runs,
+          m.wickets,
+          issue ||
+            (!open ? (
+              'Promotion used'
+            ) : confirm === m.id ? (
+              <>
+                <button className="btn btn-main" onClick={() => game.promote(m.id, salary)}>
+                  Confirm {formatCr(salary)}
+                </button>{' '}
+                <button className="btn btn-line" onClick={() => select('')}>
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button className="btn btn-line" onClick={() => select(m.id)}>
+                Promote · {formatCr(salary)}
+              </button>
+            )),
+        ])}
+      />
+      <details>
+        <summary>Affiliate history</summary>
+        <Grid
+          headers={['Season', 'Finish', 'Record', 'Title', 'Player moves']}
+          rows={l.history
+            .filter((h) => h.season >= a.joined)
+            .map((h) => {
+              const r = tour(index, l.seed, h.season, 1, a),
+                rank = r.table.findIndex((t) => t.club === a.club),
+                t = r.table[rank]!;
+              return [
+                h.season,
+                rank + 1,
+                t.wins + '–' + (t.played - t.wins),
+                r.champion === a.club ? 'Champions' : '—',
+                a.moves
+                  .filter((m) => m.season === h.season)
+                  .map((m) => m.name + ' · ' + m.kind)
+                  .join(', '),
+              ];
+            })}
+        />
+      </details>
+    </section>
+  );
+}

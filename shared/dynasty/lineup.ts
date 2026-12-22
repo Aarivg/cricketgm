@@ -14,9 +14,10 @@ export function overall(p: Pick<DPlayer, 'role' | 'bat' | 'bowl'>): number {
 export const selectionValue = (p: DPlayer, r: DynastyRules) => overall(p) + p.form * r.match.formWeight + (isBowler(p.role) && p.role !== 'AR' ? p.bat * 0.03 : 0);
 
 /** Free to play on this date: not joining late, and not injured. Without a date, nothing is checked. */
-export const isAvailable = (p: DPlayer, date: string | null) => !date || ((!p.availableAfter || date > p.availableAfter) && !p.injury);
+export const isAvailable = (p: DPlayer, date: string | null) => !p.onLoan && (!date || ((!p.availableAfter || date > p.availableAfter) && !p.injury));
 /** Why a player cannot play on this date, or null. */
 export function unavailableWhy(p: DPlayer, date: string | null): string | null {
+  if(p.onLoan)return 'on an affiliate loan';
   if (!date) return null;
   if (p.injury) return `injured (${p.injury.what}) for ${p.injury.left} more ${p.injury.left === 1 ? 'match' : 'matches'}`;
   if (p.availableAfter && date <= p.availableAfter) return `not available until after ${p.availableAfter}`;

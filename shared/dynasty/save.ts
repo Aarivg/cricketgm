@@ -1,3 +1,4 @@
+import {clubsFor} from './affiliate.ts'
 /** Reading saves back in: shape check, schema upgrades, then a check that the league itself is lawful. */
 import { newCareer } from './career.ts';
 import { profileFor } from './profile.ts';
@@ -103,6 +104,7 @@ const rights = z.object({
   options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+  onLoan:z.boolean().optional(),
   mood: z.object({ team:teamId,year:int,games:int,played:int,opportunity:int,role:int,pay:int,results:int,score:int.min(0).max(100),request:z.boolean() }).optional(),
   nationalEnd: int.optional(),
   international: z.array(z.object({season:int, games:money, runs:money, wickets:money, hundreds:money,
@@ -138,6 +140,7 @@ const tradeOffer = z.object({
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
 const leagueSchema = z.object({
+ affiliate:z.object({index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
   hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
@@ -282,6 +285,9 @@ export function leagueProblems(l: League): string[] {
   }
   if (![...l.career.scouts, ...(l.career.tradeBlock ?? []), ...Object.keys(l.career.offers)].every(known)) out.push('Unknown player in career decisions.');
   if(l.previews?.some(p=>p.picks.some(x=>!known(x.id)))) out.push('Unknown player in season predictions.');
+  const a=l.affiliate;
+  if(a&&(!clubsFor(a.index).includes(a.club)||!Object.hasOwn(l.teams,a.owner)||a.joined<2027||a.joined>l.season||a.moves.some(m=>!known(m.id)||m.season<a.joined||m.season>l.season||(m.end??1)<m.start)))out.push('Invalid affiliate record.');
+  for(const p of Object.values(l.players))if(p.onLoan&&(!a||p.contract?.teamId!==a.owner||!a.moves.some(m=>m.season===l.season&&m.id===p.id&&m.kind==='loan'&&m.end===undefined)))out.push('Invalid affiliate loan.');
   const traded = new Set<string>();
   for (const deal of l.trades ?? []) {
     const ids = [...deal.give, ...deal.get];

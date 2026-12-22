@@ -1,3 +1,4 @@
+import type { Affiliate } from './types.ts';
 import data from '../../data/circuits.json' with { type: 'json' };
 import { hash, mulberry32, roll } from '../rng.ts';
 export const tours = [
@@ -30,10 +31,11 @@ type Member = Entry & {
   against: number;
 };
 type Game = { a: string; b: string; stage: string; score: string; winner: string };
-function simulate(index: number, seed: string, year: number, fraction: number) {
+function simulate(index: number, seed: string, year: number, fraction: number, affiliate?: Affiliate) {
   const source = data[index]!;
   const roster = (source.players as Entry[]).map((p) => ({
     ...p,
+    r:p.r??0,b:p.b??0,
     games: 0,
     runs: 0,
     balls: 0,
@@ -88,25 +90,59 @@ function simulate(index: number, seed: string, year: number, fraction: number) {
     bowled: 0,
     nrr: 0,
   }));
+  const moves = affiliate?.index === index ? affiliate.moves.filter((m) => m.season === year) : [];
+  const loans = moves.filter((m) => m.kind === 'loan');
+  for (const m of loans)
+    roster.push({
+      id: 'loan-' + m.id,
+      club: affiliate!.club,
+      name: m.name,
+      m: 15,
+      b: 120,
+      r: Math.round(m.bat * 2.25),
+      d: m.bowl ? 220 : 0,
+      c: Math.round((2 - m.bowl / 110) * 220),
+      w: Math.round(m.bowl / 6),
+      games: 0,
+      runs: 0,
+      balls: 0,
+      wickets: 0,
+      against: 0,
+      delivered: 0,
+    });
   const games: Game[] = [];
   const limit = index === 2 ? 100 : 120,
     block = index === 2 ? 5 : 6;
   const random = mulberry32(hash(seed + '|' + year + '|tour|' + index));
   function game(a: string, b: string, stage: string) {
     const xi = (t: string) => {
-      const players = roster
-        .filter((p) => p.club === t)
-        .map((p) => ({ p, weight: p.m * (0.6 + random()) }))
+      const terms=(p:Member)=>loans.find(m=>'loan-'+m.id===p.id);
+const players = roster
+        .filter((p) => {
+          if (p.club !== t) return false;
+          const loan = loans.find((m) => 'loan-' + m.id === p.id);
+          const active = (start: number, end = 2) =>
+            games.length >= Math.floor(start * fixtures.length) &&
+            games.length < Math.floor(end * fixtures.length);
+          if (loan) return active(loan.start, loan.end);
+          return !moves.some((m) => (m.source === p.id || m.name === p.name) && active(m.start, m.end));
+        })
+        .map((p) => ({ p, weight: (terms(p)?.guaranteed?1000:0)+(terms(p)?.duty==="Captain"?100:0)+p.m * (0.6 + random()) }))
         .sort((a, b) => b.weight - a.weight)
         .map((x) => x.p);
       const attack = players
         .slice()
-        .sort((a, b) => (b.d ?? 0) - (a.d ?? 0))
+        .sort((a, b) => (terms(b)?.duty==="Death"&&b.d?999:b.d??0)-(terms(a)?.duty==="Death"&&a.d?999:a.d??0))
         .slice(0, 5);
       const side = [...attack, ...players.filter((p) => !attack.includes(p)).slice(0, 6)].sort(
         (a, b) => b.r / b.m - a.r / a.m,
       );
-      side.forEach((p) => p.games++);
+      for(const p of [...side]){
+ const duty=terms(p)?.duty;
+ if(duty==='Open'||duty==='Finish'){side.splice(side.indexOf(p),1);side.splice(duty==='Open'?0:5,0,p)}
+ if(duty==='Death'&&attack.includes(p)){attack.splice(attack.indexOf(p),1);attack.push(p)}
+}
+side.forEach((p) => p.games++);
       return { attack, side };
     };
     const x = xi(a),
@@ -190,20 +226,22 @@ function simulate(index: number, seed: string, year: number, fraction: number) {
   return { roster, table, games, transfers, champion, source: source.season };
 }
 const cache = new Map<string, ReturnType<typeof simulate>>();
-export function tour(index: number, seed: string, year: number, fraction = 1) {
-  const key = JSON.stringify([index, seed, year, fraction]);
+export function tour(index: number, seed: string, year: number, fraction = 1, affiliate?: Affiliate) {
+  const key = JSON.stringify([index, seed, year, fraction, affiliate?.index === index ? affiliate : null]);
   let result = cache.get(key);
   if (!result) {
-    result = simulate(index, seed, year, fraction);
+    result = simulate(index, seed, year, fraction, affiliate);
     if (cache.size >= 32) cache.delete(cache.keys().next().value!);
     cache.set(key, result);
   }
   return result;
 }
-export function tourLines(name: string, seed: string, year: number, fraction: number) {
+export function tourLines(name: string, seed: string, year: number, fraction: number, affiliate?: Affiliate) {
   const lines = [];
   for (const [i, event] of tours.entries()) {
-    const p = tour(i, seed, year, fraction).roster.find((q) => q.name === name);
+    const p = tour(i, seed, year, fraction, affiliate).roster.find(
+      (q) => q.name === name && !q.id.startsWith('loan-'),
+    );
     if (p?.games)
       lines.push({
         event,

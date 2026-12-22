@@ -1,0 +1,37 @@
+import { expect, it } from 'vitest';
+import { newLeague, runAuction, playSeason, toAuction } from './dynasty-helpers.ts';
+import { finishAuction, playMatch } from '../shared/dynasty/league.ts';
+import { openSave } from '../shared/dynasty/save.ts';
+import { clubsFor, chooseClub, loan, recall, promote, promotionBoard } from '../shared/dynasty/affiliate.ts';
+import { isAvailable } from '../shared/dynasty/lineup.ts';
+import { tours, tour } from '../shared/dynasty/tours.ts';
+const a = newLeague();
+const l = finishAuction(a, runAuction(a, ['CSK']));
+it.each(tours)('chooses a single club and signs a real player from %s', (name) => {
+  const i = tours.indexOf(name);
+  const selected = chooseClub(l, i, clubsFor(i)[0]!);
+  expect(() => chooseClub(selected, 1, clubsFor(1)[0]!)).toThrow();
+  const row = promotionBoard(selected).find((x) => !x.issue)!;
+  const signed = promote(selected, row.member.id, row.salary);
+  expect(signed.players[row.p!.id]!.contract?.teamId).toBe(l.userTeam);
+  expect(signed.teams.CSK!.purse).toBe(l.teams.CSK!.purse - row.salary);
+  expect(openSave(signed).ok).toBe(true);
+  expect(() => promote(signed, row.member.id, row.salary)).toThrow();
+  expect(() => promote(selected, row.member.id, 0)).toThrow();
+});
+it('uses actual affiliate appearances, supports recall, and graduates AI players into the auction', () => {
+  const selected = chooseClub(l, 0, 'Sydney Sixers');
+  const youth = Object.values(l.players).find((p) => p.contract?.teamId === l.userTeam && p.age <= 23)!;
+  const sent = loan(selected, youth.id);
+  expect(isAvailable(sent.players[youth.id]!, null)).toBe(false);
+  expect(openSave(sent).ok).toBe(true);
+  expect(recall(sent, youth.id).players[youth.id]!.onLoan).toBe(false);
+  const end = playSeason(playMatch(sent));
+  const stats = tour(0, l.seed, 2027, 1, sent.affiliate).roster.find((p) => p.id === 'loan-' + youth.id)!;
+  expect(stats.games).toBeGreaterThan(0);
+  expect(end.players[youth.id]!.circuitHistory?.[2027]?.[0]?.games).toBe(stats.games);
+  expect(end.players[youth.id]!.onLoan).toBe(false);
+  const next = toAuction(end);
+  expect(next.auction!.setup.order.some((x) => x.playerId.startsWith('tour-'))).toBe(true);
+  expect(openSave(next).ok).toBe(true);
+}, 60000);

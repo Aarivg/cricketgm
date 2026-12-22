@@ -42,6 +42,7 @@ const navigation = {
     table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
     power: 'Power rankings', preview: 'Season predictions', plans: 'Team strategies', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
+  Affiliate: {network:'Affiliate dashboard'},
   Team: {
     payroll: 'Future payroll',
     staff: 'Staff market',
@@ -76,7 +77,7 @@ const navigation = {
 type Group = keyof typeof navigation;
 export type HubTab = 'home' | { [K in Group]: keyof typeof navigation[K] }[Group];
 type Page = [HubTab, string];
-const groupIcons = { League:'playoffs', Team:'squad', Players:'players', Stats:'stats', Tools:'table', Help:'news' } as const;
+const groupIcons = { Affiliate:'squad', League:'playoffs', Team:'squad', Players:'players', Stats:'stats', Tools:'table', Help:'news' } as const;
 const foldKey = 'cricketgm.foldedSections';
 
 function sections(l: League, complete: boolean): [string, Page[]][] {

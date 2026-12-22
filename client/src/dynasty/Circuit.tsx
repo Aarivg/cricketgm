@@ -13,7 +13,7 @@ export function Circuit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}) {
   const current = l.phase==='season' || l.phase==='playoffs';
   const rows = useMemo(()=>Object.values(l.players).flatMap(p=>{
     if (p.retired || p.origin==='prospect' || (young && p.age>23) || (current && p.contract)) return [];
-    const lines = current ? domestic(p,l.season,l.seed,completed,total) : p.domestic ?? [];
+    const lines = current ? domestic(p,l.season,l.seed,completed,total,l.affiliate) : p.domestic ?? [];
     const line = lines.find(d=>d.event===event);
     return line ? [{p,line,form:circuitForm(lines)}] : [];
   }).sort((a,b)=>b.line[sort]-a.line[sort]),[l,completed,total,event,sort,young,current]);
@@ -29,7 +29,7 @@ export function Circuit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}) {
       </select></label>
       <label className="check"><input type="checkbox" checked={young} onChange={()=>setYoung(!young)}/>Age 23 or younger</label>
     </div>
-    <Tour key={event} event={event} seed={l.seed} year={current?l.season:l.developed} fraction={current?completed/Math.max(1,total):1}/>
+    <Tour affiliate={l.affiliate} key={event} event={event} seed={l.seed} year={current?l.season:l.developed} fraction={current?completed/Math.max(1,total):1}/>
     {!rows.length ? <p>{current && completed===0?'Complete the first round to see performances.':'No eligible players for this filter.'}</p> :
       <div className="scroll"><table className="stats card"><thead><tr>
         {['Player','Age','M','Runs','SR','W','Econ','Circuit form'].map(h=><th key={h}>{h}</th>)}

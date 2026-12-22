@@ -5,12 +5,16 @@ export function Tour({
   event,
   seed,
   year,
-  fraction, fixed,
+  fraction,
+  fixed,
+  affiliate,
 }: {
   event: string;
   seed: string;
   year: number;
-  fixed?:boolean; fraction: number;
+  affiliate?: import('../../../shared/dynasty/types.ts').Affiliate;
+  fixed?: boolean;
+  fraction: number;
 }) {
   const [season, set] = useState(year),
     [club, C] = useState('');
@@ -21,6 +25,7 @@ export function Tour({
     seed,
     season,
     season === year ? fraction : 1,
+    affiliate,
   );
   const team = table.some((t) => t.club === club) ? club : '';
   return (
@@ -29,11 +34,13 @@ export function Tour({
         {event} · {season} {champion && ' · ' + champion + ' won'}
       </h3>
       <div className="gm-filters">
-        {!fixed&&<select aria-label="Circuit season" value={season} onChange={(e) => set(+e.target.value)}>
-          {Array.from({ length: year - 2026 }, (_, i) => (
-            <option key={i}>{year - i}</option>
-          ))}
-        </select>}
+        {!fixed && (
+          <select aria-label="Circuit season" value={season} onChange={(e) => set(+e.target.value)}>
+            {Array.from({ length: year - 2026 }, (_, i) => (
+              <option key={i}>{year - i}</option>
+            ))}
+          </select>
+        )}
         <select aria-label="Circuit club" value={team} onChange={(e) => C(e.target.value)}>
           <option value="">All clubs</option>
           {table.map((t) => (

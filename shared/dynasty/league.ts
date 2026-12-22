@@ -1,3 +1,4 @@
+import {circuitIntake,loanLine} from './affiliate.ts'
 import {archiveClass} from './archive.ts';
 import {curve,chaseImpact} from './wins.ts';
 import { circuitForm } from './development.ts';
@@ -601,8 +602,9 @@ export function beginOffseason(l: League): League {
   const known=Object.values(players);
   const intake=l.rules.format?.kind==="history"?archiveClass(season,l.seed,players):newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
   if (l.rules.ipl&&l.rules.format?.kind!=='history') intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
+  intake.push(...circuitIntake(l,[...known,...intake]));
   for (const p of intake) {
-    players[p.id]={...p,domestic:domestic({...p,age:p.age-1},season-1,l.seed)};
+    players[p.id]={...p,domestic:p.domestic??domestic({...p,age:p.age-1},season-1,l.seed)};
     log('newcomer',p,null,null);
   }
 
@@ -635,8 +637,9 @@ export function developSeason(l: League): League {
   for (const p of all) {
     if (p.retired !== null) continue;
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
-    const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
-    const x = progress(report, l.season, l.seed, norms, l.rules, level+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior);
+    const placement=loanLine(l,p);
+    const report = { ...p, ...(p.onLoan?{onLoan:false}:{}), domestic: placement?[placement]:p.contract ? [] : domestic(p, l.season, l.seed,1,1,l.affiliate) };
+    const x = progress(report, l.season, l.seed, norms, l.rules, level+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior,placement?.games);
     players[p.id] = { ...report, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };
@@ -848,7 +851,7 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
     const withdrawal=.035+competing+(p.age>=35?.06:0)-Math.max(0,form)*.02;
     const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115 ? l.season+'-04-10' : null;
     const reserve=overall(p)+(l.rules.ipl ? Math.round(2*form)-Math.min(5,p.unsigned*2):0);
-    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id) ? p.basePrice : 30) : basePriceFor(reserve), availableAfter };
+    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id)||p.id.startsWith("tour-") ? p.basePrice : 30) : basePriceFor(reserve), availableAfter };
   }
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
