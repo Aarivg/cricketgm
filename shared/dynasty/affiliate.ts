@@ -1,6 +1,12 @@
-export function partners(l:League){
-const pool=tours.flatMap((event,index)=>clubsFor(index).map(club=>({club,event,index}))).filter(c=>c.club!==l.affiliate?.club).sort((a,b)=>roll(l.seed+a.club)-roll(l.seed+b.club));
-return Object.keys(l.teams).filter(id=>id!==l.userTeam&&id!==l.affiliate?.owner).sort().map((id,i)=>({id,...pool[i]!}));
+export function partners(l: League) {
+  const pool = tours
+    .flatMap((event, index) => clubsFor(index).map((club) => ({ club, event, index })))
+    .filter((c) => c.club !== l.affiliate?.club)
+    .sort((a, b) => roll(l.seed + a.club) - roll(l.seed + b.club));
+  return Object.keys(l.teams)
+    .filter((id) => id !== l.userTeam && id !== l.affiliate?.owner)
+    .sort()
+    .map((id, i) => ({ id, ...pool[i]! }));
 }
 import { tour, tours } from './tours.ts';
 import type { League, DPlayer, Assignment } from './types.ts';
@@ -66,19 +72,16 @@ export function circuitIntake(l: League, knownPlayers: DPlayer[]) {
   const known = registry(knownPlayers),
     added: DPlayer[] = [];
   for (const [index, event] of tours.entries()) {
-    const network=partners(l).filter(n=>n.index===index);
+    const network = partners(l).filter((n) => n.index === index);
     const result = tour(index, l.seed, l.season, 1, l.affiliate);
     const top = result.roster
-      .filter(
-        (p) =>
-          p.games >= 3 &&
-          !p.id.startsWith('loan-'),
-      )
+      .filter((p) => p.games >= 3 && !p.id.startsWith('loan-'))
       .sort((a, b) => b.runs + 20 * b.wickets - a.runs - 20 * a.wickets);
-    const home=index===l.affiliate?.index?l.affiliate.club:null;
-let count = 0, released=0;
+    const home = index === l.affiliate?.index ? l.affiliate.club : null;
+    let count = 0,
+      released = 0;
     for (const p of top) {
-      if(p.club===home?released>=1:count>=2)continue;
+      if (p.club === home ? released >= 1 : count >= 2) continue;
       const q = profile(p, l.season + 1, l.seed, known);
       if (!q || known.has(q.id) || known.has(alias(q.name))) continue;
       const line = {
@@ -89,12 +92,19 @@ let count = 0, released=0;
         rate: Math.round((100 * p.runs) / Math.max(1, p.balls)),
         economy: +((6 * p.against) / Math.max(1, p.delivered)).toFixed(2),
       };
-      const partner=network.find(n=>n.club===p.club)?.id;
-      const development=partner&&q.age<=25?Math.min(3,Math.floor(p.games/4)):0;
-      added.push({ ...q,partner,potential:Math.min(95,q.potential+development), domestic: [line], circuitHistory: { [l.season]: [line] } });
+      const partner = network.find((n) => n.club === p.club)?.id;
+      const development = partner && q.age <= 25 ? Math.min(3, Math.floor(p.games / 4)) : 0;
+      added.push({
+        ...q,
+        partner,
+        potential: Math.min(95, q.potential + development),
+        domestic: [line],
+        circuitHistory: { [l.season]: [line] },
+      });
       known.set(q.id, q);
       known.set(alias(q.name), q);
-      if(p.club===home)released++;else count++;
+      if (p.club === home) released++;
+      else count++;
     }
   }
   return added;
@@ -118,7 +128,7 @@ function record(l: League, move: Assignment): League {
     throw new RuleError('Affiliate window closed.');
   return { ...l, affiliate: { ...a, moves: [...a.moves, move] } };
 }
-export function loan(l: League, id: string,duty="Auto",guaranteed=false): League {
+export function loan(l: League, id: string, duty = 'Auto', guaranteed = false): League {
   const p = l.players[id],
     a = l.affiliate,
     date = nextUserFixture(l)?.date;
@@ -138,19 +148,22 @@ export function loan(l: League, id: string,duty="Auto",guaranteed=false): League
   if (squad.filter((q) => q.onLoan).length >= 2 || !autoPick(squad, l.rules, date))
     throw new RuleError('Keep a legal XI and at most two players on loan.');
   const team = l.teams[l.userTeam]!;
-  const fee=guaranteed?50:0;
-if(l.career.budget<fee) throw new RuleError('Insufficient development budget.');
-const signed = record(l, {
+  const fee = guaranteed ? 50 : 0;
+  if (l.career.budget < fee) throw new RuleError('Insufficient development budget.');
+  const signed = record(l, {
     season: l.season,
     id,
-    kind: 'loan', duty, guaranteed,
+    kind: 'loan',
+    duty,
+    guaranteed,
     name: p.name,
     bat: p.bat,
     bowl: p.bowl,
     start: affiliateProgress(l),
   });
   return {
-    ...signed, career:{...l.career,budget:l.career.budget-fee,spent:l.career.spent+fee},
+    ...signed,
+    career: { ...l.career, budget: l.career.budget - fee, spent: l.career.spent + fee },
     revision: l.revision + 1,
     players: { ...l.players, [id]: { ...p, onLoan: true } },
     teams: {
@@ -187,8 +200,9 @@ export function promotionBoard(l: League) {
   if (!a || a.owner !== l.userTeam) return [];
   const known = registry(Object.values(l.players)),
     market = freeAgentMarket(l);
-  return tour(a.index, l.seed, l.season, affiliateProgress(l), a)
-    .roster.filter((p) => p.club === a.club && !p.id.startsWith('loan-'))
+  const event = tour(a.index, l.seed, l.season, affiliateProgress(l), a);
+  return event.roster
+    .filter((p) => !event.unavailable.has(p.id) && p.club === a.club && !p.id.startsWith('loan-'))
     .map((member) => {
       const p = profile(member, l.season, l.seed, known);
       const quote = p ? market.quote(p) : { salary: 0, issue: 'Reserved or ineligible' };
@@ -230,5 +244,25 @@ export function loanLine(l: League, p: DPlayer) {
     wickets: row.wickets,
     rate: Math.round((100 * row.runs) / Math.max(1, row.balls)),
     economy: +((6 * row.against) / Math.max(1, row.delivered)).toFixed(2),
+  };
+}
+
+export function invest(l: League, key: string) {
+  const a = l.affiliate,
+    n = a?.upgrades?.[key] ?? 0,
+    fee = 100 * (n + 1);
+  if (
+    !a ||
+    a.owner !== l.userTeam ||
+    n >= 3 ||
+    l.career.budget < fee ||
+    !['Coaching', 'Facilities', 'Medical', 'Scouting'].includes(key)
+  )
+    throw new RuleError('Upgrade unavailable.');
+  return {
+    ...l,
+    revision: l.revision + 1,
+    affiliate: { ...a, upgrades: { ...a.upgrades, [key]: n + 1 } },
+    career: { ...l.career, budget: l.career.budget - fee, spent: l.career.spent + fee },
   };
 }

@@ -141,7 +141,7 @@ const tradeOffer = z.object({
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
 const leagueSchema = z.object({
- affiliate:z.object({index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
+ affiliate:z.object({upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
   hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),

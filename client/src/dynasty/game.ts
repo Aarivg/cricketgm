@@ -1,4 +1,4 @@
-import {chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
+import {invest as fundClub,chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
 import {editPlayer,editRules,switchClub} from '../../../shared/dynasty/commissioner.ts';
 import {cycle} from '../../../shared/dynasty/trades.ts';
 import {extendDeal} from '../../../shared/dynasty/management.ts';
@@ -209,6 +209,7 @@ export class DynastyGame {
   loan=(id:string,duty="Auto",guaranteed=false)=>this.apply(l=>loan(l,id,duty,guaranteed));
   recall=(id:string)=>this.apply(l=>recall(l,id));
   promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
+  fundClub=(key:string)=>this.apply(l=>fundClub(l,key));
   hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));

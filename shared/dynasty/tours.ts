@@ -1,3 +1,5 @@
+import archive from '../../data/eras.json' with { type: 'json' };
+const births = new Map(archive.filter((p) => !p.estimated).map((p) => [p.id, p.born]));
 import type { Affiliate } from './types.ts';
 import data from '../../data/circuits.json' with { type: 'json' };
 import { hash, mulberry32, roll } from '../rng.ts';
@@ -35,7 +37,8 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
   const source = data[index]!;
   const roster = (source.players as Entry[]).map((p) => ({
     ...p,
-    r:p.r??0,b:p.b??0,
+    r: p.r ?? 0,
+    b: p.b ?? 0,
     games: 0,
     runs: 0,
     balls: 0,
@@ -45,6 +48,7 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
   }));
   const clubs = [...new Set(roster.map((p) => p.club))];
   const transfers: { name: string; from: string; to: string }[] = [];
+  // Re-evaluate the market every year so a player who left never returns via a later swap.
   // Move one expiring batter and bowler per club in separate windows, preserving squad size.
   for (let y = 2028; y <= year; y++) {
     for (const bowling of [false, true]) {
@@ -67,6 +71,16 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
           p.club = to;
         });
     }
+    // Release veterans only where the remaining registered squad covers a full XI and attack.
+    for (const p of [...roster]) {
+      const age = y - (births.get(p.id) ?? y);
+      if (age < 38 || roll(seed + p.id + 'exit') > Math.min(1, (age - 37) * 0.2)) continue;
+      const rest = roster.filter((q) => q.club === p.club && q !== p);
+      if (rest.length >= 13 && rest.filter((q) => q.d).length >= 5) {
+        roster.splice(roster.indexOf(p), 1);
+        if (y === year) transfers.push({ name: p.name, from: p.club, to: 'Retired' });
+      }
+    }
   }
   const fixtures = source.matches.map(([a, b]) => [a!, b!] as const);
   const count = (t: string) => fixtures.filter((g) => g.includes(t)).length;
@@ -79,6 +93,15 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
     const meetings = (t: string) => fixtures.filter((g) => g.includes(a) && g.includes(t)).length;
     const b = missing.sort((a, b) => meetings(a) - meetings(b))[0]!;
     fixtures.push([a, b]);
+  }
+  // Resolve conflicting registrations against the same scorecard identity.
+  // Keep players in the competition where they had more appearances.
+  const unavailable = new Set<string>();
+  for (const p of roster) {
+    const conflict = clashes[index]!.has(p.id);
+    if (!conflict) continue;
+    const rest = roster.filter((q) => q.club === p.club && q !== p && !unavailable.has(q.id));
+    if (rest.length >= 13 && rest.filter((q) => q.d).length >= 5) unavailable.add(p.id);
   }
   const table = clubs.map((club) => ({
     club,
@@ -116,10 +139,10 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
   const random = mulberry32(hash(seed + '|' + year + '|tour|' + index));
   function game(a: string, b: string, stage: string) {
     const xi = (t: string) => {
-      const terms=(p:Member)=>loans.find(m=>'loan-'+m.id===p.id);
-const players = roster
+      const terms = (p: Member) => loans.find((m) => 'loan-' + m.id === p.id);
+      const players = roster
         .filter((p) => {
-          if (p.club !== t) return false;
+          if (p.club !== t || unavailable.has(p.id)) return false;
           const loan = loans.find((m) => 'loan-' + m.id === p.id);
           const active = (start: number, end = 2) =>
             games.length >= Math.floor(start * fixtures.length) &&
@@ -127,22 +150,36 @@ const players = roster
           if (loan) return active(loan.start, loan.end);
           return !moves.some((m) => (m.source === p.id || m.name === p.name) && active(m.start, m.end));
         })
-        .map((p) => ({ p, weight: (terms(p)?.guaranteed?1000:0)+(terms(p)?.duty==="Captain"?100:0)+p.m * (0.6 + random()) }))
+        .map((p) => ({
+          p,
+          weight:
+            (terms(p)?.guaranteed ? 1000 : 0) + (terms(p)?.duty === 'Captain' ? 100 : 0) + p.m * (0.6 + random()),
+        }))
         .sort((a, b) => b.weight - a.weight)
         .map((x) => x.p);
       const attack = players
         .slice()
-        .sort((a, b) => (terms(b)?.duty==="Death"&&b.d?999:b.d??0)-(terms(a)?.duty==="Death"&&a.d?999:a.d??0))
+        .sort(
+          (a, b) =>
+            (terms(b)?.duty === 'Death' && b.d ? 999 : (b.d ?? 0)) -
+            (terms(a)?.duty === 'Death' && a.d ? 999 : (a.d ?? 0)),
+        )
         .slice(0, 5);
       const side = [...attack, ...players.filter((p) => !attack.includes(p)).slice(0, 6)].sort(
         (a, b) => b.r / b.m - a.r / a.m,
       );
-      for(const p of [...side]){
- const duty=terms(p)?.duty;
- if(duty==='Open'||duty==='Finish'){side.splice(side.indexOf(p),1);side.splice(duty==='Open'?0:5,0,p)}
- if(duty==='Death'&&attack.includes(p)){attack.splice(attack.indexOf(p),1);attack.push(p)}
-}
-side.forEach((p) => p.games++);
+      for (const p of [...side]) {
+        const duty = terms(p)?.duty;
+        if (duty === 'Open' || duty === 'Finish') {
+          side.splice(side.indexOf(p), 1);
+          side.splice(duty === 'Open' ? 0 : 5, 0, p);
+        }
+        if (duty === 'Death' && attack.includes(p)) {
+          attack.splice(attack.indexOf(p), 1);
+          attack.push(p);
+        }
+      }
+      side.forEach((p) => p.games++);
       return { attack, side };
     };
     const x = xi(a),
@@ -223,7 +260,7 @@ side.forEach((p) => p.games++);
       champion = game(q, game(q === a ? b : a, e, 'Qualifier 2'), 'Final');
     }
   }
-  return { roster, table, games, transfers, champion, source: source.season };
+  return { roster, unavailable, table, games, transfers, champion, source: source.season };
 }
 const cache = new Map<string, ReturnType<typeof simulate>>();
 export function tour(index: number, seed: string, year: number, fraction = 1, affiliate?: Affiliate) {
@@ -254,3 +291,21 @@ export function tourLines(name: string, seed: string, year: number, fraction: nu
   }
   return lines;
 }
+
+export const windows = ['Dec–Jan', 'Jan–Feb', 'Aug', 'Aug–Sep', 'Dec–Jan', 'Jun–Jul', 'Jan–Feb', 'Nov–Dec'];
+
+const clashes = data.map(
+  (source, index) =>
+    new Set(
+      source.players
+        .filter((p) =>
+          data.some(
+            (league, j) =>
+              j !== index &&
+              windows[j]!.split('–').some((m) => windows[index]!.includes(m)) &&
+              league.players.some((q) => q.id === p.id && (q.m > p.m || (q.m === p.m && j < index))),
+          ),
+        )
+        .map((p) => p.id),
+    ),
+);

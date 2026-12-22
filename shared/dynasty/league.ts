@@ -639,7 +639,7 @@ export function developSeason(l: League): League {
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const placement=loanLine(l,p);
     const report = { ...p, ...(p.onLoan?{onLoan:false}:{}), domestic: placement?[placement]:p.contract ? [] : domestic(p, l.season, l.seed,1,1,l.affiliate) };
-    const x = progress(report, l.season, l.seed, norms, l.rules, level+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior,placement?.games);
+    const x = progress(report, l.season, l.seed, norms, l.rules, level+(placement?((l.affiliate?.upgrades?.Coaching??0)*.5+(l.affiliate?.upgrades?.Facilities??0)*Math.min(1,placement.games/8)+(p.profile.injuries.length?(l.affiliate?.upgrades?.Medical??0)*.4:0)):0)+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior,placement?.games);
     players[p.id] = { ...report, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };
@@ -849,7 +849,7 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
     const form=circuitForm(p.domestic??[]);
     const competing=p.overseas&&p.unsigned>=2 ? .10 : 0;
     const withdrawal=.035+competing+(p.age>=35?.06:0)-Math.max(0,form)*.02;
-    const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115 ? l.season+'-04-10' : null;
+    const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115+Math.min(.12,(p.domestic??[]).filter(d=>d.games>=5).length*.03) ? l.season+'-04-10' : null;
     const reserve=overall(p)+(l.rules.ipl ? Math.round(2*form)-Math.min(5,p.unsigned*2):0);
     l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id)||p.id.startsWith("tour-") ? p.basePrice : 30) : basePriceFor(reserve), availableAfter };
   }

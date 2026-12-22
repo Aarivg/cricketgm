@@ -26,8 +26,10 @@ export function projection(l:League,p:DPlayer):Projection {
   const trend=recent.reduce((n,s)=>n+s.to-s.from,0)/Math.max(1,recent.length);
   const academy=p.contract?.teamId===l.userTeam ? l.career.academy : 0;
   const scouting=l.career.scouts.includes(p.id);
-  const inside=l.affiliate?.owner===l.userTeam&&l.affiliate.moves.some(m=>m.id===p.id);
-const uncertainty=inside?.5*(1+1.6/(1+games/6)):(scouting?.65:1)*(1+1.6/(1+games/6));
+  const inside = l.affiliate?.owner === l.userTeam && l.affiliate.moves.some((m) => m.id === p.id);
+  const uncertainty = inside
+    ? (0.5 - 0.08 * (l.affiliate?.upgrades?.Scouting ?? 0)) * (1 + 1.6 / (1 + games / 6))
+    : (scouting ? 0.65 : 1) * (1 + 1.6 / (1 + games / 6));
   const injuryRisk=.03+.025*p.profile.injuries.filter(i=>i.kind==='long').length;
   const dedication=(attributes(p).dedication-70)/50;
   const rates=Array.from({length:years},(_,i)=>{
@@ -60,8 +62,15 @@ const uncertainty=inside?.5*(1+1.6/(1+games/6)):(scouting?.65:1)*(1+1.6/(1+games
 
 export function scoutingRange(l:League,p:DPlayer,club=l.userTeam){
  const games=p.seasons.reduce((n,s)=>n+s.m,0);
- const inside=club===l.affiliate?.owner&&l.affiliate.moves.some(m=>m.id===p.id);
- const depth=inside||p.partner===club?5:club===l.userTeam ? ((l.career.departments?.Scouting??0)+staffing(l,'Scouting'))+Number(l.career.scouts.includes(p.id))*3 : roll(l.seed+club)*3;
+ const inside = club === l.affiliate?.owner && l.affiliate.moves.some((m) => m.id === p.id);
+ const depth =
+   inside || p.partner === club
+     ? 5
+     : club === l.userTeam
+       ? (l.career.departments?.Scouting ?? 0) +
+         staffing(l, 'Scouting') +
+         Number(l.career.scouts.includes(p.id)) * 3
+       : roll(l.seed + club) * 3;
  const radius=Math.max(1,Math.round((p.age<24?9:6)/(1+games/16+depth*.45)));
  const estimate=overall(p)+Math.round(radius*(roll(l.seed+club+p.id+l.season)-.5));
  return {low:Math.max(1,estimate-radius),high:Math.min(99,estimate+radius),estimate,confidence:radius<=2?'High':radius<=5?'Medium':'Low'};
