@@ -93,7 +93,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
   const rivals = Object.keys(l.teams).filter(t => t !== l.userTeam && tradeOpen(l,t));
   const open = tradeOpen(l,l.userTeam) && rivals.length > 0;
   const initialClub = target && l.players[target]?.contract?.teamId;
-  const [page,setPage] = useState<'Build trade'|'Inbox'|'Trade history'>(target === 'inbox' ? 'Inbox' : open ? 'Build trade' : 'Trade history');
+  const [page,setPage] = useState<'Build trade'|'Inbox'|'Trade history'>(target === 'inbox' ? 'Inbox' : target==='history'?'Trade history': open ? 'Build trade' : 'Trade history');
   const [draft,setDraft] = useState<Omit<TradeOffer,'cash'>>(initial ?? {
     partner: initialClub && initialClub !== l.userTeam ? initialClub : rivals[0] ?? '',
     give: target && initialClub === l.userTeam ? [target] : [],
@@ -154,10 +154,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
     d.give.length === give.length && d.get.length === get.length && d.give.every(id => give.includes(id)) && d.get.every(id => get.includes(id)));
   const markets = !get.length ? cashBids(l,give) : [];
   return <div className="trade-room">
-    <div className="gm-tabs">{(['Build trade','Inbox','Trade history'] as const).map(name =>
-      <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>
-        {name}{name === 'Inbox' && responses.length > 0 && <b className="trade-count">{responses.length}</b>}
-      </button>)}</div>
+    {page==='Build trade'&&target==='inbox'&&<button className="linkish" onClick={()=>setPage('Inbox')}>← Back to offers</button>}
     {page === 'Build trade' && open && <details>
       <summary style={{cursor:'pointer'}}>Untouchable players</summary>
       <p>Exclude these players from new incoming proposals and suggested trades. You can still offer them manually.</p>

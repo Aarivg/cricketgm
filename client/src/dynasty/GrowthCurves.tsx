@@ -2,7 +2,7 @@ import { trajectory } from '../../../shared/dynasty/potential.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
-import { PName } from './parts.tsx';
+import { PeerGraph,PName } from './parts.tsx';
 import { useState } from 'react';
 export function GrowthCurves(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
@@ -21,6 +21,7 @@ export function GrowthCurves(props: { l: League; game: DynastyGame; onPlayer: (i
             </option>
           ))}
       </select>
+      {l.players[id]&&<PeerGraph l={l} p={l.players[id]}/>}
       {l.players[id] && (
         <Grid
           headers={['Age', 'OVR', 'Role percentile', 'Closest career', 'Comparison']}

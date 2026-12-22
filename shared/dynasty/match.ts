@@ -14,7 +14,16 @@ import { isBowler } from './rules.ts';
 import type { BatLine, BowlLine, DPlayer, ImpactSwap, Innings, MatchResult, Career, Skills, Splits, Stand } from './types.ts';
 
 /** A side: the eleven in batting order, and up to five Impact Player substitutes. */
-export interface Side { teamId: TeamId; xi: DPlayer[]; toss?: Career['toss']; fixedOrder?: boolean; subs?: DPlayer[] }
+export interface Side {
+  pair?: Record<string, number>;
+  skipper?: { id: string; style: string };
+  overs?: Record<string, [string, string]>;
+  teamId: TeamId;
+  xi: DPlayer[];
+  toss?: Career['toss'];
+  fixedOrder?: boolean;
+  subs?: DPlayer[];
+}
 /** An optional feed for the live viewer. All numbers describe the score just after the ball. */
 export interface LiveBall {
   allocation?:number;
@@ -26,6 +35,7 @@ export interface LiveBall {
   batter?: BatLine; partner?: BatLine; bowler?: BowlLine; caughtBy?: string;
 }
 export interface MatchInput {
+  knockout?:boolean;
  wear?:number;
   feed?: LiveBall[];
   seed: string; home: Side; away: Side; venue: TeamId; neutral: boolean; rules: DynastyRules;
@@ -40,7 +50,7 @@ export function bowlingPlan(xi: DPlayer[], r: DynastyRules, spinEdge: number): D
   return [...oversFor(xi, r, spinEdge)];
 }
 
-function* oversFor(xi: DPlayer[], r: DynastyRules, spinEdge: number, situation?: () => { batter: DPlayer; urgent: boolean }) {
+function* oversFor(xi: DPlayer[], r: DynastyRules, spinEdge: number, situation?: () => { batter: DPlayer; urgent: boolean },schedule?:Side["overs"]) {
   const { maxOvers, maxOversPerBowler: cap } = r.season;
   const leadership=Math.max(...xi.map(p=>attributes(p).leadership));
   const rate = (p: DPlayer) => p.bowl + p.form * r.match.formWeight + (p.bowlStyle === 'spin' ? spinEdge : 0);
@@ -76,7 +86,7 @@ function* oversFor(xi: DPlayer[], r: DynastyRules, spinEdge: number, situation?:
       const urgency = live?.urgent ? 0.9 : 0.35;
       const assigned = p.spell === (death ? 'Death' : power ? 'Powerplay' : 'Middle');
       return (
-        (assigned ? 16 : p.spell === 'Death' && !live?.urgent ? -7 : 0) +
+        overPreference(schedule,over,p.id)+(assigned ? 16 : p.spell === 'Death' && !live?.urgent ? -7 : 0) +
         weakness * (leadership / 110) +
         deathEdge * (death ? 1 : -0.35) +
         rate(p) * (death ? 1 : urgency) +
@@ -143,6 +153,7 @@ export function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRule
 }
 
 function playInnings(o: {
+  stopAt?:number;
   feed?: LiveBall[];
   rnd: () => number; bat: Side; bowl: Side; batEdge: number; bowlEdge: number; cond: Conditions; target: number | null; r: DynastyRules;
   boost: Record<string, number>;
@@ -165,9 +176,9 @@ function playInnings(o: {
   const plan = oversFor(o.bowl.xi, r, cond.spin - cond.pace, () => ({
     batter: order[striker]!,
     urgent: balls > 0 && (target ? target - runs <= (overs * 6 - balls) * 1.35 : runs > 1.55 * balls),
-  }));
+  }),o.bowl.overs);
   const done = () => wkts >= 10 || (target !== null && runs >= target);
-  for (let over = 1; over <= overs && !done(); over++) {
+  for (let over = 1; over <= (o.stopAt??overs) && !done(); over++) {
     const b: DPlayer = plan.next().value!;
     const line = bowl.get(b.id) ?? { id: b.id, b: 0, r: 0, w: 0 };
     bowl.set(b.id, line);
@@ -209,7 +220,7 @@ function playInnings(o: {
       const exp = p.positions ?? [0, 0, 0],
         fit = exp[striker < 3 ? 0 : striker < 5 ? 1 : 2]!;
       const skill =
-        p.profile.talent.bat -
+        p.profile.talent.bat + (o.bat.pair?.[[p.id,order[other]!.id].sort().join('|')]??0) -
         Math.min(2, Math.max(0, (Math.max(...exp) - 5) / 5)) * Math.max(0, 1 - fit / 6) +
         (t.timing - p.bat) * 0.14 +
         (t.technique - p.bat) * 0.06 +
@@ -233,16 +244,30 @@ function playInnings(o: {
         const par = 8.4 + (over > 15 ? 1.4 : over > 6 ? 0 : 0.2);
         push = clamp(push * 0.6 + (need - par) * 0.055, -0.3, 0.55);
       }
-      const deep =
-        target && over > overs * 0.75 && Math.max(...o.bowl.xi.map((q) => attributes(q).leadership)) >= 85;
+      const tactics=fieldPlan(o.bowl,over/overs,!!target&&target-runs>(overs*6-balls)*1.5);
+const deep=tactics<0;
       const fielders = deep
         ? [...o.bowl.xi].sort((x, y) => attributes(y).fielding - attributes(x).fielding).slice(0, 5)
         : o.bowl.xi;
       const fielder = fielders[(balls * 7 + wkts) % fielders.length]!;
       const field = attributes(fielder);
-      const boundary = Math.exp((t.power-p.bat+b.bowl-a.economy)*.006 + (70-field.fielding)*.002 + 0.125 * edge + push * 1.15 + cond.runs);
+      const boundary = Math.exp(
+        tactics * 0.06 +
+          (t.power - p.bat + b.bowl - a.economy) * 0.006 +
+          (70 - field.fielding) * 0.002 +
+          0.125 * edge +
+          push * 1.15 +
+          cond.runs,
+      );
       const single = Math.exp((t.rotation-p.bat)*.007 + 0.035 * edge + push * 0.1 + cond.runs * 0.4);
-      const out = Math.exp((a.strike-b.bowl+p.bat-t.defence)*.007 + (field.catching-70)*.003 + -0.17 * edge + push * 0.95 - cond.runs * 0.3);
+      const out = Math.exp(
+        tactics * 0.05 +
+          (a.strike - b.bowl + p.bat - t.defence) * 0.007 +
+          (field.catching - 70) * 0.003 +
+          -0.17 * edge +
+          push * 0.95 -
+          cond.runs * 0.3,
+      );
       const w = [
         odds.wicket * out, odds.one * single, odds.two * single, odds.three, odds.four * boundary, odds.six * boundary * Math.exp(0.05 * edge), odds.dot,
       ];
@@ -353,6 +378,30 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const edge = (s: Side) => (!m.neutral && s === m.home ? r.match.homeSkill * ground(m.venue).crowd : 0);
 
   const a = playInnings({ feed: m.feed, rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r, boost: m.boost ?? {} });
+  const weather = r.rain ? mulberry32(hash(m.seed + 'rain'))() : 1;
+  if (weather < 0.02 && !m.knockout) {
+    const idle: Innings = {
+      teamId: second.teamId,
+      runs: 0,
+      wkts: 0,
+      balls: 0,
+      extras: 0,
+      phases: a.phases.map(() => ({ runs: 0, wkts: 0, balls: 0 })),
+      bat: [],
+      bowl: [],
+    };
+    const abandoned: MatchResult = {
+      innings: [a, idle],
+      winner: first.teamId,
+      margin: 'No result',
+      superOver: null,
+      best: '',
+      conditions: text + ' · Chase washed out',
+    };
+    abandoned.best = bestPlayer(abandoned);
+    abandoned.winner = 'NR';
+    return abandoned;
+  }
   // Innings break: each side may use its Impact Player.
   const impact: ImpactSwap[] = [];
   const x1 = impactSwap(first, 'bowler', r, cond.spin - cond.pace - (dew ? 3 : 0)),
@@ -361,10 +410,11 @@ export function simulateMatch(m: MatchInput): MatchResult {
   if (x2) impact.push(x2.swap);
   const first2 = x1?.side ?? first, second2 = x2?.side ?? second;
   const edge2 = (s: Side) => (s.teamId === m.home.teamId ? edge(m.home) : 0);
-  const weather = r.rain ? mulberry32(hash(m.seed + 'rain'))() : 1;
+
   const overs = weather < 0.02 ? r.season.maxOvers : weather < 0.05 ? 10 : weather < 0.1 ? 15 : r.season.maxOvers;
   const reduced = overs < r.season.maxOvers;
-  const par = reduced ? Math.round(a.runs * Math.pow(overs / r.season.maxOvers, 0.78)) : a.runs;
+  const interruption=!m.knockout&&r.season.maxOvers===20&&weather>=.1&&weather<.125?[5,10,15][Math.floor((weather-.1)*120)]:undefined
+  let par = reduced ? standardPar(a.runs,overs) : a.runs;
   const chaseRules = reduced
     ? {
         ...r,
@@ -380,7 +430,7 @@ export function simulateMatch(m: MatchInput): MatchResult {
       }
     : r;
   const b = playInnings({
-    feed: m.feed,
+    stopAt:interruption,feed: m.feed,
     rnd,
     bat: second2,
     bowl: first2,
@@ -392,9 +442,12 @@ export function simulateMatch(m: MatchInput): MatchResult {
     boost: m.boost ?? {},
   });
 
+  const washed=interruption!==undefined&&b.balls===interruption*6&&b.wkts<10&&b.runs<=a.runs
+  if(washed)par=interruptedPar(a.runs,interruption,b.wkts)
   let winner: TeamId, margin: string, so: MatchResult['superOver'] = null;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  if (b.runs > par) { winner = second.teamId; margin = `${plural(10 - b.wkts, 'wicket')}, ${plural(overs * 6 - b.balls, 'ball')} left`; }
+  if(washed&&b.runs!==par){winner=b.runs>par?second.teamId:first.teamId;margin=plural(Math.abs(b.runs-par),'run')+' (D/L Standard)'}
+  else if (b.runs > par) { winner = second.teamId; margin = `${plural(10 - b.wkts, 'wicket')}, ${plural(overs * 6 - b.balls, 'ball')} left`; }
   else if (par > b.runs) { winner = first.teamId; margin = plural(par - b.runs, 'run'); }
   else {
     const s = superOver(rnd, [first2, second2], r, m.feed);
@@ -404,10 +457,14 @@ export function simulateMatch(m: MatchInput): MatchResult {
   }
   const conditions = `${text}. ${captain.teamId} won the toss and chose to ${chase ? 'field' : 'bat'}`;
   const result: MatchResult = { innings: [a, b], winner, margin, superOver: so, best: '', conditions, impact };
+  if(washed){
+    result.rain={overs:interruption,par}
+    result.conditions+=' · Rain stopped play after '+interruption+' overs · D/L Standard par '+par
+  }
   if (reduced) {
     result.rain = { overs, par };
     result.conditions +=
-      ' · Rain delay, revised target ' + (par + 1) + ' in ' + overs + ' overs (estimated resources)';
+      ' · Rain delay, revised target ' + (par + 1) + ' in ' + overs + ' overs (D/L Standard)';
   }
   if (weather < 0.02) result.conditions += ' · Original day washed out, played on reserve day';
   result.best = bestPlayer(result);
@@ -431,4 +488,27 @@ function bestPlayer(m: MatchResult): string {
   const winners = m.innings.find((i) => i.teamId === m.winner)!, losers = m.innings.find((i) => i.teamId !== m.winner)!;
   const onWinningSide = new Set([...winners.bat.map((x) => x.id), ...losers.bowl.map((x) => x.id)]);
   return [...score].map(([id, s]) => [id, s + (onWinningSide.has(id) ? 15 : 0)] as const).sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1))[0]![0];
+}
+
+export function overPreference(schedule:Side['overs'],over:number,id:string){const pair=schedule?.[String(over)];return pair?.[0]===id?500:pair?.[1]===id?250:0}
+
+export function fieldPlan(side:Side,phase:number,pressure:boolean){
+const captain=side.xi.find(p=>p.id===side.skipper?.id);
+if(captain&&side.skipper?.style==='Attack')return 1
+if(captain&&side.skipper?.style==='Contain')return -1
+const leader=captain?attributes(captain).leadership:Math.max(...side.xi.map(p=>attributes(p).leadership));
+return leader<75?0:phase>.75||pressure?-1:phase<.3?1:0
+}
+
+// ICC D/L Standard, zero wickets lost at the innings break. Resource units are tenths of a percent.
+// https://images.icc-cricket.com/image/upload/prd/orlbya4cqyhqaceje3b2.pdf#page=12
+export function standardPar(score:number,overs:number){return Math.floor(score*(overs===10?321:overs===15?452:566)/566)}
+
+// Resources remaining at interruption by wickets lost, in tenths of a percent.
+// ICC Standard Edition table, pages 12–13, for an initially full 20-over chase.
+export function interruptedPar(score:number,played:number,wickets:number){
+ const remaining:Record<number,number[]>={5:[452,441,426,405,376,335,278,202,118,47],10:[321,316,308,298,283,261,228,179,114,47],15:[172,170,168,165,161,154,143,125,94,46]}
+ const unused=remaining[played]?.[wickets]
+ if(unused===undefined)throw new RangeError('Unsupported interruption')
+ return Math.floor(score*(566-unused)/566)
 }

@@ -1,3 +1,5 @@
+import {affiliateProgress} from '../../../shared/dynasty/affiliate.ts'
+import {networkOf} from '../../../shared/dynasty/tours.ts'
 import { AffiliateOffice } from './AffiliateOffice.tsx';
 import { Tour } from './Tour.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
@@ -13,13 +15,13 @@ export function WorldLeagues(props: { l: League; game: DynastyGame; onPlayer: (i
 
   const [year, set] = useState(l.season),
     [event, pick] = useState(foreignEvents[l.affiliate?.index ?? 0]!);
-  const { completed, total } = seasonProgress(l.fixtures);
+  const { completed } = seasonProgress(l.fixtures);
   const rows = Object.values(l.players)
     .flatMap((p) => {
       const lines =
         p.circuitHistory?.[year] ??
         (year === l.season && !p.contract && !p.retired && p.overseas && completed
-          ? domestic(p, year, l.seed, completed, total, l.affiliate)
+          ? domestic(p, year, l.seed, affiliateProgress(l), 1, networkOf(l))
           : []);
       const line = lines.find((x) => x.event === event);
       return line ? [{ p, ...line }] : [];
@@ -60,13 +62,13 @@ export function WorldLeagues(props: { l: League; game: DynastyGame; onPlayer: (i
         <p>Overseas scorecard coverage begins with the 2027 career.</p>
       ) : (
         <Tour
-          affiliate={l.affiliate}
+          affiliate={networkOf(l)}
           fixed
           key={event + year}
           event={event}
           year={year}
           seed={l.seed}
-          fraction={year === l.season ? completed / Math.max(1, total) : 1}
+          fraction={year === l.season ? affiliateProgress(l) : 1}
         />
       )}
       <Grid

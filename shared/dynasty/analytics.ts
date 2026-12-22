@@ -38,7 +38,11 @@ export function forecasts(l:League,sample=500) {
     const extra = Object.fromEntries(rows.map(r=>[r.teamId,0]));
     for(const r of rows) form[r.teamId]=ratings[r.teamId]!+(rnd()+rnd()-1)*3;
     for (const f of games) extra[win(f.a,f.b,f.home)]!++;
-    const order = rows.map(r => ({ id:r.teamId, wins:r.wins+extra[r.teamId]!, tie:r.nrr+(rnd()-.5)*Math.min(1,open.length/10) }));
+    const order = rows.map((r) => ({
+      id: r.teamId,
+      wins: r.points / l.rules.season.pointsForWin + extra[r.teamId]!,
+      tie: r.nrr + (rnd() - 0.5) * Math.min(1, open.length / 10),
+    }));
     if (open.length) order.sort((a,b)=>Number(upper.has(b.id))-Number(upper.has(a.id))||b.wins-a.wins || b.tie-a.tie);
     for (const [rank,{id}] of order.entries()) {
       const stat = totals[id]!, n = extra[id]!;

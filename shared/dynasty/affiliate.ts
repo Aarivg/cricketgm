@@ -1,3 +1,4 @@
+import { nextMegaAfter } from './rules.ts';
 export function partners(l: League) {
   const pool = tours
     .flatMap((event, index) => clubsFor(index).map((club) => ({ club, event, index })))
@@ -8,7 +9,7 @@ export function partners(l: League) {
     .sort()
     .map((id, i) => ({ id, ...pool[i]! }));
 }
-import { tour, tours } from './tours.ts';
+import { networkOf, tour, tours, circuitClock } from './tours.ts';
 import type { League, DPlayer, Assignment } from './types.ts';
 import { worldIntake, WORLD_PLAYERS } from './worldPlayers.ts';
 import { NEWCOMERS, YOUTH } from './newcomers.ts';
@@ -73,7 +74,7 @@ export function circuitIntake(l: League, knownPlayers: DPlayer[]) {
     added: DPlayer[] = [];
   for (const [index, event] of tours.entries()) {
     const network = partners(l).filter((n) => n.index === index);
-    const result = tour(index, l.seed, l.season, 1, l.affiliate);
+    const result = tour(index, l.seed, l.season, 1, networkOf(l));
     const top = result.roster
       .filter((p) => p.games >= 3 && !p.id.startsWith('loan-'))
       .sort((a, b) => b.runs + 20 * b.wickets - a.runs - 20 * a.wickets);
@@ -111,7 +112,13 @@ export function circuitIntake(l: League, knownPlayers: DPlayer[]) {
 }
 export function affiliateProgress(l: League) {
   const { total, completed } = seasonProgress(l.fixtures);
-  return total ? completed / total : 0;
+  return Math.max(total ? completed / total : 0, l.circuitDay?.year === l.season ? l.circuitDay.day / 390 : 0);
+}
+export function advanceCircuit(l: League, days: number) {
+  if (l.phase !== 'season' || !Number.isInteger(days) || days <= 0 || days > 30)
+    throw new RuleError('Choose 1–30 days during the season.');
+  const day = Math.min(389, Math.floor(affiliateProgress(l) * 390) + days);
+  return { ...l, revision: l.revision + 1, circuitDay: { year: l.season, day } };
 }
 export function chooseClub(l: League, index: number, club: string): League {
   if (l.season < 2027 || l.affiliate || !clubsFor(index).includes(club))
@@ -119,7 +126,8 @@ export function chooseClub(l: League, index: number, club: string): League {
   return {
     ...l,
     revision: l.revision + 1,
-    affiliate: { index, club, owner: l.userTeam, joined: l.season, moves: [] },
+    placements: undefined,
+    affiliate: { index, club, owner: l.userTeam, joined: l.season, moves: [], rivals: l.placements },
   };
 }
 function record(l: League, move: Assignment): League {
@@ -252,6 +260,16 @@ export function promote(l: League, source: string, expected: number) {
   if (expected !== row.salary || expected > l.teams[l.userTeam]!.purse)
     throw new RuleError('Review the latest price and purse.');
   const signed = signFreeAgent({ ...l, players: { ...l.players, [p.id]: p } }, p.id, expected, true);
+  const r = l.rights?.[source];
+  signed.negotiationLog = conversation(
+    l,
+    p.name,
+    (row.rival ? 'Matched ' + row.rival : 'Promoted') + ' · ₹' + expected + 'L',
+  );
+  if (r?.year === l.season) {
+    signed.rights = { ...l.rights, [source]: { ...r, closed: true } };
+    if (r.years === 2 && !r.rival) signed.players[p.id]!.contract!.until = l.season + 1;
+  }
   return record(signed, {
     season: l.season,
     kind: 'promotion',
@@ -264,7 +282,7 @@ export function promote(l: League, source: string, expected: number) {
   });
 }
 export function loanLine(l: League, p: DPlayer) {
-  const a = l.affiliate;
+  const a = networkOf(l);
   const rival = a?.rivals?.find((r) => r.year === l.season && r.id === p.id);
   if (!a || (!rival && !a.moves.some((m) => m.season === l.season && m.id === p.id && m.kind === 'loan'))) return;
   const row = tour(rival?.index ?? a.index, l.seed, l.season, 1, a).roster.find((q) => q.id === 'loan-' + p.id);
@@ -307,12 +325,18 @@ export function terms(l: League, id: string, price: number) {
     salary: valid?.ask ?? price,
     round,
     exclusive: round < 3,
-    rival: valid?.rival,
+    rival: valid?.closed ? undefined : valid?.rival,
     deadline: valid?.rival ? valid.round + 2 : undefined,
     bid: valid?.bid,
   };
 }
-export function negotiate(l: League, id: string, bid: number): League {
+function conversation(l: League, name: string, detail: string) {
+  return [
+    ...(l.negotiationLog ?? []),
+    { name, detail, year: l.season, date: nextUserFixture(l)?.date ?? String(l.season) },
+  ];
+}
+export function negotiate(l: League, id: string, bid: number, years = 1): League {
   const r = promotionBoard(l).find((q) => q.member.id === id);
   if (
     !r?.p ||
@@ -324,59 +348,130 @@ export function negotiate(l: League, id: string, bid: number): League {
     l.affiliate!.moves.some((m) => m.season === l.season && m.kind === 'promotion')
   )
     throw new RuleError('Offer unavailable');
-  if (bid >= r.salary) return promote(l, id, r.salary);
-  const floor = Math.ceil(freeAgentMarket(l).quote(r.p).salary * 0.9);
-  const ask = Math.max(floor, Math.ceil((r.salary + bid) / 2));
+  if (
+    years !== 1 &&
+    (years !== 2 || l.season + 1 >= nextMegaAfter(l.rules, l.season) || l.season >= l.rules.finalSeason)
+  )
+    throw new RuleError('A second year is unavailable before the next mega auction or career end.');
+  const prior = l.rights?.[id];
+  const preference = roll(l.seed + r.p.id + 'security');
+  const first = freeAgentMarket(l, true).quote(r.p).salary;
+  const annual = Math.ceil(first * (years === 2 ? 1.1 + 0.1 * (1 - preference) : 1));
+  const asking = prior?.year === l.season && prior.years === years ? prior.ask : annual;
+  if (bid >= asking)
+    return promote(
+      { ...l, rights: { ...l.rights, [id]: { year: l.season, round: r.round, ask: asking, bid, years } } },
+      id,
+      asking,
+    );
+  const floor = Math.ceil(annual * (0.9 + 0.08 * (1 - preference)));
+  const ask = Math.max(floor, Math.ceil((asking + bid) / 2));
   return {
     ...l,
     revision: l.revision + 1,
-    rights: { ...l.rights, [id]: { year: l.season, round: r.round, ask, bid } },
+    negotiationLog: conversation(
+      l,
+      r.member.name,
+      'Offered ₹' + bid + 'L · counter ₹' + ask + 'L · ' + years + 'y',
+    ),
+    rights: { ...l.rights, [id]: { year: l.season, round: r.round, ask, bid, years } },
   };
+}
+export function pendingRight(l: League) {
+  const a = l.affiliate;
+  if (!a || a.owner !== l.userTeam || l.phase !== 'season') return;
+  const entry = Object.entries(l.rights ?? {}).find(([, r]) => r.year === l.season && r.rival && !r.closed);
+  if (!entry) return;
+  const [id, r] = entry;
+  const row = promotionBoard(l).find((x) => x.member.id === id);
+  if (!row?.p || row.p.contract) return;
+  return {
+    ...row,
+    id,
+    offers: r.offers ?? [{ team: r.rival!, amount: r.ask }],
+    canMatch:
+      !row.issue &&
+      row.salary <= l.teams[l.userTeam]!.purse &&
+      !a.moves.some((m) => m.season === l.season && m.kind === 'promotion'),
+  };
+}
+export function passRight(l: League, id: string): League {
+  const pending = pendingRight(l);
+  if (!pending || pending.id !== id) throw new RuleError('This offer is no longer active.');
+  const p = pending.p!,
+    a = l.affiliate!;
+  const closed = {
+    ...l,
+    revision: l.revision + 1,
+    rights: { ...l.rights, [id]: { ...l.rights![id]!, closed: true } },
+  };
+  for (const { team, amount } of pending.offers) {
+    if (!l.teams[team] || team === l.userTeam) continue;
+    const ai = { ...closed, userTeam: team, players: { ...l.players, [p.id]: p } };
+    const q = freeAgentMarket(ai, true).quote(p);
+    if (q.issue || amount < q.salary || amount > l.teams[team]!.purse) continue;
+    const win = signFreeAgent(ai, p.id, amount, true);
+    const fee = Math.round(amount * 0.1);
+    win.transactions.at(-1)!.note = a.club + ' · development payment ' + fee + 'L included';
+    return {
+      ...win,
+      negotiationLog: conversation(
+        l,
+        p.name,
+        team + ' signed for ₹' + amount + 'L · ₹' + fee + 'L development fee',
+      ),
+      userTeam: l.userTeam,
+      inquiries: l.inquiries,
+      affiliate: { ...a, reserve: (a.reserve ?? 600) + fee },
+    };
+  }
+  return closed;
 }
 export function matchWindow(l: League): League {
   const a = l.affiliate;
   if (!a || a.owner !== l.userTeam || l.phase !== 'season') return l;
   const { completed, total } = seasonProgress(l.fixtures);
   if (completed < 3 || completed >= total || l.fixtures.some((f) => f.result && f.round > completed)) return l;
-  const rows = promotionBoard(l);
-  const pending = rows.find((r) => r.rival && r.p && !r.p.contract);
-  if (pending) {
-    if (completed < pending.deadline!) return l;
-    const rival = pending.rival!,
-      p = pending.p!,
-      price = pending.salary;
-    const ai = { ...l, userTeam: rival, players: { ...l.players, [p.id]: p } };
-    const quote = freeAgentMarket(ai, true).quote(p);
-    if (!quote.issue && price >= quote.salary && l.teams[rival]!.purse >= price) {
-      const win = signFreeAgent(ai, p.id, price, true);
-      win.transactions.at(-1)!.note = 'Matched window expired · ' + a.club;
-      return { ...win, userTeam: l.userTeam, inquiries: l.inquiries };
-    }
-    const rights = { ...l.rights };
-    delete rights[pending.member.id];
-    return { ...l, rights };
-  }
-  if (
-    a.moves.some((m) => m.season === l.season && m.kind === 'promotion') ||
-    completed > total - 3 ||
-    Object.values(l.rights ?? {}).some((r) => r.year === l.season && r.rival)
-  )
-    return l;
-  for (const row of rows
-    .filter((r) => r.p && !r.p.contract && !r.p.retired && !r.issue)
-    .sort((a, b) => b.member.runs + 20 * b.member.wickets - a.member.runs - 20 * a.member.wickets)) {
+  const pending = pendingRight(l);
+  if (pending) return completed >= pending.deadline! ? passRight(l, pending.id) : l;
+  if (completed > total - 3 || a.moves.some((m) => m.season === l.season && m.kind === 'promotion')) return l;
+  const rows = promotionBoard(l).filter((r) => r.p && !r.p.contract && !r.p.retired && !r.issue && !r.rival);
+  for (const row of rows.sort(
+    (x, y) =>
+      Number(!!y.bid) - Number(!!x.bid) ||
+      y.member.runs + 20 * y.member.wickets - x.member.runs - 20 * x.member.wickets,
+  )) {
     const p = row.p!;
-    for (const rival of Object.keys(l.teams)
+    const offers = Object.keys(l.teams)
       .filter((t) => t !== l.userTeam)
-      .sort((x, y) => l.teams[y]!.purse - l.teams[x]!.purse)) {
-      const quote = freeAgentMarket({ ...l, userTeam: rival }, true).quote(p);
-      const ask = Math.ceil(Math.max(quote.salary, row.salary) * 1.1);
-      if (quote.issue || ask > l.teams[rival]!.purse) continue;
+      .flatMap((team) => {
+        const q = freeAgentMarket({ ...l, userTeam: team }, true).quote(p);
+        const depth = Object.values(l.players).filter(
+          (x) => x.contract?.teamId === team && x.role === p.role,
+        ).length;
+        const premium = 1.04 + Math.max(0, 4 - depth) * 0.035 + roll(l.seed + team + p.id + l.season) * 0.09;
+        const amount = Math.ceil(Math.max(row.salary, q.salary) * premium);
+        return q.issue || amount > l.teams[team]!.purse ? [] : [{ team, amount }];
+      })
+      .sort((x, y) => y.amount - x.amount)
+      .slice(0, 3);
+    const best = offers[0];
+    if (best)
       return {
         ...l,
-        rights: { ...l.rights, [row.member.id]: { year: l.season, bid: 0, ask, round: completed, rival } },
+        negotiationLog: conversation(l, p.name, offers.map((o) => o.team + ' ₹' + o.amount + 'L').join(' · ')),
+        rights: {
+          ...l.rights,
+          [row.member.id]: {
+            year: l.season,
+            bid: 0,
+            ask: best.amount,
+            round: completed,
+            rival: best.team,
+            offers,
+          },
+        },
       };
-    }
   }
   return l;
 }
@@ -390,13 +485,22 @@ export function accounts(l: League) {
     .filter((d) => d.from <= year && d.until >= year)
     .reduce((n, d) => n + d.pay, 0);
   const income = club.played * 18 + club.wins * 12;
+  const auction = t.auction.filter((q) => q.to === a.club).reduce((n, q) => n + q.fee, 0);
+  const allocation = t.auction.filter((q) => q.to === a.club).length * 65;
   const costs =
     club.played * (10 + Object.values(a.upgrades ?? {}).reduce((n, v) => n + v, 0)) +
     payroll +
     Object.keys(a.staff ?? {}).length * 45;
-  return { income, costs, payroll, cash: (a.reserve ?? 600) + income - costs };
+  return {
+    income,
+    costs,
+    payroll,
+    auction,
+    allocation,
+    cash: (a.reserve ?? 600) + income + allocation - auction - costs,
+  };
 }
-export function retainLocal(l: League, id: string, years: number) {
+export function retainLocal(l: League, id: string, years: number, bid?: number) {
   const a = l.affiliate;
   if (
     !a ||
@@ -410,11 +514,16 @@ export function retainLocal(l: League, id: string, years: number) {
     (p) => p.id === id && p.club === a.club && !id.startsWith('loan-'),
   );
   if (!p) throw new RuleError('Player unavailable');
-  const pay = Math.ceil((20 + Math.min(80, (p.r + 20 * (p.w ?? 0)) / p.m)) * (1 + 0.08 * (years - 1)));
+  const ask = Math.ceil((20 + Math.min(80, (p.r + 20 * (p.w ?? 0)) / p.m)) * (1 + 0.08 * (years - 1)));
+  const pay = bid ?? ask;
+  const floor = Math.ceil(ask * (0.87 + 0.13 * roll(l.seed + id + 'loyalty')));
+  if (!Number.isSafeInteger(pay) || pay < floor)
+    throw new RuleError('Agent counters at ₹' + floor + 'L annually for ' + years + ' year(s).');
   if (accounts(l).cash < pay * years) throw new RuleError('Affiliate cannot afford the guarantee');
   return {
     ...l,
     revision: l.revision + 1,
+    negotiationLog: conversation(l, p.name, 'Local renewal · ₹' + pay + 'L × ' + years + 'y'),
     affiliate: { ...a, deals: { ...a.deals, [id]: { from: l.season, pay, until: l.season + years - 1 } } },
   };
 }
@@ -449,24 +558,29 @@ export function localScout(l: League, m: Member) {
 }
 
 export function rivalNetwork(l: League): League {
-  const a = l.affiliate;
-  if (!a || l.phase !== 'season') return l;
+  const a = networkOf(l);
+  if ((!a && !l.office) || l.season < 2027 || l.phase !== 'season') return l;
   const { completed } = seasonProgress(l.fixtures);
-  if (![1, 6, 10].includes(completed) || l.fixtures.some((f) => f.result && f.round > completed)) return l;
+  if (!completed || l.fixtures.some((f) => f.result && f.round > completed)) return l;
   const players = { ...l.players },
-    rivals = [...(a.rivals ?? [])];
+    rivals = [...(a?.rivals ?? [])];
   for (const n of partners(l)) {
     const squad = Object.values(players).filter((p) => p.contract?.teamId === n.id);
     const current = rivals.find((r) => r.team === n.id && r.year === l.season);
     if (current) {
-      if (current.end === undefined && (completed >= 10 || squad.some((p) => p.injury))) {
+      if (
+        current.end === undefined &&
+        (circuitClock(current.index, affiliateProgress(l)) >= 1 ||
+          squad.some((p) => p.injury && p.role === players[current.id]?.role))
+      ) {
         const p = players[current.id]!;
         players[p.id] = { ...p, onLoan: false };
         rivals[rivals.indexOf(current)] = { ...current, end: affiliateProgress(l) };
       }
       continue;
     }
-    if (completed !== 1) continue;
+    const progress = affiliateProgress(l);
+    if (circuitClock(n.index, progress) >= 0.75 || circuitClock(n.index, progress + 0.12) === 0) continue;
     const roster = tour(n.index, l.seed, l.season, 0, a).roster;
     const p = squad
       .filter(
@@ -499,32 +613,43 @@ export function rivalNetwork(l: League): League {
       year: l.season,
       bat: p.bat,
       bowl: p.bowl,
+      start: progress,
       investment: Math.min(3, 1 + Math.floor(l.teams[n.id]!.purse / 300)),
     });
   }
-  let result: League = { ...l, players, affiliate: { ...a, rivals } };
-  if (completed === 6)
-    for (const n of partners(l)) {
-      const reg = registry(Object.values(result.players)),
-        market = freeAgentMarket({ ...result, userTeam: n.id });
-      const member = tour(n.index, l.seed, l.season, affiliateProgress(l), result.affiliate)
-        .roster.filter((m) => m.club === n.club && m.games >= 2 && !m.id.startsWith('loan-'))
-        .sort((x, y) => y.runs + 20 * y.wickets - x.runs - 20 * x.wickets)
-        .find((m) => {
-          const q = profile(m, l.season, l.seed, reg);
-          return q && !result.players[q.id] && !market.quote(q).issue;
-        });
-      if (!member) continue;
-      const q = profile(member, l.season, l.seed, reg)!,
-        cost = market.quote(q).salary;
-      const signed = signFreeAgent(
-        { ...result, userTeam: n.id, players: { ...result.players, [q.id]: q } },
-        q.id,
-        cost,
-      );
-      signed.transactions.at(-1)!.note = 'Network · ' + n.club;
-      result = { ...signed, userTeam: l.userTeam, inquiries: result.inquiries };
-    }
+  let result: League = {
+    ...l,
+    players,
+    ...(l.affiliate ? { affiliate: { ...l.affiliate, rivals } } : { placements: rivals }),
+  };
+  for (const n of partners(l)) {
+    if (
+      circuitClock(n.index, affiliateProgress(l)) < 0.6 ||
+      result.transactions.some(
+        (t) => t.season === l.season && t.teamId === n.id && t.note?.startsWith('Network ·'),
+      )
+    )
+      continue;
+    const reg = registry(Object.values(result.players)),
+      market = freeAgentMarket({ ...result, userTeam: n.id });
+    const member = tour(n.index, l.seed, l.season, affiliateProgress(l), networkOf(result))
+      .roster.filter((m) => m.club === n.club && m.games >= 2 && !m.id.startsWith('loan-'))
+      .sort((x, y) => y.runs + 20 * y.wickets - x.runs - 20 * x.wickets)
+      .find((m) => {
+        const q = profile(m, l.season, l.seed, reg);
+        return q && !result.players[q.id] && !market.quote(q).issue;
+      });
+    if (!member) continue;
+    const q = profile(member, l.season, l.seed, reg)!,
+      cost = market.quote(q).salary;
+    const signed = signFreeAgent(
+      { ...result, userTeam: n.id, players: { ...result.players, [q.id]: q } },
+      q.id,
+      cost,
+    );
+    signed.transactions.at(-1)!.note = 'Network · ' + n.club;
+    result = { ...signed, userTeam: l.userTeam, inquiries: result.inquiries };
+  }
   return result;
 }
 

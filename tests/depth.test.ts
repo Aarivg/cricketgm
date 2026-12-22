@@ -212,3 +212,81 @@ it('30 · Configure mid-career divisions, promotion, schedule legs and relegatio
   expect(f.every((x) => ids.indexOf(x.home) < 6 === ids.indexOf(x.away) < 6)).toBe(true);
 });
 
+import { overPreference } from '../shared/dynasty/match.ts';
+it('32 · Plan every over with backup bowlers and legal quota fallback', () => {
+  expect(overPreference({ '1': [youth.id, ''] }, 1, youth.id)).toBe(500);
+  expect(overPreference({ '2': ['', youth.id] }, 2, youth.id)).toBe(250);
+});
+
+import { fieldPlan } from '../shared/dynasty/match.ts';
+it('33 · Appoint captains and set attacking, adaptive or boundary-saving fields', () => {
+  const plan = (style: string) =>
+    fieldPlan({ teamId: l.userTeam, xi: [youth], skipper: { id: youth.id, style } }, 0.5, false);
+  expect(plan('Attack')).toBe(1);
+  expect(plan('Contain')).toBe(-1);
+});
+
+import { chemistry } from '../shared/dynasty/chemistry.ts';
+it('36 · Build partnership trust from prior stands, selection disputes and tactical familiarity', () => {
+  expect(
+    chemistry(l, l.userTeam, [
+      { ...youth, promise: { broken: true, club: l.userTeam, year: l.season, release: false, games: 8 } },
+    ]).disputes,
+  ).toBe(1);
+});
+
+import { standardPar } from '../shared/dynasty/match.ts';
+import { standings } from '../shared/dynasty/season.ts';
+it('34 · Use published D/L Standard resources, split abandoned points and move knockout reserve dates', () => {
+  expect(standardPar(180, 10)).toBe(102);
+  expect(standardPar(180, 15)).toBe(143);
+  const f = playMatch(l).fixtures[0]!;
+  const result = { ...f.result!, winner: 'NR' };
+  expect(standings([f.home, f.away], [{ ...f, result }], l.rules).map((t) => t.points)).toEqual([1, 1]);
+});
+
+import { liveTable } from '../shared/dynasty/playback.ts';
+it('38 · Synchronize matchday feeds and recalculate provisional playoff places without revealing future results', () => {
+  const f = playMatch(l).fixtures[0]!,
+    games = [{ id: f.id, feed: [{} as import('../shared/dynasty/match.ts').LiveBall], result: f.result! }];
+  expect(liveTable(l, games, 0).every((t) => !t.played)).toBe(true);
+  expect(liveTable(l, games, 1).filter((t) => t.played)).toHaveLength(2);
+});
+
+it('42 · Preserve IPL innings and reconstruct circuit scorecards with career batting and bowling tables', () => {
+  const x = tour(0, l.seed, l.season);
+  for (const p of x.roster)
+    expect(
+      x.games
+        .flatMap((g) => g.card ?? [])
+        .filter((r) => r.id === p.id)
+        .reduce((n, r) => n + r.runs, 0),
+    ).toBe(p.runs);
+});
+
+import { newsroom } from '../shared/dynasty/news.ts';
+it('44 · Follow rival negotiations, changing ownership and contract disputes in the news feed', () => {
+  const row = promotionBoard(l).find((x) => !x.issue && x.salary > 5)!;
+  expect(newsroom(negotiate(l, row.member.id, 5)).some((x) => x.tag === 'Transfer watch')).toBe(true);
+});
+
+import { jersey } from '../shared/dynasty/jerseys.ts';
+it('45 · Assign squad numbers and permanently retire club jerseys with ceremony history', () => {
+  const n = jersey(l, youth.id, 23);
+  const q = Object.values(l.players).find((p) => p.id !== youth.id && p.contract?.teamId === l.userTeam)!;
+  expect(() => jersey(n, q.id, 23)).toThrow();
+  expect(() => jersey(l, youth.id, 10, true)).toThrow();
+});
+
+import { milestones } from '../shared/dynasty/milestones.ts';
+it('46 · Track youngest champions and twelve cumulative management milestones', () => {
+  expect(milestones(l).rows).toHaveLength(12);
+  expect(milestones(l).youngest).toHaveLength(0);
+});
+
+import { worldForm } from '../shared/dynasty/global.ts';
+it('47 · Combine three seasons across circuits and adjust rankings for opposition strength', () => {
+  const rows = worldForm(playMatch(l));
+  expect(rows.length).toBeGreaterThan(0);
+  expect(rows.every((p, i) => !i || p.score <= rows[i - 1]!.score)).toBe(true);
+});

@@ -21,7 +21,11 @@ export function board(l:League) {
         p.seasons.some((s) => s.season === h.season && s.teamId === l.userTeam && s.m >= 6) &&
         p.progress.some((x) => x.season === h.season && x.to > x.from),
     ).length;
-    trust = Math.min(100, Math.max(0, trust + result + money + support + Math.min(4, prospects * 2)));
+    const deal=l.gmDeal
+    const underContract=deal?.team===l.userTeam&&deal.year<=h.season&&deal.until>=h.season
+    const met=deal?.mandate==='Develop a young core'?prospects>=2:qualified(h,l.userTeam)
+    const evaluation=underContract?(met?8:-8)-Math.max(0,Math.floor((deal.salary-70)/15)):0
+    trust = Math.min(100, Math.max(0, trust + result + money + support + Math.min(4, prospects * 2)+evaluation));
   }
   const last=years.at(-1);
   const protectedTerm=l.gmDeal?.team===l.userTeam&&l.gmDeal.until>l.season;

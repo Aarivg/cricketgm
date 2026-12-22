@@ -1,3 +1,5 @@
+import {menu as mainMenu,related,parentPage,labels,subLabels} from './navigation.ts'
+import {messages} from './Office.tsx'
 import { board } from '../../../shared/dynasty/jobs.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ground } from '../../../shared/dynasty/grounds.ts';
@@ -35,7 +37,7 @@ export function Brand() {
   </svg>Cricket <strong>GM</strong></span>;
 }
 
-const navigation = {
+export const navigation = {
   League: {
     nationalOffice: "National selection",
     orgRanks: "Organization rankings",
@@ -58,6 +60,7 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    tradeHistory:"History of trades",
     rivalBlock: "Rival trade blocks",
     tradeBuilder: "Multi-club packages",
     scoutSearch: "Scouting searches",
@@ -80,7 +83,7 @@ const navigation = {
     playerGraph: 'Player graphs', advanced: 'Advanced search', teamStats: 'Team stats', teamGraph: 'Team graphs',
     leagueStats: 'League stats', injuries: 'Injuries', records: 'Statistical feats', awards: 'Award races',
   },
-  Tools: {
+  Tools: { management:"Management", inbox:"Inbox",
     spectator: "Spectator mode",
     constitution: "League rules",
     commissioner: 'God mode',
@@ -111,7 +114,7 @@ function sections(l: League, complete: boolean): [string, Page[]][] {
   const groups: [string, Page[]][] = [['', [['home', home]]]];
   for (const [group, links] of Object.entries(navigation)) {
     const items = (Object.entries(links) as Page[]).filter(([id]) =>
-      (id !== 'expansion' || l.phase !== 'draft') && (id !== 'squad' || l.phase === 'season' || l.phase === 'playoffs'));
+      (id !== 'expansion' || l.phase !== 'draft'));
     groups.push([group, items]);
   }
   return groups;
@@ -195,9 +198,13 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
   const [folded, setFolded] = useState(() => (store.get('local',foldKey) ?? '').split('|').filter(Boolean));
   const [popup, setPopup] = useState<'play' | 'search' | 'nav' | null>(null);
   const l = view.league;
-  const groups = sections(l, !!view.live);
-  const pages = groups.flatMap(([, items]) => items);
+  const pages = sections(l,!!view.live).flatMap(([, items]) => items)
+  const current=parentPage(tab)
+  const names=new Map(pages)
+  const groups:[string,Page[]][]=Object.entries(mainMenu).map(([group,keys])=>[group,keys.filter(id=>names.has(id)).map(id=>[id,labels[id]??names.get(id)!])])
+  const links=[current,...related[current]??[]].filter(id=>names.has(id))
   const offers = inbox(l).length;
+  const unread=messages(l).filter(m=>!m.read).length
   function fold(group: string) {
     const next = folded.includes(group) ? folded.filter(g => g !== group) : [...folded,group];
     store.set('local',foldKey,next.join('|'));
@@ -210,7 +217,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
   };
   const nav = useRef<HTMLElement>(null);
   // Dashboard links can also enter a collapsed section.
-  const section = groups.find(([,links]) => links.some(([key]) => key === tab))?.[0];
+  const section = groups.find(([,links]) => links.some(([key]) => key === current))?.[0];
   useEffect(() => {
     if (!section) return;
     setFolded(groups => {
@@ -236,6 +243,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
     if (mine) actions.push(['Watch live · ' + mine.home + ' v ' + mine.away, game.watchLive]);
     if (next && next !== mine) actions.push(['Watch league match · ' + next.home + ' v ' + next.away, game.watchNext]);
     if (mine) actions.push(['Sim next match · ' + niceDate(mine.date), () => void game.sim('match')], ['Sim week', () => void game.sim('week')]);
+    actions.push(['Sim day',()=>void game.sim('day')]);
     actions.push(['Sim to playoffs', () => void game.sim('playoffs')]);
   } else if (playoffs && next) {
     actions.push(['Watch live · ' + stageName(l, next), game.watchLive], ['Play instantly', () => void game.sim('match')]);
@@ -251,6 +259,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
   }
   actions.push([l.phase === 'offseason' ? 'Review contracts and decisions' : home, () => go('home')]);
   if (season || playoffs) actions.push(['Set lineup', () => go('squad')]);
+  if(unread)actions.push(['Open inbox ('+unread+')',()=>go('inbox')])
   if (offers) actions.push(['Review offers (' + offers + ')', () => go('proposals')]);
   if (l.phase === 'offseason') actions.push(['Check shortlist', () => go('shortlist')]);
   useEffect(() => {
@@ -283,6 +292,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
         </>}
       </div>
       <div className="gm-date"><button className="current-club" title={teamName(l.userTeam)} onClick={() => onTeam(l.userTeam)}><Paddle id={l.userTeam} size="s"/>{teamName(l.userTeam)}</button><strong>{l.season}</strong> <span>{phase}</span></div>
+      {unread>0&&<button className="quick-inbox" aria-label={'Inbox, '+unread+' new'} onClick={()=>go('inbox')}><Icon name="news"/>{unread}</button>}
       <button className="gm-search" aria-label="Search league" onClick={() => setPopup('search')}><Icon name="search"/><span>Search league</span><kbd>/</kbd></button>
       <span className={'save save-' + view.save.state} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>
       <button className="btn btn-quiet" onClick={() => { setPopup(null); menu(); }}>Menu</button>
@@ -294,7 +304,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
       </button>
       {groups.map(([group, items]) => {
         const closed = folded.includes(group);
-        const active = items.some(([id]) => id === tab);
+        const active = items.some(([id]) => id === current);
         const region = 'nav-' + (group || 'start');
         return <div key={region} className={'nav-group' + (active ? ' current-group' : '')}>
           {!!group && <button className="group-toggle" title={group} aria-label={group} aria-expanded={!closed}
@@ -303,10 +313,11 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
             {group === 'Players' && closed && offers > 0 && <b className="trade-count">{offers}</b>}
           </button>}
           <div hidden={closed} id={region}>
-            {items.map(([id,label]) => <button key={id} title={label} aria-label={label} aria-current={tab === id ? 'page' : undefined}
+            {items.map(([id,label]) => <button key={id} title={label} aria-label={label} aria-current={current === id ? 'page' : undefined}
               onClick={() => go(id)}>
               {id === 'home' && <Icon name="home"/>}<span>{label}</span>
-              {id === 'proposals' && offers > 0 && <b className="trade-count">{offers}</b>}
+              {id==='inbox'&&unread>0&&<b className="trade-count">{unread}</b>}
+              {id === 'trades' && offers > 0 && <b className="trade-count">{offers}</b>}
             </button>)}
           </div>
         </div>;
@@ -315,7 +326,8 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
     <main className="gm-main">
       {view.live && tab !== 'home' && <p className="toast">Squads update when you start the season. <button className="linkish" onClick={() => go('home')}>Auction results</button></p>}
       {!hideScores && l.fixtures.length > 0 && <ScoreStrip l={l} onMatch={onMatch}/>}
-      {tab !== 'home' && <h1 className="gm-title">{pages.find(([id]) => id === tab)?.[1]}</h1>}
+      {tab!=='home'&&<><h1 className="gm-title">{labels[current]??names.get(current)??names.get(tab)}</h1>
+      {links.length>1&&<nav className="subnav" aria-label="Related pages">{links.map(id=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}>{subLabels[id]??names.get(id)}{id==='proposals'&&offers>0?' ('+offers+')':''}</button>)}</nav>}</>}
       {children}
     </main>
     {popup === 'search' && <Search l={l} pages={pages} go={go} player={onPlayer} team={onTeam} close={() => setPopup(null)}/>}

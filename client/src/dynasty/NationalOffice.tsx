@@ -60,6 +60,30 @@ export function NationalOffice(props: { l: League; game: DynastyGame; onPlayer: 
         headers={['Date', 'Competition', 'Opponent']}
         rows={calendar(l, country).map((x) => [x.date, x.event, x.opponent])}
       />
+      <h3>International results</h3>
+      <p>Only nations with a full XI compete. The cup uses a group table and knockout rounds.</p>
+      <Grid
+        headers={['Date', 'Stage', 'Opponent', 'Runs', 'Against', 'Winner']}
+        rows={[
+          ...new Map(
+            Object.values(l.players)
+              .filter((p) => nation(p) === country)
+              .flatMap(
+                (p) =>
+                  p.international?.flatMap(
+                    (line) =>
+                      line.matches
+                        ?.filter((m) => m.winner)
+                        .map(
+                          (m) => [m.date, [m.date, m.stage, m.opponent, m.score, m.against, m.winner]] as const,
+                        ) ?? [],
+                  ) ?? [],
+              ),
+          ).values(),
+        ]
+          .sort((a, b) => String(b[0]).localeCompare(String(a[0])))
+          .map((x) => [...x])}
+      />
       <h3>International appearances</h3>
       <p>
         Only players represented in your save appear here. Figures cover selected players and exclude unlisted

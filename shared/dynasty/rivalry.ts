@@ -8,7 +8,7 @@ export function archiveMatch(f: Fixture) {
   const m = f.result!;
   const [a,b] = m.innings;
   const close = !!m.superOver || (a.runs >= b.runs ? a.runs-b.runs <= 5 : b.wkts >= 8 || b.balls >= 118);
-  return { odds:m.odds,first:a.teamId,id:f.id, date:f.date, stage:f.stage, home:f.home, away:f.away, winner:m.winner,
+  return {card:m.innings as typeof m.innings|undefined, odds:m.odds,first:a.teamId,id:f.id, date:f.date, stage:f.stage, home:f.home, away:f.away, winner:m.winner,
     margin:m.margin, best:m.best, close, superOver:!!m.superOver,
     score:m.innings.map(i=>i.teamId+' '+i.runs+'/'+i.wkts).join(' · ') };
 }
@@ -20,7 +20,7 @@ export function rivalry(l: League, a: string, b: string, before = l.fixtures.len
   let heat = 0, wins = 0, losses = 0, thrillers = 0, playoffs = 0, finals = 0;
   if (regional.includes(pair)) { heat += 12; reasons.push('Regional derby'); }
   if (traditional.includes(pair)) { heat += 24; reasons.push('Traditional rivals'); }
-  const record = (winner:string) => { if (winner===a) wins++; else losses++; };
+  const record = (winner:string) => { if(winner==="NR")return;if (winner===a) wins++; else losses++; };
   for (const h of l.history) {
     if (h.season >= l.season) continue;
     for (const [x,y,w] of h.games ?? []) if (meets(x,y)) record(w);

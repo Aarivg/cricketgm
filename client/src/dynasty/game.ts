@@ -1,3 +1,7 @@
+import {advanceCircuit} from '../../../shared/dynasty/affiliate.ts'
+import {configure,dutyKeys,takeOver,type Duty} from '../../../shared/dynasty/office.ts'
+import {passRight,pendingRight} from '../../../shared/dynasty/affiliate.ts'
+import {jersey} from '../../../shared/dynasty/jerseys.ts';
 import {tiers} from '../../../shared/dynasty/commissioner.ts';
 import {commercialDeal} from '../../../shared/dynasty/business.ts';
 import {packages} from '../../../shared/dynasty/trades.ts';
@@ -99,6 +103,11 @@ export class DynastyGame {
   settled = () => this.queue;
   private conflicted = (): boolean => this.view.save.state === 'conflict';
 
+  advanceCircuit=(days:number)=>this.apply(l=>advanceCircuit(l,days))
+  management=(manual:string[])=>this.apply(l=>configure(l,manual))
+  pass=(id:string)=>this.apply(l=>passRight(l,id))
+  markRead=(ids:string[])=>this.apply(l=>({...l,revision:l.revision+1,office:{...l.office,manual:l.office?.manual??dutyKeys,year:l.season,read:[...new Set([...l.office?.read??[],...ids])].slice(-200)}}))
+  private manual(key:Duty,fn:(l:League)=>League){return this.apply(l=>fn(takeOver(l,key)))}
   private apply(fn: (l: League) => League): boolean {
     if (this.view.save.state === 'conflict' || this.view.busy) return false;
     try { this.set({ league: fn(this.view.league), message: null }); } catch (e) {
@@ -211,15 +220,15 @@ export class DynastyGame {
   useIpl = () => this.apply(adoptIplFormat);
   nominate = (id:string) => !this.view.live && this.apply(l => nominate(l,id));
   matchLimit = (id: string, amount: number) => !this.view.live && this.apply(l => setMatchLimit(l, id, amount));
-  toss = (choice: Career['toss']) => this.apply(l => chooseToss(l, choice));
+  toss = (choice: Career['toss']) => this.manual('captain',l => chooseToss(l, choice));
   academy = () => this.apply(upgradeAcademy);
   affiliate=(index:number,club:string)=>this.apply(l=>chooseClub(l,index,club));
-  loan=(id:string,duty="Auto",guaranteed=false,minimum=0)=>this.apply(l=>loan(l,id,duty,guaranteed,minimum));
+  loan=(id:string,duty="Auto",guaranteed=false,minimum=0)=>this.manual('affiliate',l=>loan(l,id,duty,guaranteed,minimum));
   recall=(id:string)=>this.apply(l=>recall(l,id));
   promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
   fundClub=(key:string)=>this.apply(l=>fundClub(l,key));
-  trainPlayer=(id:string,focus:string)=>this.apply(l=>{const p=l.players[id];if(!p||p.contract?.teamId!==l.userTeam)return l;return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,training:{fitness:0,fielding:0,...p.training,focus}}}}});
-  tickets=(ticket:number)=>this.apply(l=>l.fixtures.some(f=>f.result)?l:{...l,revision:l.revision+1,ticket});
+  trainPlayer=(id:string,focus:string)=>this.manual('training',l=>{const p=l.players[id];if(!p||p.contract?.teamId!==l.userTeam)return l;return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,training:{fitness:0,fielding:0,...p.training,focus}}}}});
+  tickets=(ticket:number)=>this.manual('stadium',l=>l.fixtures.some(f=>f.result)?l:{...l,revision:l.revision+1,ticket});
   policy=(spots:4|6|8,overseas:number,growth:number,cycle:number)=>this.apply(l=>l.phase!=='offseason'||l.rules.format?l:{...l,revision:l.revision+1,rules:{...l.rules,policy:{spots,overseas},lineup:{...l.rules.lineup,maxOverseas:overseas},purse:{...l.rules.purse,growthPerSeasonLakh:growth},auctionCycle:{...l.rules.auctionCycle,megaEverySeasons:cycle}}});
   spell=(id:string,spell:string)=>this.apply(l=>l.players[id]?.contract?.teamId===l.userTeam?{...l,revision:l.revision+1,players:{...l.players,[id]:{...l.players[id]!,spell}}}:l);
   weather=(rain:boolean)=>this.apply(l=>l.phase==='offseason'?{...l,revision:l.revision+1,rules:{...l.rules,rain}}:l);
@@ -233,15 +242,18 @@ if(this.closed||this.stopping||this.conflicted()||l.phase==='recap'&&l.season>=l
 this.set({league:observeYear(l)});await this.saveLeague()
 }}catch(e){this.say((e as Error).message,'bad')}finally{this.set({busy:false})}
 }
-  offerRights=(id:string,bid:number)=>this.apply(l=>negotiate(l,id,bid));
-  localDeal=(id:string,y:number)=>this.apply(l=>retainLocal(l,id,y));
-  specialist=(role:string,name:string)=>this.apply(l=>specialist(l,role,name));
+  offerRights=(id:string,bid:number,years=1)=>this.apply(l=>negotiate(l,id,bid,years));
+  localDeal=(id:string,y:number,bid?:number)=>this.apply(l=>retainLocal(l,id,y,bid));
+  specialist=(role:string,name:string)=>this.manual('academy',l=>specialist(l,role,name));
  rehab=(id:string)=>this.apply(l=>treatment(l,id));
-  selectNation=(c:string,ids:string[],captain:string)=>this.apply(l=>selectNation(l,c,ids,captain));
+  selectNation=(c:string,ids:string[],captain:string)=>this.manual('national',l=>selectNation(l,c,ids,captain));
   packages=(r:Record<string,string>,b:number,c:'playoffs'|'title'|'appearances',s:number)=>this.apply(l=>packages(l,r,b,c,s));
   commercial=(fee:number,bonus:number)=>this.apply(l=>commercialDeal(l,fee,bonus));
   divide=(ids:string[],legs:number)=>this.apply(l=>tiers(l,ids,legs));
-  hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
+  overPlan=(n:number,pair:[string,string])=>this.manual('bowling',l=>({...l,revision:l.revision+1,overs:{...l.overs,[n]:pair}}));
+  captainPlan=(id:string,style:string)=>this.manual('captain',l=>({...l,revision:l.revision+1,skipper:{id,style}}));
+  jersey=(id:string,n:number,retire:boolean)=>this.apply(l=>jersey(l,id,n,retire));
+  hire=(role:string,name:string,years=1,pay?:number)=>this.manual('staff',l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));
   retainOffer = (id:string, salary:number) => this.apply(l => retainOffer(l,id,salary));
@@ -267,6 +279,8 @@ this.set({league:observeYear(l)});await this.saveLeague()
   watchNext = () => this.broadcast('next');
   private broadcast(focus: 'club' | 'next') {
     if (this.view.busy || this.view.broadcast || this.conflicted()) return;
+    const bid=pendingRight(this.view.league)
+    if(bid&&bid.round>=bid.deadline!-1){this.say('Match or decline the offer in Inbox before watching.','bad');return}
     try { this.set({ broadcast: prepareBroadcast(this.view.league,focus), message: null }); }
     catch (e) { if (!(e instanceof RuleError)) throw e; this.say(e.message,'bad'); }
   };
@@ -284,15 +298,21 @@ this.set({league:observeYear(l)});await this.saveLeague()
     let note = 'Stopped.', tone: Notice['tone'] = 'good';
     try {
       const run = simulate(this.view.league, mode);
+      let count=0;
       for (;;) {
         const step = run.next();
         if (step.done) { note = step.value; break; }
         this.set({ league: step.value });
+        if(++count%4!==0&&step.value.phase==='season'&&!this.stopping&&!this.closed)continue
         await this.saveLeague();
+        if(this.view.save.state==='failed')break
         if (this.conflicted()) break;
         if (this.stopping || this.closed) break;
       }
-    } catch (e) { if (!(e instanceof RuleError)) throw e; note = e.message; tone = 'bad'; } finally { this.set({ busy: false }); }
+    } catch (e) { if (!(e instanceof RuleError)) throw e; note = e.message; tone = 'bad'; } finally {
+      if(!this.conflicted()&&this.lastRevision!==this.view.league.revision&&this.view.save.state!=='failed')await this.saveLeague()
+      this.set({ busy: false });
+    }
     const records=this.view.league.records;
     const broken=(Object.keys(records) as (keyof League['records'])[]).filter(k=>previous[k]&&previous[k]!==records[k]);
     if(broken.length)note+=' · New league records: '+broken.map(k=>records[k]!.text).join(', ');
@@ -300,8 +320,8 @@ this.set({league:observeYear(l)});await this.saveLeague()
   }
   stopSim = () => { this.stopping = true; };
   playOne = () => this.apply(playMatch);
-  lineup = (ids: string[] | null) => this.apply((l) => setLineup(l, ids));
-  subs = (ids: string[] | null) => this.apply((l) => setSubs(l, ids));
+  lineup = (ids: string[] | null) => this.manual('lineup',(l) => setLineup(l, ids));
+  subs = (ids: string[] | null) => this.manual('lineup',(l) => setSubs(l, ids));
 
   // ---- offseason ----
 

@@ -122,6 +122,14 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
   const full = r.season.maxOvers * 6;
   for (const f of fixtures) {
     if (f.stage !== 'league' || !f.result) continue;
+    if (f.result.winner === 'NR') {
+      for (const id of [f.home, f.away]) {
+        const row = rows.get(id)!;
+        row.played++;
+        row.points += r.season.pointsForWin / 2;
+      }
+      continue;
+    }
     const [first,b]=f.result.innings,rain=f.result.rain;
     const a=rain?{...first,runs:rain.par,balls:rain.overs*6}:first;
     for (const [me, them] of [[a, b], [b, a]] as const) {

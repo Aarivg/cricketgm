@@ -1,3 +1,8 @@
+import {ledger} from './ledger.ts'
+import {archiveCircuits,networkOf} from './tours.ts'
+import {autoCaptain,delegated,manage} from './office.ts'
+import {pendingRight} from './affiliate.ts'
+import {chemistry} from './chemistry.ts'
 import {brokenPromise} from './management.ts'
 import {states} from './states.ts'
 import {motivationEffects} from './morale.ts'
@@ -232,6 +237,28 @@ export function fillSquads(l: League): League {
       notes.push({ teamId: id, text: `Signed ${want.name} on a fill contract (${formatCr(cost)}) to ${squad.length < r.squad.min ? 'reach the minimum squad' : 'be able to field a lawful XI'}.` });
       continue;
     }
+    // After the last real keeper is sold, seek a reserve from a club with cover.
+    // Preserve the contract price and both caps. Never sell the manager's players.
+    if (needWk && squad.length < r.squad.max && !free().some(p=>p.role==='WK'&&!p.overseas)) {
+      const reserve = Object.values(players)
+        .filter(p => p.role==='WK' && p.contract && p.contract.teamId!==id && p.contract.teamId!==l.userTeam &&
+          isAvailable(p,date) && p.contract.salary+after<=teams[id]!.purse &&
+          (!p.overseas || squad.filter(q=>q.overseas).length<r.squad.maxOverseas))
+        .sort((a,b)=>overall(a)-overall(b)||a.id.localeCompare(b.id))
+        .find(p=>{
+          const others=mine(p.contract!.teamId).filter(q=>q.id!==p.id);
+          return others.length>=r.squad.min && others.some(q=>q.role==='WK' && overall(q)>=overall(p)) && autoPick(others,r,date);
+        });
+      if(reserve){
+        const contract=reserve.contract!, from=contract.teamId, amount=contract.salary;
+        players[reserve.id]={...reserve,contract:{...contract,teamId:id}};
+        teams[from]={...teams[from]!,purse:teams[from]!.purse+amount};
+        teams[id]={...teams[id]!,purse:teams[id]!.purse-amount};
+        transactions.push({season:l.season,type:'transferred',teamId:id,playerId:reserve.id,amount,note:'Emergency keeper cover from '+from});
+        notes.push({teamId:id,text:'Acquired '+reserve.name+' from '+from+' for wicketkeeping cover at '+formatCr(amount)+'.'});
+        continue;
+      }
+    }
     // No room or money: free a place by releasing the least useful player who isn't covering the gap. Their salary comes back.
     const drop = squad.filter((p) => !(p.role === 'WK' && squad.filter((q) => q.role === 'WK').length === 1) && p.contract!.salary >= r.squad.minFillCostLakh)
       .sort((a, b) => (roleDepth(b, squad) - IDEAL[b.role]) - (roleDepth(a, squad) - IDEAL[a.role]) || overall(a) - overall(b) || (a.id < b.id ? -1 : 1))[0];
@@ -254,7 +281,7 @@ export const table = (l: League) => standings(teamIds(l), l.fixtures, l.rules);
 /** The XI a team will field on a date: the user's own pick when set, otherwise the strongest lawful side. */
 export function lineupFor(l: League, teamId: TeamId, date: string | null): { ids: string[]; problems: string[] } {
   const squad = squadOf(l, teamId);
-  const own = l.teams[teamId]!.lineup;
+  const own = teamId===l.userTeam&&delegated(l,'lineup')?null:l.teams[teamId]!.lineup;
   if (own) return { ids: own, problems: lineupProblems(own, squad, l.rules, date) };
   return projectedXI(l,teamId,date,squad);
 }
@@ -316,6 +343,7 @@ export function setLineup(l: League, ids: string[] | null): League {
 
 /** Plays exactly one match, the next on the list, and everything that follows from it. */
 export function playMatch(l: League, feed?: LiveBall[]): League {
+  l=manage(l)
   if(!l.fixtures[0]?.result)l=recruit(l);
   if (l.phase !== 'season' && l.phase !== 'playoffs') throw new RuleError('There is no match to play.');
   const f = nextFixture(l);
@@ -323,7 +351,22 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   const side = (teamId: TeamId) => {
     const x = lineupFor(l, teamId, f.date);
     if (x.problems.length) throw new RuleError(`${teamId === l.userTeam ? 'Your XI' : teamId} cannot play: ${x.problems.join(' ')}`);
-    return { teamId, fixedOrder: !!l.teams[teamId]!.lineup, toss: teamId === l.userTeam ? l.career.toss : undefined, xi: x.ids.map((id) => l.players[id]!), subs: subsFor(l, teamId, x.ids, f.date).map((id) => l.players[id]!) };
+    const unit = chemistry(
+      l,
+      teamId,
+      x.ids.map((id) => l.players[id]!),
+    );
+    return {
+      teamId,
+      pair: unit.pair,
+      cohesion: unit.boost,
+      skipper: teamId === l.userTeam ? (delegated(l,"captain")?autoCaptain(l,x.ids):l.skipper) : undefined,
+      overs: teamId === l.userTeam && !delegated(l,"bowling") ? l.overs : undefined,
+      fixedOrder: !!l.teams[teamId]!.lineup,
+      toss: teamId === l.userTeam ? l.career.toss : undefined,
+      xi: x.ids.map((id) => l.players[id]!),
+      subs: subsFor(l, teamId, x.ids, f.date).map((id) => l.players[id]!),
+    };
   };
   const home = side(f.home), away = side(f.away);
   // Each player carries his season-long lift or dip into every match.
@@ -340,7 +383,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
     const familiar =
       previous?.[p.id]?.[0] === s.teamId ? s.xi.filter((q) => previous[q.id]?.[0] === s.teamId).length : 0;
     boost[p.id] =
-      (familiar >= 5 ? familiar * (a.leadership >= 85 ? 0.1 : 0.06) : 0) -
+      s.cohesion+(familiar >= 5 ? familiar * (a.leadership >= 85 ? 0.1 : 0.06) : 0) -
       Math.max(0, tired(p, f.date) - 30) / 15 +
       (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) -
       recovery * 1.7 +
@@ -348,7 +391,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   }
   const events=feed??[];
   const start=events.length;
-  const result = simulateMatch({
+  const result = simulateMatch({knockout:f.stage!=="league",
     wear: l.fixtures.filter((x) => x.result && venueFor(l, x) === venueFor(l, f)).length,
     feed: events,
     seed: `${l.seed}|match|${f.id}`,
@@ -377,15 +420,24 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   }
   for (const inn of result.innings) { delete inn.practice; delete inn.analysis; delete inn.catches; }
   result.recap = matchRecap(result, players);
-  const fixtures = l.fixtures.map((x) => (x === f ? { ...f, result } : x));
+  const reserve = result.conditions.includes('played on reserve day');
+  const fixtures = l.fixtures.map((x) =>
+    x === f
+      ? {
+          ...f,
+          date: reserve ? new Date(Date.parse(f.date) + 86400000).toISOString().slice(0, 10) : f.date,
+          result,
+        }
+      : x,
+  );
   result.injuries = injure(l, players, played, f);
-  const records = updateRecords(l, players, f, result);
+  const records = result.winner==='NR'?l.records:updateRecords(l, players, f, result);
   let teams = l.teams;
   if (result.injuries.some((x) => x.teamId === l.userTeam)) teams = repairUserSide({ ...l, players, fixtures }, f);
   const mine = f.home === l.userTeam || f.away === l.userTeam;
   const extra = mine && rivalry(l,f.home,f.away).rating >= 24 ? 2 : 0;
   const fans = Math.min(100, Math.max(0, l.career.fans + (result.winner === l.userTeam ? 4+extra : -3-extra)));
-  const career = mine ? { ...l.career, fans } : l.career;
+  const career = mine&&result.winner!=='NR' ? { ...l.career, fans } : l.career;
   let n = next(l, { players, fixtures, records, teams, career });
   if (f.stage === 'league') {
     n = tradeMarket(matchWindow(rivalNetwork(n)),f);
@@ -564,7 +616,7 @@ const { profit, fans, bonus, sales } = finances({...l,career:{...l.career,spent:
     career: { ...l.career, budget: Math.max(0, l.career.budget + l.career.spent - sales + profit) + bonus },
     history: [...l.history, {
       payroll: Object.fromEntries(active(l).filter(p => p.contract).map(p => [p.id,[p.contract!.teamId,p.contract!.salary] as [string,number]])),
-      matches: l.fixtures.map(archiveMatch),
+      circuits:archiveCircuits(l),ledger:l.affiliate||l.office?ledger(l,l.season):undefined,matches: l.fixtures.map(archiveMatch),
       games: l.fixtures.map(f => [f.home,f.away,f.result!.winner] as [string,string,string]), stand: bestStand(l.fixtures),
       season: l.season, board: { profit, fans, bonus }, champion, runnerUp, table: rows,
       playoffs: po.map((f) => ({ id: f.stage, home: f.home, away: f.away, winner: f.result!.winner, score: scoreLine(f.result!) })),
@@ -575,7 +627,7 @@ const { profit, fans, bonus, sales } = finances({...l,career:{...l.career,spent:
   }));
 }
 
-export type SimMode = 'match' | 'week' | 'playoffs';
+export type SimMode = 'day' | 'match' | 'week' | 'playoffs';
 /**
  * Plays match by match, yielding the league after each one so it can be saved and shown.
  * Returns why it stopped. The route taken never changes a result, only where you pause.
@@ -589,13 +641,20 @@ export function* simulate(start: League, mode: SimMode): Generator<League, strin
   for (;;) {
     const f = nextFixture(l);
     if (!f || l.phase !== stage) return l.phase === 'playoffs' ? 'The league stage is over. Set your side for the playoffs.' : 'The season is over.';
+    if(mode==='day'&&f.date!==first.date)return 'Matchday complete.'
     if (mode === 'week' && Date.parse(f.date) >= weekEnd) return 'A week has been played.';
     const mineNow = f.home === l.userTeam || f.away === l.userTeam;
     if (mineNow) { const bad = lineupFor(l, l.userTeam, f.date).problems; if (bad.length) return `Your XI needs a change: ${bad.join(' ')}`; }
+    const old=pendingRight(l)
     l = playMatch(l);
     yield l;
+    const active=pendingRight(l)
+    if(active&&(!old||active.id!==old.id||active.round>=active.deadline!-1&&old.round!==active.round))return active.member.name+' · '+active.rival+' bid. Check Inbox before round '+active.deadline+' ends.'
     const m = l.fixtures.find((x) => x.id === f.id)!.result!;
-    const told = `${m.winner} beat ${m.winner === f.home ? f.away : f.home} ${m.superOver ? 'in the super over' : `by ${m.margin.split(',')[0]}`}.`;
+    const told =
+      m.winner === 'NR'
+        ? 'Match abandoned · Points shared'
+        : `${m.winner} beat ${m.winner === f.home ? f.away : f.home} ${m.superOver ? 'in the super over' : `by ${m.margin.split(',')[0]}`}.`;
     const offer = l.inquiries?.find(q => q.id === f.id && q.status === 'pending');
     if (offer) return told + ' ' + offer.partner + ' sent a trade offer. Open Trades to respond.';
     if (mode === 'match' && f.stage !== 'league') return told;
@@ -653,7 +712,9 @@ export function beginOffseason(l: League): League {
   const intake=l.rules.format?.kind==="history"?archiveClass(season,l.seed,players):newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
   if (l.rules.ipl&&l.rules.format?.kind!=='history') intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
   intake.push(...circuitIntake(l,[...known,...intake]));
-  const scouting=new Map(states(l.seed,l.season).teams.flatMap(t=>t.squad.map(p=>[p.id,p.points/t.games] as const)));
+  const scouting = new Map(
+    states(l.seed, l.season).teams.flatMap((t) => t.squad.map((p) => [p.id, p.points / t.games] as const)),
+  );
   for (const p of intake) {
     if(scouting.has(p.id))p.potential=Math.min(96,p.potential+Math.min(3,Math.floor(scouting.get(p.id)!/12)));
     players[p.id]={...p,domestic:p.domestic??domestic({...p,age:p.age-1},season-1,l.seed)};
@@ -684,7 +745,11 @@ export function beginOffseason(l: League): League {
     watch: [],
   });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
-  if(n.rules.tiers?.upper.length){const size=n.rules.tiers.upper.length,rows=l.history.at(-1)!.table;n.rules.tiers={...n.rules.tiers,upper:[...rows.slice(0,size-1),rows[size]!].map(t=>t.teamId)}}
+  if (n.rules.tiers?.upper.length) {
+    const size = n.rules.tiers.upper.length,
+      rows = l.history.at(-1)!.table;
+    n.rules.tiers = { ...n.rules.tiers, upper: [...rows.slice(0, size - 1), rows[size]!].map((t) => t.teamId) };
+  }
   const fmt=n.rules.format;
   if(fmt?.upper.length){
     const rows=l.history.at(-1)!.table;
@@ -712,7 +777,7 @@ export function developSeason(l: League): League {
     if (p.retired !== null) continue;
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const placement=loanLine(l,p);
-    const report = { ...p, ...(p.onLoan?{onLoan:false}:{}), domestic: placement?[placement]:p.contract ? [] : domestic(p, l.season, l.seed,1,1,l.affiliate) };
+    const report = { ...p, ...(p.onLoan?{onLoan:false}:{}), domestic: placement?[placement]:p.contract ? [] : domestic(p, l.season, l.seed,1,1,networkOf(l)) };
     const x = progress(
       report,
       l.season,
@@ -720,7 +785,7 @@ export function developSeason(l: League): League {
       norms,
       l.rules,
       level +
-        (placement&&p.contract?.teamId!==l.userTeam?(l.affiliate?.rivals?.find(r=>r.id===p.id&&r.year===l.season)?.investment??0):placement
+        (placement&&p.contract?.teamId!==l.userTeam?(networkOf(l)?.rivals?.find(r=>r.id===p.id&&r.year===l.season)?.investment??0):placement
           ? (Number(!!l.affiliate?.staff?.Coach)+(l.affiliate?.upgrades?.Coaching ?? 0)) * 0.5 +
             (l.affiliate?.upgrades?.Facilities ?? 0) * Math.min(1, placement.games / 8) +
             (p.profile.injuries.length ? (l.affiliate?.upgrades?.Medical ?? 0) * 0.4 : 0)
@@ -734,12 +799,15 @@ export function developSeason(l: League): League {
       prior,
       placement?.games,
     );
-    if(placement){
-const duty=l.affiliate?.moves.find(m=>m.season===l.season&&m.id===p.id)?.duty??'Auto';
-const goal=coaching(duty,placement.games,placement.runs,placement.wickets);
-if(goal.met&&goal.skill){const k=goal.skill as keyof typeof x.profile.skills;x.profile.skills={...x.profile.skills,[k]:Math.min(99,x.profile.skills[k]+2)}}
-if(goal.met&&duty==='Captain')x.profile.confidence=Math.min(3,x.profile.confidence+1)
-}
+    if (placement) {
+      const duty = l.affiliate?.moves.find((m) => m.season === l.season && m.id === p.id)?.duty ?? 'Auto';
+      const goal = coaching(duty, placement.games, placement.runs, placement.wickets);
+      if (goal.met && goal.skill) {
+        const k = goal.skill as keyof typeof x.profile.skills;
+        x.profile.skills = { ...x.profile.skills, [k]: Math.min(99, x.profile.skills[k] + 2) };
+      }
+      if (goal.met && duty === 'Captain') x.profile.confidence = Math.min(3, x.profile.confidence + 1);
+    }
     const usage = (p.seasons.find((s) => s.season === l.season)?.m ?? 0) + (placement?.games ?? 0);
     const evidence = (x.change.to - x.change.from) * Math.min(1, usage / 10);
     const revision = Math.round(

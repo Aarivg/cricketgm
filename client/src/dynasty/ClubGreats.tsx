@@ -42,6 +42,43 @@ export function ClubGreats(props: { l: League; game: DynastyGame; onPlayer: (id:
           <option key={t}>{t}</option>
         ))}
       </select>
+      <h3>Retirement ceremonies</h3>
+      {Object.entries(l.jerseys?.[team] ?? {})
+        .filter(([, q]) => q.retired)
+        .map(([id, q]) => (
+          <p key={id}>
+            {q.retired} · {team} retire #{q.number} in honour of {l.players[id]?.name}
+          </p>
+        ))}
+      {team === l.userTeam && (
+        <details>
+          <summary>Assign or retire a number</summary>
+          {Object.values(l.players)
+            .filter((p) => p.contract?.teamId === team || (p.retired && numbers.has(p.id)))
+            .map((p) => (
+              <form
+                key={p.id}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  props.game.jersey(p.id, Number(new FormData(e.currentTarget).get('number')), !!p.retired);
+                }}
+              >
+                {p.name}{' '}
+                <input
+                  name="number"
+                  type="number"
+                  min={1}
+                  max={99}
+                  required
+                  defaultValue={l.jerseys?.[team]?.[p.id]?.number}
+                />
+                <button disabled={!!l.jerseys?.[team]?.[p.id]?.retired} className="btn btn-line">
+                  {p.retired ? 'Retire permanently' : 'Assign'}
+                </button>
+              </form>
+            ))}
+        </details>
+      )}
       <h3>Greatest XI</h3>
       <p>{xi.map((id) => l.players[id]?.name).join(' · ') || 'Awaiting a complete eligible XI'}</p>
       <p>
@@ -54,7 +91,7 @@ export function ClubGreats(props: { l: League; game: DynastyGame; onPlayer: (id:
           <PName p={l.players[p.id]!} onOpen={props.onPlayer} />,
           p.role,
           p.points,
-          p.retired && p.points >= 3000 ? '#' + numbers.get(p.id) : '—',
+          l.jerseys?.[team]?.[p.id] ? '#' + l.jerseys[team]![p.id]!.number : '—',
         ])}
       />
     </section>

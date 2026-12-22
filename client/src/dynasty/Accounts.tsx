@@ -46,10 +46,10 @@ export function Accounts(props: { l: League; game: DynastyGame; onPlayer: (id: s
         </button>
         <h3>League operating estimates (₹L)</h3>
         <Grid
-          headers={['Club', 'Capacity', 'Sponsor', 'Payroll', 'Estimated net']}
+          headers={['Club', 'Capacity','Avg crowd', 'Sponsor', 'Payroll', 'Estimated net']}
           rows={Object.keys(l.teams).map((id) => {
             const x = commercial(l, id);
-            return [id, x.capacity, x.sponsor, x.payroll, x.net];
+            return [id, x.capacity,x.attendance, x.sponsor, x.payroll, x.net];
           })}
         />
       </details>

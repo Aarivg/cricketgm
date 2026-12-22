@@ -5,7 +5,9 @@ import { useState } from 'react';
 import { playoffPlaces } from '../../../shared/dynasty/season.ts';
 export function Constitution(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
-  const [upper,U]=useState(l.rules.tiers?.upper??[]),[legs,L]=useState(l.rules.tiers?.rounds??2);const [v, set] = useState([
+  const [upper, U] = useState(l.rules.tiers?.upper ?? []),
+    [legs, L] = useState(l.rules.tiers?.rounds ?? 2);
+  const [v, set] = useState([
       playoffPlaces(l),
       l.rules.lineup.maxOverseas,
       l.rules.purse.growthPerSeasonLakh,
@@ -19,7 +21,37 @@ export function Constitution(props: { l: League; game: DynastyGame; onPlayer: (i
     ];
   return (
     <section className="gm-panel">
-      <h2>League rules</h2><details><summary>Restructure divisions</summary><p>Check top-tier clubs. Leave all unchecked for one round-robin division. One club goes up and one down each year.</p>{Object.keys(l.teams).map(id=><label key={id}><input type="checkbox" checked={upper.includes(id)} onChange={()=>U(upper.includes(id)?upper.filter(x=>x!==id):[...upper,id])}/>{id}</label>)}<select value={legs} onChange={e=>L(+e.target.value)}>{[1,2,3].map(n=><option key={n} value={n}>{n} legs</option>)}</select><button disabled={l.phase!=='offseason'||!!l.rules.format} onClick={()=>props.game.divide(upper,legs)}>Replace schedule format</button></details>
+      <h2>League rules</h2>
+      <details>
+        <summary>Restructure divisions</summary>
+        <p>
+          Check top-tier clubs. Leave all unchecked for one round-robin division. One club goes up and one down
+          each year.
+        </p>
+        {Object.keys(l.teams).map((id) => (
+          <label key={id}>
+            <input
+              type="checkbox"
+              checked={upper.includes(id)}
+              onChange={() => U(upper.includes(id) ? upper.filter((x) => x !== id) : [...upper, id])}
+            />
+            {id}
+          </label>
+        ))}
+        <select value={legs} onChange={(e) => L(+e.target.value)}>
+          {[1, 2, 3].map((n) => (
+            <option key={n} value={n}>
+              {n} legs
+            </option>
+          ))}
+        </select>
+        <button
+          disabled={l.phase !== 'offseason' || !!l.rules.format}
+          onClick={() => props.game.divide(upper, legs)}
+        >
+          Replace schedule format
+        </button>
+      </details>
       <label>
         <input
           type="checkbox"
@@ -27,7 +59,7 @@ export function Constitution(props: { l: League; game: DynastyGame; onPlayer: (i
           disabled={l.phase !== 'offseason'}
           onChange={(e) => props.game.weather(e.target.checked)}
         />{' '}
-        Rain interruptions · simplified resource targets and reserve days
+        Rain interruptions · D/L Standard innings-break targets and reserve days
       </label>
       <p>
         Standard careers only, before offseason decisions. Growth recalculates the cap from the 2028 base. Custom

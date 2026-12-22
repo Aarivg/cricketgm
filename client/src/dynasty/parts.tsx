@@ -1,3 +1,4 @@
+import {trajectory} from '../../../shared/dynasty/potential.ts'
 import {Odds} from './Odds.tsx'
 import { Timeline } from './Timeline.tsx';
 import { scoutingRange as scoutBand } from '../../../shared/dynasty/potential.ts';
@@ -51,13 +52,14 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
   const moves = l.transactions.filter((t) => t.playerId === id);
   const start = p.ratings[0]?.[1];
   return (
-    <Dialog wide title={p.name} onClose={onClose}>
+    <Dialog wide title={p.name+(p.contract&&l.jerseys?.[p.contract.teamId]?.[p.id]?' · #'+l.jerseys[p.contract.teamId]![p.id]!.number:'')} onClose={onClose}>
       {game && <button className="btn btn-line" aria-pressed={!!l.shortlist?.includes(id)} disabled={game.view.busy}
         onClick={() => game.shortlist(id)}>{l.shortlist?.includes(id) ? '★ Shortlisted' : '☆ Add to shortlist'}</button>}
       <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
       <div className="gm-tabs">{['Overview','Stats','Development','Scouting','History'].map(name =>
         <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
       {page === 'Overview' && <>
+      <div className="player-line">{[['Age',p.age],['OVR',overall(p)],['POT',p.retired?'—':projection(l,p).pot],['Salary',p.contract?formatCr(p.contract.salary):'—'],['Matches',sum('m')],['Runs',sum('runs')],['Wickets',sum('wkts')]].map(([k,v])=><div key={k}><small>{k}</small><b>{v}</b></div>)}</div>
       <div className="split">
         <section>
           <h3>{p.origin === 'prospect' ? 'Identity' : p.origin === 'newcomer' ? 'Real player' : 'From the 2027 file'} {p.origin === 'prospect' ? <Src kind="sim">Fictional</Src> : p.origin === 'newcomer' ? <Src kind="real">Published roster</Src> : <Src kind="real" />}</h3>
@@ -100,7 +102,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
         game && !p.retired && l.phase !== 'recap' && <button className="btn btn-line" disabled={l.career.budget < scoutPrice} onClick={() => game.scout(id)}>Scout for {formatCr(scoutPrice)} · {formatCr(l.career.budget)} available</button>}
       {children}
       </>}
-      {page === 'Development' && <Development p={p} l={l}/>}
+      {page === 'Development' && <><PeerGraph l={l} p={p}/><Development p={p} l={l}/></>}
       {page === 'Scouting' && <><p>Scouted OVR {band.low}–{band.high} · {band.confidence} confidence</p><PlayerInsights p={p}/><NationalRecord p={p}/></>}
       {page === 'History' && <>
       <Timeline l={l} p={p}/>
@@ -146,7 +148,7 @@ export function MatchLine({ l, f, onOpen }: { l: League; f: Fixture; onOpen: (f:
         {[f.home, f.away].map((id, n) => (
           <span key={id} className={f.result?.winner === id ? 'fx-team won' : 'fx-team'}><Paddle id={id} size="s" /><span>{inn(id) ? inningsScore(inn(id)!) : n ? 'Away' : 'Home'}<small>{inn(id) ? `(${overs(inn(id)!.balls)})` : ''}</small></span></span>
         ))}
-        <span className="fx-note">{f.result ? `${f.result.winner} won${f.result.superOver ? ' the super over' : ` by ${f.result.margin.split(',')[0]}`}` : mine ? 'Your match' : ''}</span>
+        <span className="fx-note">{f.result?.winner==='NR'?'Points shared':f.result ? `${f.result.winner} won${f.result.superOver ? ' the super over' : ` by ${f.result.margin.split(',')[0]}`}` : mine ? 'Your match' : ''}</span>
       </button>
     </li>
   );
@@ -157,7 +159,7 @@ export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: (
   const name = (id: string) => l.players[id]?.name ?? id;
   return (
     <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
-      <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
+      <p><strong>{m.winner==='NR'?'No result · Points shared':teamName(m.winner)+' won'} {m.winner==='NR'?null:m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
       <Odds points={m.odds} team={m.innings[0].teamId}/>{m.recap && <p className="scout-note">{m.recap}</p>}
       {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
       {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}
@@ -179,3 +181,17 @@ export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: (
   );
 }
 export const signed = (n: number) => `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(3)}`;
+
+export function PeerGraph({l,p}:{l:League,p:DPlayer}){
+ const path=trajectory(l,p)
+ if(path.length<2)return <p className="muted">Rating curves appear after two season reviews.</p>
+ const x=(i:number)=>36+480*i/(path.length-1),y=(n:number)=>175-1.6*n
+ return <figure className="peer-chart"><figcaption><b>{p.name}</b> · OVR by age {path[0]?.peer&&<span> / {path[0].peer} · closest career</span>}</figcaption>
+ <svg viewBox="0 0 550 206" role="img" aria-label={'Rating history by age, '+path.map(v=>v.age+' years '+v.rating+' OVR').join(', ')}>
+ {[0,25,50,75,100].map(n=><g key={n}><path stroke="#dce2ea" d={'M34 '+y(n)+'h490'}/><text x={2} y={y(n)+4}>{n}</text></g>)}
+ {path.map((v,i)=>{const prev=path[i-1];return <g key={i}>
+ {i%Math.ceil(path.length/14)===0&&<text x={x(i)} y={197} textAnchor="middle">{v.age}</text>}
+ {(['rating','comparison'] as const).map(k=>{const n=v[k],last=prev?.[k],color=k==='rating'?'#0968c9':'#bb5d06'
+ return n==null?null:<g key={k}>{last!=null&&<line stroke={color} strokeWidth={2.5} x1={x(i-1)} y1={y(last)} x2={x(i)} y2={y(n)}/>}<circle cx={x(i)} cy={y(n)} r={3} fill={color}><title>{k==='rating'?p.name:v.peer} · {v.age} · {n}</title></circle></g>})}</g>})}
+ </svg></figure>
+}

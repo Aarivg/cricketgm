@@ -138,6 +138,8 @@ export interface Transaction {
   playerId: string; teamId: TeamId | null; amount: number | null; note?: string;
 }
 export interface SeasonRecord {
+  circuits?:import('./tours.ts').CircuitArchive[];
+  ledger?:string[][];
   matches?: ReturnType<typeof import('./rivalry.ts').archiveMatch>[];
   payroll?: Record<string,[string,number]>;
   games?: [string,string,string][];
@@ -201,9 +203,23 @@ minimum?:number;penalty?:number;
   source?: string;
 };
 export type Affiliate = {
-staff?:Record<string,string>;rehab?:Record<string,number>;
-rivals?:{team:string,club:string,index:number,id:string,name:string,year:number,bat:number,bowl:number,end?:number,investment:number}[];
-reserve?:number;deals?:Record<string,{pay:number,from:number,until:number}>;
+  staff?: Record<string, string>;
+  rehab?: Record<string, number>;
+  rivals?: {
+    team: string;
+    club: string;
+    index: number;
+    id: string;
+    name: string;
+    year: number;
+    bat: number;
+    bowl: number;
+    end?: number;
+    start?:number;
+    investment: number;
+  }[];
+  reserve?: number;
+  deals?: Record<string, { pay: number; from: number; until: number }>;
   upgrades?: Record<string, number>;
   index: number;
   club: string;
@@ -212,10 +228,17 @@ reserve?:number;deals?:Record<string,{pay:number,from:number,until:number}>;
   moves: Assignment[];
 };
 export interface League {
+  negotiationLog?:{name:string,date:string,detail:string,year:number}[];
+  placements?:Affiliate['rivals'];
+  circuitDay?:{year:number,day:number};
+  jerseys?:Record<string,Record<string,{number:number,retired?:number}>>;
+  skipper?:{id:string,style:string};
+  overs?:Record<string,[string,string]>;
   business?:Record<string,{capacity:number,year:number,bonus:number,fee:number}>;
   gmDeal?:{team:string,year:number,until:number,salary:number,mandate:string};
   national?:{country:string,ids:string[],captain:string,year:number};
-  rights?:Record<string,{year:number,bid:number,ask:number,round:number,rival?:string}>;
+  office?: {manual:string[], done?:string[], year?:number, log?:string[],read?:string[]};
+  rights?:Record<string,{year:number,bid:number,ask:number,round:number,rival?:string,offers?:{team:string,amount:number}[],closed?:boolean,years?:number}>;
   ticket?:number;
   affiliate?:Affiliate;
   hirings?:{season:number,team:string,name:string,role:string,pay:number,until:number}[];

@@ -1,3 +1,4 @@
+import {elapsedIndex,liveTable} from '../../../shared/dynasty/playback.ts'
 import {useMemo} from 'react';
 import {nextFixture,playMatch} from '../../../shared/dynasty/league.ts';
 import {curve} from '../../../shared/dynasty/wins.ts'
@@ -106,14 +107,21 @@ interface Props { match: Broadcast; game: DynastyGame; onScorecard: (f: Fixture)
 export function LivePlayoff({ match, game, onScorecard }: Props) {
   const { before: l, played: f, feed } = match;
   const parallel=useMemo(()=>{
- const scores:{id:string,feed:LiveBall[],home:string,away:string}[]=[];
+ const scores:{id:string,feed:LiveBall[],home:string,away:string,result:NonNullable<typeof f.result>}[]=[];
  let current=l;
- try{for(let n=0;n<10;n++){
+ try{for(let n=0;n<l.fixtures.length;n++){
  const other=nextFixture(current);
  if(!other||other.date>f.date)break;
  const balls:LiveBall[]=[];
  current=playMatch(current,balls);
- if(other.id!==f.id&&other.date===f.date)scores.push({id:other.id,feed:balls,home:other.home,away:other.away})
+ if (other.id !== f.id && other.date === f.date)
+   scores.push({
+     id: other.id,
+     feed: balls,
+     result: current.fixtures.find((g) => g.id === other.id)!.result!,
+     home: other.home,
+     away: other.away,
+   });
  }}catch{return scores}
  return scores
 },[l,f]);
@@ -159,7 +167,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
   const stateText = done ? 'Full time' : !playing ? 'Paused' : change ? 'Interval' : 'Live';
   const next = feed[at];
   const finish = result.superOver ? 'in the ' + result.margin + ' · ' + Math.max(...result.superOver.runs) + '–' + Math.min(...result.superOver.runs) : 'by ' + result.margin;
-  const situation = done ? teamName(result.winner) + ' won ' + finish :
+  const situation = done&&result.winner==='NR'?'No result · Points shared':done ? teamName(result.winner) + ' won ' + finish :
     change ? next!.target ? next!.teamId + ' need ' + next!.target + ' to win' : 'Scores level · Super Over next' :
     !last ? result.conditions.split('. ').at(-1) :
     target ? batting + ' need ' + need + ' from ' + left + (left === 1 ? ' ball' : ' balls') :
@@ -222,7 +230,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
           {result.impact.map(s => <p key={s.teamId}>{s.teamId} · {l.players[s.in]!.name} replaces {l.players[s.out]!.name}</p>)}
         </section>}
       </div>
-      {!!parallel.length&&<aside><strong>Elsewhere today</strong>{parallel.map(x=>{const b=x.feed[Math.min(at,x.feed.length)-1];return <p key={x.id}>{x.home} v {x.away} · {b?b.teamId+' '+b.runs+'/'+b.wkts+' · '+Math.floor(b.balls/6)+'.'+b.balls%6+' ov':'Starting soon'}</p>})}</aside>}<Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
+      {f.stage==='league'&&<details><summary>Live playoff race · completed results only</summary>{liveTable(l,[...parallel,{id:f.id,feed,result}],at,f.id).map(t=><p key={t.teamId}>{t.rank}. {t.teamId} · {t.points} pts · maximum {t.ceiling} · {t.status}</p>)}</details>}{!!parallel.length&&<aside><strong>Elsewhere today</strong>{parallel.map(x=>{const index=elapsedIndex(feed,at,x.feed),b=x.feed[index-1];return <p key={x.id}>{x.home} v {x.away} · {b?b.teamId+' '+b.runs+'/'+b.wkts+' · '+Math.floor(b.balls/6)+'.'+b.balls%6+' ov'+(index>=x.feed.length?' · Final '+x.result.winner:''):'Starting soon'}</p>})}</aside>}<Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
     </div>
   </main>;
 }

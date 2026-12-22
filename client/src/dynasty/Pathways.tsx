@@ -29,7 +29,7 @@ export function Pathways(props: { l: League; game: DynastyGame; onPlayer: (id: s
       <h2>Domestic pathways</h2>
       <details>
         <summary>{l.season - 1} state competition · simulated</summary>
-        <p>Only players in the source register are listed. State strength estimates cover missing squad places.</p>
+        <p>States with fewer than eleven registered cricketers share select sides with reserve players. Scores come from simulated deliveries.</p>
         <Grid
           headers={['State', 'Played', 'Wins', 'Run difference', 'Selected prospects']}
           rows={season.teams.map((t) => [
@@ -37,7 +37,7 @@ export function Pathways(props: { l: League; game: DynastyGame; onPlayer: (id: s
             t.games,
             t.wins,
             t.diff,
-            t.squad.map((p) => p.name + ' (' + p.points + ')').join(', '),
+            t.squad.map((p) => p.name+' · '+p.state+' ('+p.runs+' runs, '+p.wickets+' wickets)').join(', '),
           ])}
         />
         <Grid headers={['Home', 'Away', 'Runs', 'Runs away', 'Winner']} rows={season.fixtures} />

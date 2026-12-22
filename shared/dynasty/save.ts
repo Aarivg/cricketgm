@@ -115,7 +115,7 @@ const player = z.object({
   mood: z.object({ team:teamId,year:int,games:int,played:int,opportunity:int,role:int,pay:int,results:int,score:int.min(0).max(100),request:z.boolean() }).optional(),
   nationalEnd: int.optional(),
   international: z.array(z.object({season:int, games:money, runs:money, wickets:money, hundreds:money,
-    captain:z.boolean(), debut:z.boolean(), cup:z.string(), cupRuns:money, cupWickets:money})).optional(),
+    matches:z.array(z.object({date:z.string(),opponent:z.string(),event:z.string(),runs:money,wickets:money,score:money.optional(),against:money.optional(),winner:z.string().optional(),stage:z.string().optional()})).optional(),captain:z.boolean(), debut:z.boolean(), cup:z.string(), cupRuns:money, cupWickets:money})).optional(),
   circuitHistory:z.record(z.string(),z.array(z.object({event:z.string(),games:int,runs:money,wickets:int,rate:money,economy:num}))).optional(),
   domestic: z.array(z.object({ event: z.string(), games: int.positive(), runs: money, wickets: money, rate: money, economy: num })).optional(),
   profile: z.object({
@@ -146,13 +146,20 @@ const tradeOffer = z.object({
   share:int.min(-50).max(50).optional(),bonus:money.max(300).optional(),clause:z.enum(['playoffs','title','appearances']).optional(),
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
+const placements=z.array(z.object({team:teamId,club:z.string(),index:int.min(0).max(7),id:z.string(),name:z.string(),year:int,bat:num,bowl:num,start:num.min(0).max(1).optional(),end:num.min(0).max(1).optional(),investment:int.min(0).max(3)})).optional()
 const leagueSchema = z.object({
+ negotiationLog:z.array(z.object({name:z.string(),date:z.string(),detail:z.string(),year:int})).optional(),
+ placements,circuitDay:z.object({year:int,day:int.min(0).max(390)}).optional(),
+ jerseys:z.record(z.string(),z.record(z.string(),z.object({number:int.min(1).max(99),retired:int.optional()}))).optional(),
+ skipper:z.object({id:z.string(),style:z.enum(['Adaptive','Attack','Contain'])}).optional(),
+ overs:z.record(z.string(),z.tuple([z.string(),z.string()])).optional(),
  business:z.record(z.string(),z.object({capacity:int.min(1).max(100000),year:int,bonus:money,fee:money})).optional(),
  gmDeal:z.object({team:teamId,year:int,until:int,salary:money,mandate:z.string()}).optional(),
  national:z.object({country:z.string(),ids:z.array(z.string()).max(15),captain:z.string(),year:int}).optional(),
- rights:z.record(z.string(),z.object({year:int,bid:money,ask:money,round:int,rival:teamId.optional()})).optional(),
+ office:z.object({manual:z.array(z.string()),done:z.array(z.string()).optional(),read:z.array(z.string()).optional(),year:int.optional(),log:z.array(z.string()).optional()}).optional(),
+ rights:z.record(z.string(),z.object({year:int,bid:money,ask:money,round:int,rival:teamId.optional(),offers:z.array(z.object({team:teamId,amount:money})).optional(),closed:z.boolean().optional(),years:int.min(1).max(2).optional()})).optional(),
  ticket:int.min(200).max(3000).optional(),
- affiliate:z.object({staff:z.record(z.string(),z.string()).optional(),rehab:z.record(z.string(),int).optional(),reserve:money.optional(),deals:z.record(z.string(),z.object({pay:money,from:int,until:int})).optional(),upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({minimum:int.min(0).max(20).optional(),penalty:money.optional(),guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
+ affiliate:z.object({rivals:placements,staff:z.record(z.string(),z.string()).optional(),rehab:z.record(z.string(),int).optional(),reserve:money.optional(),deals:z.record(z.string(),z.object({pay:money,from:int,until:int})).optional(),upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({minimum:int.min(0).max(20).optional(),penalty:money.optional(),guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
   hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
@@ -172,7 +179,7 @@ const leagueSchema = z.object({
   teams: z.record(z.string(), z.object({ id: teamId, coach: z.string().optional(), style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
   fixtures: z.array(z.object({
     id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
-    result: z.object({ rain:z.object({overs:int.min(5).max(20),par:int.min(0)}).optional(),odds:z.array(num.min(0).max(100)).optional(), innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
+    result: z.object({ rain:z.object({overs:int.min(5).max(20),par:int.min(0)}).optional(),odds:z.array(num.min(0).max(100)).optional(), innings: z.tuple([innings, innings]), winner: z.union([teamId,z.literal("NR")]), margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
       impact: z.array(z.object({ teamId, in: z.string(), out: z.string(), innings: z.union([z.literal(1), z.literal(2)]) })).optional(),
       injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
     }).nullable(),
@@ -199,10 +206,12 @@ const leagueSchema = z.object({
   savedTrades: z.array(tradeOffer.extend({ season: int })).max(100).optional(),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()), shortlist: z.array(z.string()).optional(),
   history: z.array(z.object({
+    ledger:z.array(z.array(z.string())).optional(),
+    circuits:z.array(z.object({champion:z.string(),players:z.array(z.tuple([z.string(),z.string(),z.string()])),games:z.array(z.tuple([z.string(),z.string(),z.string(),z.string(),z.string(),z.array(z.tuple([money,money,money,money,money,money]))]))})).optional(),
     payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),
-    matches: z.array(z.object({odds:z.array(num.min(0).max(100)).optional(),first:teamId.optional(),id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,
-      winner:teamId, margin:z.string(), best:z.string(), close:z.boolean(), superOver:z.boolean(), score:z.string()})).optional(),
-    stand, games: z.array(z.tuple([teamId,teamId,teamId])).optional(),
+    matches: z.array(z.object({card:z.tuple([innings,innings]).optional(),odds:z.array(num.min(0).max(100)).optional(),first:teamId.optional(),id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,
+      winner:z.union([teamId,z.literal("NR")]), margin:z.string(), best:z.string(), close:z.boolean(), superOver:z.boolean(), score:z.string()})).optional(),
+    stand, games: z.array(z.tuple([teamId,teamId,z.union([teamId,z.literal("NR")])])).optional(),
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(8).max(20),
     playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
     board: z.object({ profit: int, fans: int, bonus: money }).optional(),
@@ -300,7 +309,17 @@ export function leagueProblems(l: League): string[] {
   if(l.previews?.some(p=>p.picks.some(x=>!known(x.id)))) out.push('Unknown player in season predictions.');
   const a=l.affiliate;
   if(a&&(!clubsFor(a.index).includes(a.club)||!Object.hasOwn(l.teams,a.owner)||a.joined<2027||a.joined>l.season||a.moves.some(m=>!known(m.id)||m.season<a.joined||m.season>l.season||(m.end??1)<m.start)))out.push('Invalid affiliate record.');
-  for(const p of Object.values(l.players))if(p.onLoan&&!a?.rivals?.some(r=>r.id===p.id&&r.year===l.season&&r.team===p.contract?.teamId&&r.end===undefined)&&(!a||p.contract?.teamId!==a.owner||!a.moves.some(m=>m.season===l.season&&m.id===p.id&&m.kind==='loan'&&m.end===undefined)))out.push('Invalid affiliate loan.');
+  for (const p of Object.values(l.players))
+    if (
+      p.onLoan &&
+      !(a?.rivals??l.placements)?.some(
+        (r) => r.id === p.id && r.year === l.season && r.team === p.contract?.teamId && r.end === undefined,
+      ) &&
+      (!a ||
+        p.contract?.teamId !== a.owner ||
+        !a.moves.some((m) => m.season === l.season && m.id === p.id && m.kind === 'loan' && m.end === undefined))
+    )
+      out.push('Invalid affiliate loan.');
   const traded = new Set<string>();
   for (const deal of l.trades ?? []) {
     const ids = [...deal.give, ...deal.get];

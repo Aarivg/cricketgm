@@ -198,7 +198,7 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
       </details>
       <div className="dock"><div className="dock-in dock-one">
         {problems.length > 0 && <p className="dock-hint" role="alert">{problems[0]}</p>}
-        <button className="btn btn-main" disabled={!team || !seed.trim() || problems.length > 0} onClick={() => onCreate(createLeague({ id: randomId(), name: name.trim() || `${teamName(team!)} dynasty`.slice(0, 40), seed: seed.trim(), userTeam: team!, rules: parsed }))}>{team ? 'Start the 2027 auction' : 'Pick a franchise to start'}</button>
+        <button className="btn btn-main" disabled={!team || !seed.trim() || problems.length > 0} onClick={() => onCreate({...createLeague({ id: randomId(), name: name.trim() || `${teamName(team!)} dynasty`.slice(0, 40), seed: seed.trim(), userTeam: team!, rules: parsed }),office:{manual:[]}})}>{team ? 'Start the 2027 auction' : 'Pick a franchise to start'}</button>
       </div></div>
     </div></div>
   );
@@ -249,7 +249,9 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
         <Shell switchLeague={() => { if (view.save.state === 'failed' || view.save.state === 'conflict') setMenu(true); else onLeave(); }} editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
           onPlayer={setPlayer} onTeam={setTeam} onMatch={setMatch}>{content}</Shell>}
       {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
-      {player && <PlayerDialog game={game} l={l} id={player} onClose={() => setPlayer(null)} />}
+      {player && <PlayerDialog key={player} game={game} l={l} id={player} onClose={() => setPlayer(null)}>
+ {l.phase==='season'&&l.players[player]?.contract&&<div className="mail-tools"><button className="btn btn-line" onClick={()=>{setPlayer(null);setTeam(l.players[player]!.contract!.teamId)}}>View team</button>
+ {l.players[player]!.contract!.teamId===l.userTeam&&<button className="btn btn-line" onClick={()=>{setPlayer(null);navigate('trainingPlans')}}>Training & tactics</button>}</div>}</PlayerDialog>}
       {match && <Scorecard l={l} f={match} onClose={() => setMatch(null)} />}
       {menu && (
         <Dialog title={l.name} onClose={() => { setMenu(false); setCopied(''); }}>

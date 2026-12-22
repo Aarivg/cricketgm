@@ -1,3 +1,4 @@
+import {milestones} from '../../../shared/dynasty/milestones.ts'
 import {seasonAwards} from '../../../shared/dynasty/career.ts';
 import {tour} from '../../../shared/dynasty/tours.ts';
 import {Odds} from './Odds.tsx'
@@ -45,7 +46,7 @@ function Daily({l,onMatch,onTeam}:Props) {
         return <div key={f.id} className="day-match">
           <div>{side(f.home)}{side(f.away)}</div>
           <div>{stageName(l,f)} · {ground(venue).name}<br/>
-            {m?<button className="linkish" onClick={()=>onMatch(f)}>{m.winner} won {m.superOver?'in a Super Over':'by '+m.margin} · Scorecard</button>:
+            {m?<button className="linkish" onClick={()=>onMatch(f)}>{m.winner==='NR'?'Points shared':m.winner+' won'} {m.winner==='NR'?null:m.superOver?'in a Super Over':'by '+m.margin} · Scorecard</button>:
               <span className="muted">{forecast(l.seed+'|match|'+f.id,venue,l.rules).text}</span>}
           </div>
         </div>;
@@ -67,7 +68,7 @@ function Log({l,onMatch,onTeam,onPlayer,year}:Props & {year:number}) {
     {!rows.length && <p>No completed matches on file for this season.</p>}
     {rows.map(m=><div className="office-line" key={m.id}>
       <div><strong>{niceDate(m.date)} · {m.score}</strong>
-        <div><button className="linkish" onClick={()=>onTeam(m.winner)}>{teamName(m.winner)}</button> won {m.superOver ? 'in a Super Over' : 'by '+m.margin}</div>
+        <div>{m.winner==='NR'?'Points shared':<button className="linkish" onClick={()=>onTeam(m.winner)}>{teamName(m.winner)}</button>} {m.winner==='NR'?'':'won'} {m.winner==='NR'?null:m.superOver ? 'in a Super Over' : 'by '+m.margin}</div>
       </div>
       <div>Player of the match<br/><PName p={l.players[m.best]!} onOpen={onPlayer}/></div>
       {!current&&m.odds&&<details><summary>Win probability</summary><Odds points={m.odds} team={m.first}/></details>}
@@ -99,7 +100,7 @@ function Seasons({page,l,onTeam}:Props) {
   const mine = l.userTeam;
   if (page==='achievements') {
     const first = (test:(h:League['history'][number])=>boolean)=>l.history.find(test)?.season;
-    const badges = [
+    const records=milestones(l);const badges = [...records.rows,
       ['Win with an U21 regular',first(h=>h.champion===(h.user.team??mine)&&Object.values(l.players).some(p=>p.age-((p.retired??l.season)-h.season)<21&&p.seasons.some(s=>s.season===h.season&&s.teamId===h.champion&&s.m>=6)))],
       ['Develop an MVP',first(h=>seasonAwards(l,h.season).mvp?.p.seasons.some(s=>s.season===h.season&&s.teamId===(h.user.team??mine))??false)],
       ['Win the affiliate double',first(h=>!!l.affiliate&&h.season>=l.affiliate.joined&&h.champion===l.affiliate.owner&&h.champion===(h.user.team??mine)&&tour(l.affiliate.index,l.seed,h.season,1,l.affiliate).champion===l.affiliate.club)],
@@ -113,7 +114,7 @@ function Seasons({page,l,onTeam}:Props) {
     ] as const;
     return <section><h2>GM achievements · {badges.filter(([,y])=>y).length} of {badges.length}</h2>
       {badges.map(([name,year])=><div key={name} className="office-line"><span>{name}</span><strong>{year??'Locked'}</strong></div>)}
-      <p className="muted">Milestones update at the end of each season.</p></section>;
+      <p className="muted">Milestones update at the end of each season.</p><h3>Youngest champions · estimated ages</h3>{records.youngest.map((p,i)=><p key={i}>{p.season} · {p.name} · {p.age}</p>)}</section>;
   }
   if(page==='gm') return <>
     <h2>Career · {years.filter(h=>h.champion===(h.user.team??mine)).length} titles</h2>

@@ -1,9 +1,17 @@
-import register from '../../data/world-cricketers.v1.json' with {type:'json'};
+import register from '../../data/world-cricketers.v1.json' with { type: 'json' };
 import archive from '../../data/eras.json' with { type: 'json' };
 const births = new Map(archive.filter((p) => !p.estimated).map((p) => [p.id, p.born]));
-import type { Affiliate } from './types.ts';
+import type { League, Affiliate } from './types.ts';
 import data from '../../data/circuits.json' with { type: 'json' };
 import { hash, mulberry32, roll } from '../rng.ts';
+export function networkOf(l: League): Affiliate | undefined {
+  return (
+    l.affiliate ??
+    (l.placements
+      ? { index: -1, owner: '', club: '', joined: l.season, moves: [], rivals: l.placements }
+      : undefined)
+  );
+}
 export const tours = [
   'BBL',
   'SA20',
@@ -33,7 +41,24 @@ type Member = Entry & {
   delivered: number;
   against: number;
 };
-type Game = { date?:string; a: string; b: string; stage: string; score: string; winner: string };
+type Game = {
+  card?: {
+    id: string;
+    name: string;
+    club: string;
+    runs: number;
+    balls: number;
+    wickets: number;
+    delivered: number;
+    against: number;
+  }[];
+  date?: string;
+  a: string;
+  b: string;
+  stage: string;
+  score: string;
+  winner: string;
+};
 function simulate(index: number, seed: string, year: number, fraction: number, affiliate?: Affiliate) {
   const source = data[index]!;
   const roster = (source.players as Entry[]).map((p) => ({
@@ -48,49 +73,90 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
     against: 0,
   }));
   const clubs = [...new Set(roster.map((p) => p.club))];
-  const transfers: { name: string; from: string; to: string;fee?:number }[] = [];
-  // Re-evaluate the market every year so a player who left never returns via a later swap.
-  // Move one expiring batter and bowler per club in separate windows, preserving squad size.
+  const transfers: { name: string; from: string; to: string; fee?: number }[] = [];
+  const auction: { name: string; from: string; to: string; fee: number; bidders: number }[] = [];
   for (let y = 2028; y <= year; y++) {
-    for (const bowling of [false, true]) {
-      const clubsInOrder = clubs
-        .slice()
-        .sort((a, b) => roll(seed + y + a + bowling) - roll(seed + y + b + bowling));
-      const picks = clubsInOrder
-        .map(
-          (t) =>
-            roster
-              .filter((p) => p.club === t && !((affiliate?.deals?.[p.id]?.from??Infinity)<y&&(affiliate?.deals?.[p.id]?.until??0)>=y) && (p.d ?? 0) > 30 === bowling)
-              .sort((a, b) => roll(seed + y + a.id) - roll(seed + y + b.id))[0],
-        )
-        .filter((p): p is Member => !!p);
-      const dest = picks.map((p) => p.club);
-const budget=new Map(clubs.map(t=>[t,100+Math.floor(roll(seed+t+y)*200)]));
-      if (picks.length > 1)
-        picks.forEach((p, i) => {
-          const eligible=dest.filter(t=>t!==p.club&&!(dest.length===2&&t===picks[i+1]?.club&&dest.includes(p.club)===false));
-const bids=eligible.map(t=>({t,price:Math.min(budget.get(t)!,Math.round((p.r+20*(p.w??0)+200)/(p.m+4)*(2+roll(seed+y+t+p.id)*3)))})).sort((a,b)=>b.price-a.price);
-const to=bids[0]?.t??dest[0]!;
-dest.splice(dest.indexOf(to),1);
-const fee=Math.min(bids[0]?.price??0,(bids[1]?.price??10)+5);
-budget.set(to,budget.get(to)!-fee);
-          if(y===year&&to!==p.club)transfers.push({name:p.name,from:p.club,to,fee});
-          p.club = to;
-        });
+    // Stagger two- and three-season deals. Keep the original bowling and batting quotas.
+    const pool = roster.filter((p) => {
+      const deal = affiliate?.deals?.[p.id];
+      if (deal && deal.from < y && deal.until >= y) return false;
+      const period = roll(seed + p.id + 'period') < 0.5 ? 2 : 3;
+      return (y + hash(p.id)) % period === 0;
+    });
+    const bowler = (p: Member) => (p.d ?? 0) > 30;
+    const demand = clubs.map((club) => {
+      const slots = pool.filter((p) => p.club === club);
+      return {
+        club,
+        bat: slots.filter((p) => !bowler(p)).length,
+        bowl: slots.filter(bowler).length,
+        cash: slots.length * 65 + Math.floor(roll(seed + y + club) * 100),
+      };
+    });
+    const value = (p: Member) => (p.r + 20 * (p.w ?? 0) + 200) / (p.m + 4);
+    for (const p of pool.sort((a, b) => value(b) - value(a))) {
+      const slot = bowler(p) ? 'bowl' : 'bat';
+      const bids = demand
+        .filter((d) => d[slot] > 0)
+        .map((d) => {
+          const limit = d.cash - 10 * (d.bat + d.bowl - 1);
+          const price = Math.max(
+            10,
+            Math.round(value(p) * (1.5 + roll(seed + y + d.club + p.id) * 2 + (d.club === p.club ? 0.15 : 0))),
+          );
+          return { d, price: Math.min(limit, price) };
+        })
+        .sort((a, b) => b.price - a.price);
+      const win = bids[0]!;
+      const fee = Math.min(win.price, (bids[1]?.price ?? 5) + 5);
+      win.d.cash -= fee;
+      win.d[slot]--;
+      const to = win.d.club;
+      if (y === year) {
+        auction.push({ name: p.name, from: p.club, to, fee, bidders: bids.length });
+        if (to !== p.club) transfers.push({ name: p.name, from: p.club, to, fee });
+      }
+      p.club = to;
     }
     // Release veterans only where the remaining registered squad covers a full XI and attack.
     for (const p of [...roster]) {
+      if ((affiliate?.deals?.[p.id]?.until ?? 0) >= y && (affiliate?.deals?.[p.id]?.from ?? y) < y) continue;
       const age = y - (births.get(p.id) ?? y);
       if (age < 38 || roll(seed + p.id + 'exit') > Math.min(1, (age - 37) * 0.2)) continue;
       const rest = roster.filter((q) => q.club === p.club && q !== p);
       if (rest.length >= 13 && rest.filter((q) => q.d).length >= 5) {
         roster.splice(roster.indexOf(p), 1);
-const next=register.players.filter(q=>q.country!=='India'&&q.entry<=y&&y-q.born<34&&!roster.some(x=>x.name===q.name)).sort((a,b)=>b.ovr-a.ovr)[0];
-if(next){
-const bowl=['AR','PACE','SPIN'].includes(next.role);
-roster.push({club:p.club,id:next.id,name:next.name,m:6,b:70,r:Math.round(next.ovr*1.5),d:bowl?110:0,c:bowl?150:0,w:bowl?6:0,games:0,runs:0,balls:0,wickets:0,delivered:0,against:0});
-if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ovr});
-}
+        const next = register.players
+          .filter(
+            (q, k) =>
+              k % tours.length === index &&
+              q.country !== 'India' &&
+              q.entry <= y &&
+              y - q.born < 34 &&
+              !roster.some((x) => x.name === q.name),
+          )
+          .sort((a, b) => b.ovr - a.ovr)[0];
+        if (next) {
+          const bowl = ['AR', 'PACE', 'SPIN'].includes(next.role);
+          roster.push({
+            club: p.club,
+            id: next.id,
+            name: next.name,
+            m: 6,
+            b: 70,
+            r: Math.round(next.ovr * 1.5),
+            d: bowl ? 110 : 0,
+            c: bowl ? 150 : 0,
+            w: bowl ? 6 : 0,
+            games: 0,
+            runs: 0,
+            balls: 0,
+            wickets: 0,
+            delivered: 0,
+            against: 0,
+          });
+          if (y === year) transfers.push({ name: next.name, from: 'Register', to: p.club, fee: next.ovr });
+        }
         if (y === year) transfers.push({ name: p.name, from: p.club, to: 'Retired' });
       }
     }
@@ -127,12 +193,15 @@ if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ov
     nrr: 0,
   }));
   const moves = affiliate?.index === index ? affiliate.moves.filter((m) => m.season === year) : [];
-  const placements=affiliate?.rivals?.filter(r=>r.index===index&&r.year===year)??[];
- const loans = [...moves.filter(m=>m.kind==='loan'),...placements.map(r=>({...r,start:.09,guaranteed:false,minimum:0,duty:'Auto'}))];
+  const placements = affiliate?.rivals?.filter((r) => r.index === index && r.year === year) ?? [];
+  const loans = [
+    ...moves.filter((m) => m.kind === 'loan'),
+    ...placements.map((r) => ({ ...r, start: r.start ?? 0.09, guaranteed: false, minimum: 0, duty: 'Auto' })),
+  ];
   for (const m of loans)
     roster.push({
       id: 'loan-' + m.id,
-      club: placements.find(r=>r.id===m.id)?.club??affiliate!.club,
+      club: placements.find((r) => r.id === m.id)?.club ?? affiliate!.club,
       name: m.name,
       m: 15,
       b: 120,
@@ -159,15 +228,19 @@ if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ov
           if (p.club !== t || unavailable.has(p.id)) return false;
           const loan = loans.find((m) => 'loan-' + m.id === p.id);
           const active = (start: number, end = 2) =>
-            games.length >= Math.floor(circuitClock(index,start)*fixtures.length) &&
-            games.length < Math.floor(circuitClock(index,end)*fixtures.length);
+            circuitClock(index, start) < 1 &&
+            games.length >= Math.floor(circuitClock(index, start) * fixtures.length) &&
+            (circuitClock(index, end) >= 1 ||
+              games.length < Math.floor(circuitClock(index, end) * fixtures.length));
           if (loan) return active(loan.start, loan.end);
           return !moves.some((m) => (m.source === p.id || m.name === p.name) && active(m.start, m.end));
         })
         .map((p) => ({
           p,
           weight:
-            (terms(p)?.guaranteed||p.games<(terms(p)?.minimum??0) ? 1000 : 0) + (terms(p)?.duty === 'Captain' ? 100 : 0) + p.m * (0.6 + random()),
+            (terms(p)?.guaranteed || p.games < (terms(p)?.minimum ?? 0) ? 1000 : 0) +
+            (terms(p)?.duty === 'Captain' ? 100 : 0) +
+            p.m * (0.6 + random()),
         }))
         .sort((a, b) => b.weight - a.weight)
         .map((x) => x.p);
@@ -231,6 +304,7 @@ if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ov
       }
       return { runs, w, balls: w === 10 ? limit : balls };
     }
+    const before = [...x.side, ...y.side].map((p) => ({ ...p }));
     const first = innings(x.side, y.attack),
       second = innings(y.side, x.attack, first.runs + 1);
     const tied = first.runs === second.runs;
@@ -250,6 +324,19 @@ if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ov
         row.nrr = block * (row.scored / row.balls - row.allowed / row.bowled);
       }
     games.push({
+      card: [...x.side, ...y.side].map((p, i) => {
+        const b = before[i]!;
+        return {
+          id: p.id,
+          name: p.name,
+          club: p.club,
+          runs: p.runs - b.runs,
+          balls: p.balls - b.balls,
+          wickets: p.wickets - b.wickets,
+          delivered: p.delivered - b.delivered,
+          against: p.against - b.against,
+        };
+      }),
       stage,
       a,
       b,
@@ -258,7 +345,7 @@ if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ov
     });
     return winner;
   }
-  const completed=Math.floor(fixtures.length*circuitClock(index,fraction));
+  const completed = Math.floor(fixtures.length * circuitClock(index, fraction));
   fixtures.forEach(([a, b], i) => {
     if (i < completed) game(a, b, 'League');
     else games.push({ stage: 'League', a, b, score: 'Scheduled', winner: '' });
@@ -274,12 +361,20 @@ if(y===year)transfers.push({name:next.name,from:'Register',to:p.club,fee:next.ov
       champion = game(q, game(q === a ? b : a, e, 'Qualifier 2'), 'Final');
     }
   }
-  games.forEach((g,i)=>g.date=circuitDate(index,year,i/fixtures.length));
-return { roster, unavailable, table, games, transfers, champion, source: source.season };
+  games.forEach((g, i) => (g.date = circuitDate(index, year, i / fixtures.length)));
+  return { roster, unavailable, table, games, auction, transfers, champion, source: source.season };
 }
 const cache = new Map<string, ReturnType<typeof simulate>>();
 export function tour(index: number, seed: string, year: number, fraction = 1, affiliate?: Affiliate) {
-  const key = JSON.stringify([index, seed, year, fraction, affiliate?.index === index ? affiliate : affiliate?.rivals?.filter(r=>r.index===index&&r.year===year)??null]);
+  const key = JSON.stringify([
+    index,
+    seed,
+    year,
+    fraction,
+    affiliate?.index === index
+      ? affiliate
+      : (affiliate?.rivals?.filter((r) => r.index === index && r.year === year) ?? null),
+  ]);
   let result = cache.get(key);
   if (!result) {
     result = simulate(index, seed, year, fraction, affiliate);
@@ -325,11 +420,72 @@ const clashes = data.map(
     ),
 );
 
-const starts=[-17,8,211,233,-27,166,0,318],duration=[44,33,29,34,35,29,42,25];
-export function circuitDate(i:number,y:number,part:number){return new Date(Date.UTC(y,0,1+starts[i]!+Math.floor(duration[i]!*part))).toISOString().slice(0,10)}
-export function circuitClock(i:number,progress:number){
-if(progress>=1)return progress;
-return Math.max(0,Math.min(1,(progress*390-30-starts[i]!)/duration[i]!))
+const starts = [-17, 8, 211, 233, -27, 166, 0, 318],
+  duration = [44, 33, 29, 34, 35, 29, 42, 25];
+export function circuitDate(i: number, y: number, part: number) {
+  return new Date(Date.UTC(y, 0, 1 + starts[i]! + Math.floor(duration[i]! * part))).toISOString().slice(0, 10);
+}
+export function circuitClock(i: number, progress: number) {
+  if (progress >= 1) return progress;
+  return Math.max(0, Math.min(1, (progress * 390 - 30 - starts[i]!) / duration[i]!));
 }
 
-export function seasonFraction(i:number,part:number){return (30+starts[i]!+duration[i]!*part)/390}
+export function seasonFraction(i: number, part: number) {
+  return (30 + starts[i]! + duration[i]! * part) / 390;
+}
+
+type Card = NonNullable<Game['card']>[number];
+export type CircuitArchive = {
+  champion: string;
+  players: [string, string, string][];
+  games: [string, string, string, string, string, [number, number, number, number, number, number][]][];
+};
+export function archiveCircuits(l: League): CircuitArchive[] | undefined {
+  if (l.season < 2027 || (!l.rules.ipl && !l.affiliate && !l.office)) return;
+  return tours.map((_, index) => {
+    const t = tour(index, l.seed, l.season, 1, networkOf(l));
+    const ids = new Map(t.roster.map((p, i) => [p.id, i]));
+    return {
+      champion: t.champion,
+      players: t.roster.map((p) => [p.id, p.name, p.club]),
+      games: t.games.map((g) => [
+        g.date!,
+        g.a,
+        g.b,
+        g.score,
+        g.winner,
+        (g.card ?? []).map((c) => [ids.get(c.id)!, c.runs, c.balls, c.wickets, c.delivered, c.against]),
+      ]),
+    };
+  });
+}
+export function pastTour(l: League, year: number, index: number) {
+  const archive = l.history.find((h) => h.season === year)?.circuits?.[index];
+  if (!archive) return tour(index, l.seed, year, 1, networkOf(l));
+  const roster = archive.players.map(([id, name, club]) => ({
+    id,
+    name,
+    club,
+    games: 0,
+    runs: 0,
+    wickets: 0,
+    balls: 0,
+    delivered: 0,
+    against: 0,
+  }));
+  const games = archive.games.map(([date, a, b, score, winner, rows]) => {
+    const card: Card[] = rows.flatMap(([i, runs, balls, wickets, delivered, against]) => {
+      const p = roster[i];
+      if (!p) return [];
+      p.games++;
+      p.runs += runs;
+      p.balls += balls;
+      p.wickets += wickets;
+      p.delivered += delivered;
+      p.against += against;
+      return [{ id: p.id, name: p.name, club: p.club, runs, balls, wickets, delivered, against }];
+    });
+    return { date, a, b, score, winner, card };
+  });
+  return { roster, games, champion: archive.champion };
+}

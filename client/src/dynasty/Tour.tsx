@@ -20,7 +20,7 @@ export function Tour({
     [club, C] = useState('');
   const index = tours.indexOf(event);
   if (index < 0 || year < 2027) return null;
-  const { table, games, transfers, roster, champion, source } = tour(
+  const { table, games, auction, transfers, roster, champion, source } = tour(
     index,
     seed,
     season,
@@ -83,7 +83,9 @@ export function Tour({
             ])}
         />
       </details>
-      <details>
+      {!!auction.length&&<details><summary>Local auction · {auction.length} contracts</summary>
+ <Grid headers={['Player','From','Winner','Bidders','Fee (₹L)']} rows={auction.filter(q=>!team||[q.from,q.to].includes(team)).map(q=>[q.name,q.from,q.to,q.bidders,q.fee])}/></details>}
+ <details>
         <summary>Transfers ({transfers.length})</summary>
         <Grid
           headers={['Player', 'From', 'To']}

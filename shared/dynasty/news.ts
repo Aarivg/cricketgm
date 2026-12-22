@@ -1,3 +1,4 @@
+import {tour} from './tours.ts'
 import { archiveMatch, rivalry } from './rivalry.ts';
 import { requestsMove } from './career.ts';
 import { standings } from './season.ts';
@@ -11,6 +12,51 @@ export interface Story {
 
 export function newsroom(l: League, mine=false): Story[] {
   const stories:Story[] = [];
+  const threads=new Map<string,NonNullable<League['negotiationLog']>>()
+  for(const e of l.negotiationLog??[])if(e.year>=l.season-1)threads.set(e.name,[...threads.get(e.name)??[],e])
+  for(const [name,entries] of [...threads].reverse().slice(0,4))if(entries.length>1)stories.push({tag:'Deal timeline',title:name+' · '+entries.at(-1)!.detail,detail:entries.slice(-4).map(e=>e.date+' '+e.detail).join(' → ')})
+  for(const h of l.history.slice(-2))for(const g of h.matches?.filter(m=>m.stage==='F')??[]){
+    const next=l.fixtures.find(f=>!f.result&&[f.home,f.away].includes(g.home)&&[f.home,f.away].includes(g.away))
+    if(next&&(!mine||[next.home,next.away].includes(l.userTeam)))stories.push({tag:'Final rematch',title:next.home+' host '+next.away,detail:g.winner+' won their '+h.season+' final. They meet again on '+next.date+'.',match:next})
+  }
+ for (const [id, r] of Object.entries(l.rights ?? {})) {
+   if (r.year !== l.season || !l.affiliate || r.closed) continue;
+   const name = tour(l.affiliate.index, l.seed, l.season, 0, l.affiliate).roster.find((p) => p.id === id)?.name;
+   if (!name) continue;
+   const signed = Object.values(l.players).find((p) => p.name === name)?.contract;
+   const state = signed
+     ? 'Signed with ' + signed.teamId
+     : r.rival
+       ? 'Matching deadline · round ' + (r.round + 2)
+       : 'Agent counters';
+   stories.push({
+     tag: 'Transfer watch',
+     title: name + ' · ' + state,
+     detail: (r.rival ?? l.affiliate.club) + ' offered terms worth ' + formatCr(r.ask),
+   });
+ }
+ for (const p of Object.values(l.players))
+   if (p.promise?.broken && p.promise.year >= l.season - 1 && (!mine || p.promise.club === l.userTeam))
+     stories.push({
+       tag: 'Dispute',
+       title: p.name + ' missed guaranteed appearances',
+       detail: p.promise.club + ' owe compensation' + (p.promise.release ? ' and a release option.' : '.'),
+       player: p.id,
+     });
+ if (l.gmDeal?.year === l.season)
+   stories.push({
+     tag: 'Board',
+     title: l.gmDeal.team + ' appoint new GM',
+     detail: l.gmDeal.mandate + ' · contract through ' + l.gmDeal.until,
+   });
+ for (const id of Object.keys(l.teams))
+   if (l.history.length && !l.history.at(-1)!.table.some((t) => t.teamId === id) && (!mine || id === l.userTeam))
+     stories.push({
+       tag: 'Expansion',
+       title: id + ' enter the league',
+       detail: 'The new ownership group starts its first season.',
+     });
+
   const a = l.affiliate;
   if (a && (!mine || a.owner === l.userTeam)) {
     for (const m of a.moves
@@ -57,6 +103,14 @@ export function newsroom(l: League, mine=false): Story[] {
   const played = l.fixtures.filter(f=>f.result && (!mine || [f.home,f.away].includes(l.userTeam)));
   for (const m of played.slice(-10).reverse()) {
     const result = m.result!, f = archiveMatch(m), loser = f.winner===f.home ? f.away : f.home;
+    if (f.winner === 'NR') {
+      stories.push({
+        tag: 'Rain',
+        title: f.home + ' and ' + f.away + ' share points',
+        detail: 'Chase washed out',
+      });
+      continue;
+    }
     const derby = rivalry(l,f.home,f.away,l.fixtures.indexOf(m));
     const star = l.players[f.best]!.name;
     const fan = f.close ? 'I couldn’t sit down for that last over.' :

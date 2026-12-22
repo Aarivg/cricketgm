@@ -1,3 +1,4 @@
+import {nextMegaAfter} from '../../../shared/dynasty/rules.ts'
 import { localScout, coaching } from '../../../shared/dynasty/affiliate.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { useState } from 'react';
@@ -98,7 +99,7 @@ export function AffiliateOffice({
         Since {a.joined} · {formatCr(market.purse)} available · {market.slots} squad places ·{' '}
         {market.overseasSlots} overseas places
       </p>
-      <h3>Development loans</h3>
+      <details><summary>Development loans and recalls</summary>
       <label>
         Minimum starts (₹5L each){' '}
         <input
@@ -163,7 +164,7 @@ export function AffiliateOffice({
           ];
         })}
       />
-      <h3>Promotions</h3>
+      </details><h3>Promotions</h3>
       <p>
         Exclusive through round 3. Offer below asking to negotiate. Match a rival within two rounds or lose the
         player. One promotion per year. Salary covers remaining IPL matches. Ages, roles and ratings are estimates
@@ -188,9 +189,10 @@ export function AffiliateOffice({
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                game.offerRights(m.id, Number(new FormData(e.currentTarget).get('bid')));
+                const form=new FormData(e.currentTarget);game.offerRights(m.id,Number(form.get('bid')),Number(form.get('years')??1));
               }}
             >
+              <select name="years" aria-label={'Contract length for '+m.name} defaultValue={l.rights?.[m.id]?.years??1}><option value={1}>This season</option>{l.season+1<nextMegaAfter(l.rules,l.season)&&l.season<l.rules.finalSeason&&<option value={2}>Two seasons</option>}</select>
               <input
                 aria-label={'Offer in lakh for ' + m.name}
                 name="bid"
@@ -216,7 +218,7 @@ export function AffiliateOffice({
               </>
             ) : (
               <button className="btn btn-line" onClick={() => select(m.id)}>
-                Promote · {formatCr(salary)}
+                {rival?'Match':'Promote'} · {formatCr(salary)}{l.rights?.[m.id]?.year===l.season&&l.rights[m.id]?.years===2?' × 2 years':''}
               </button>
             )),
         ])}

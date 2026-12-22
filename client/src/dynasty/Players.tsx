@@ -75,7 +75,7 @@ const change: Column = {
   },
   format: n => n > 0 ? '+' + n : String(n),
 };
-const byView = { Bios:bios, Overview: [skills[0]!, change, skills[7]!, contracts[1]!, contracts[2]!, matches, batting[1]!, batting[4]!, bowling[1]!, bowling[4]!], Ratings: [skills[0]!, change, ...skills.slice(1)], Contracts: contracts, Batting: batting, Bowling: bowling };
+const byView = { Bios:bios, Overview: [skills[0]!, change,contracts[1]!, contracts[2]!, matches, batting[1]!, bowling[1]!, skills[7]!], Ratings: [skills[0]!, change, ...skills.slice(1)], Contracts: contracts, Batting: batting, Bowling: bowling };
 function show(c: Column, r: Row) {
   const value = c.value(r);
   return typeof value === 'number' && c.format ? c.format(value) : value ?? '—';
@@ -147,7 +147,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
     market?.open ? {label:'Cost',value:({p})=>market.quote(p).salary,format:n=>formatCr(Number(n))} : overview && next ? selection : club,
     { label:'Role', value: ({p}) => p.role },
     ...(!stats ? [{ label:'Age', title:'Estimated age', value: ({p}: Row) => p.age }] : []),
-    ...(overview ? [{label:'Mood', title:'Player happiness out of 100',value:({p}:Row)=>happiness(l,p)?.score??null}] : []),
+    ...(overview&&!next ? [{label:'Mood', title:'Player happiness out of 100',value:({p}:Row)=>happiness(l,p)?.score??null}] : []),
     ...byView[mode].flatMap(c => c.label === 'Ovr' ? [c, {
       label:'Pot', title:'Projected peak overall · 75th percentile',
       value: ({p}:Row) => p.retired ? null : projection(l,p).pot,
@@ -206,7 +206,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
       </div>
     </Dialog>}
     {start === 'compare' && <p>Check two or three players below. Your selections stay checked while you change teams or search for a name.</p>}
-    <div className="gm-tabs">{views.filter(v => (v !== 'Overview' || start === 'roster') && (start !== 'unsigned' || v === 'Ratings' || v === 'Contracts' || v === 'Bios')).map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
+    <div className="gm-tabs">{views.filter(v => !(start==='roster'&&v==='Contracts') && (v !== 'Overview' || start === 'roster') && (start !== 'unsigned' || v === 'Ratings' || v === 'Contracts' || v === 'Bios')).map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
       setMode(v); setSort({ key:'', desc:true }); setIndex(0);
       if (!l.teams[team]) setTeam('');
     }}>{v}</button>)}</div>
@@ -233,7 +233,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
         <option value="">All players</option>{['Domestic','Overseas','Under 25','Injured'].map(f => <option key={f}>{f}</option>)}
       </select>
     </div>
-    <div className="gm-selection">
+    <div className="gm-selection" hidden={start==='roster'&&!picked.length}>
       <button className="btn btn-line" disabled={picked.length < 2} onClick={() => setComparing(true)}>Compare ({picked.length}/3)</button>
       {picked.map(id => <button key={id} className="linkish" onClick={() => setPicked(picked.filter(x => x !== id))}>{l.players[id]!.name} ×</button>)}
       {!picked.length && <small>Check up to three players to compare. Stars save players to your career shortlist.</small>}
@@ -256,7 +256,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
               <button className="gm-star" disabled={game.view.busy} aria-pressed={saved} aria-label={'Shortlist ' + p.name} onClick={() => game.shortlist(p.id)}>{saved ? '★' : '☆'}</button>
               <PName p={p} onOpen={onPlayer}/>{p.injury && <span title={p.injury.what} className="gm-hurt">+{p.injury.left}</span>}
             </div></td>
-            {cols.slice(1).map(c => <td key={c.label} className={sortCol === c ? 'sorted' : ''}>{terms && c.label==='Cost' ?
+            {cols.slice(1).map(c => <td key={c.label} className={c===change?(Number(c.value(row))>0?'gain':Number(c.value(row))<0?'loss':''):sortCol===c?'sorted':''}>{terms && c.label==='Cost' ?
               terms.issue ? <span>{show(c,row)}<br/><small>{terms.issue}</small></span> :
                 <button className="linkish sign-agent" disabled={game.view.busy || game.view.save.state==='conflict'} onClick={()=>setOffer({p,salary:terms.salary})}>Sign · {show(c,row)}</button>
               : show(c,row)}</td>)}

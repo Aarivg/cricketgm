@@ -21,19 +21,9 @@ export function finances(l: League) {
   const sales = (l.trades ?? []).reduce((sum, t) => sum + (t.club === l.userTeam && t.season === l.season ? Math.max(0,-t.cash) : 0), 0);
   const cap = !l.rules.format && l.season === 2027 ? 13000 : capFor(l.rules, l.season);
   const gates = rivalryIncome(l);
-  const price = l.ticket ?? 800,
-    home = played.filter((f) => f.home === l.userTeam).length;
-  const deal=commercial(l,l.userTeam);
-  const tickets = played
-    .filter((f) => f.home === l.userTeam)
-    .reduce(
-      (sum, f) =>
-        sum +
-        Math.round(
-          price * (deal.capacity/100000) * Math.min(1, (f.result!.winner === l.userTeam ? 1.1 : 0.95) * Math.pow(800 / price, 1.3)),
-        ),
-      0,
-    );
+  const home=played.filter(f=>f.home===l.userTeam).length
+  const deal=commercial(l,l.userTeam)
+  const tickets=deal.tickets
   const merchandise = l.career.fans * 8,
     sponsors = cap - 1600 - home * 200+deal.sponsor,
     affiliateIncome = l.affiliate?.owner === l.userTeam ? played.length * 5 : 0;
@@ -54,7 +44,8 @@ export function finances(l: League) {
       (l.players[t.get[0]!]!.seasons.find(s=>s.season===l.season)?.stints??l.players[t.get[0]!]!.seasons).some(s=>s.season===l.season&&s.teamId===l.userTeam&&s.m>=5);
     return n+(triggered?0:t.bonus!);
   },0);
-  const profit = revenue - payroll - l.career.spent + refunds + (playoffs ? 0 : l.career.playoffEscrow??0);
+  const gmPay=l.gmDeal?.team===l.userTeam&&l.gmDeal.year<=l.season&&l.gmDeal.until>=l.season?l.gmDeal.salary:0;
+  const profit = revenue - payroll - gmPay - l.career.spent + refunds + (playoffs ? 0 : l.career.playoffEscrow??0);
   const bonus = (playoffs ? 300 : 0) + (profit > 0 ? 200 : 0);
   return {
     tickets,
@@ -73,6 +64,7 @@ export function finances(l: League) {
 }
 
 export function matchRecap(m: MatchResult, players: League['players']): string {
+if(m.winner==='NR')return 'Rain prevents the chase. Both sides take one point.';
   const star = players[m.best]!;
   const batting = m.innings.flatMap(i => i.bat).find(x => x.id === star.id);
   const bowling = m.innings.flatMap(i => i.bowl).find(x => x.id === star.id);
@@ -150,7 +142,9 @@ export function agentTerms(l: League, p: DPlayer) {
       : demand === 'Leadership role' && p.age < 27
         ? 0.04
         : 0;
-  const adjustment = motivationEffects(p).premium+(staying&&mood&&mood.played<mood.games/2?motivationEffects(p).ambition:0)+
+  const adjustment =
+    motivationEffects(p).premium +
+    (staying && mood && mood.played < mood.games / 2 ? motivationEffects(p).ambition : 0) +
     rolePremium +
     (50 - reputation(l, l.userTeam).score) / 700 +
     premium +

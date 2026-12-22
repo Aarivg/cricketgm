@@ -6,17 +6,35 @@ export function commercial(l: League, id: string) {
     capacity = contract?.capacity ?? 25000;
   const matches = l.fixtures.filter((f) => f.result && [f.home, f.away].includes(id)),
     wins = matches.filter((f) => f.result!.winner === id).length;
-  const sponsor = contract?.year === l.season ? contract.fee + wins * contract.bonus : 0;
+  const sponsor =
+    contract?.year === l.season
+      ? contract.fee + wins * contract.bonus
+      : id === l.userTeam
+        ? 0
+        : 100 + Math.floor(roll(id + l.seed + l.season) * 150) + 15 * wins;
   const payroll = Object.values(l.players).reduce(
     (sum, p) => sum + (p.contract?.teamId === id ? p.contract.salary : 0),
     0,
   );
-  const tickets =
-    (matches.filter((f) => f.home === id).length * capacity * (id === l.userTeam ? (l.ticket ?? 800) : 800)) /
-    100000;
+  const home = matches.filter((f) => f.home === id);
+  const price = id === l.userTeam ? (l.ticket ?? 800) : 800;
+  const fans = id === l.userTeam ? l.career.fans : 40 + Math.floor(roll(l.seed + id) * 31);
+  const turnout = home.map((f) => {
+    const prior = matches.filter((m) => m.date < f.date).slice(-5);
+    const form = prior.filter((m) => m.result?.winner === id).length / Math.max(1, prior.length);
+    const weekend = [0, 6].includes(new Date(f.date).getUTCDay());
+    const demand =
+      25000 *
+      (0.52 + fans / 200 + form * 0.22 + (weekend ? 0.1 : 0) + (f.stage === 'league' ? 0 : 0.22)) *
+      (800 / price) ** 1.3;
+    return Math.min(capacity, Math.round(demand));
+  });
+  const attendance = Math.round(turnout.reduce((a, b) => a + b, 0) / Math.max(1, home.length));
+  const tickets = turnout.reduce((sum, x) => sum + Math.round((x * price) / 100000), 0);
   const overhead = (Math.ceil(capacity / 200) * matches.length) / 10;
   return {
     capacity,
+    attendance,
     sponsor,
     wins,
     payroll,
