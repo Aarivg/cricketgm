@@ -70,3 +70,13 @@ export function motivations(p: DPlayer) {
     competitiveness: grade('Winner'),
   };
 }
+
+export function motivationEffects(p: DPlayer) {
+  const m = motivations(p);
+  return {
+    premium: (m.money - m.loyalty) / 1200,
+    practice: (m.professionalism - 50) / 125,
+    exit: (50 - m.competitiveness) / 1800,
+    ambition: (m.ambition - 50) / 1500,
+  };
+}

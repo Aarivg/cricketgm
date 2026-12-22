@@ -1,3 +1,8 @@
+import {brokenPromise} from './management.ts'
+import {states} from './states.ts'
+import {motivationEffects} from './morale.ts'
+import {coaching,accounts} from './affiliate.ts';
+import {rivalNetwork,matchWindow} from './affiliate.ts';
 function tired(p:DPlayer,date:string){
 const days=p.load?Math.max(0,(Date.parse(date)-Date.parse(p.load.date))/86400000):0;
 return Math.max(0,(p.load?.stress??0)-(days||0)*(5+attributes(p).fitness/12))
@@ -383,7 +388,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   const career = mine ? { ...l.career, fans } : l.career;
   let n = next(l, { players, fixtures, records, teams, career });
   if (f.stage === 'league') {
-    n = tradeMarket(n,f);
+    n = tradeMarket(matchWindow(rivalNetwork(n)),f);
     if (fixtures.some(x => !x.result)) return n;
   }
   const follow = nextPlayoff(table(n), fixtures, l.season, l.rules);
@@ -548,7 +553,12 @@ function closeSeason(l: League): League {
   const stage = (id: string) => roundName(l, id);
   const players = { ...l.players };
   for (const p of active(l)) players[p.id] = { ...p, mood:happiness(l,p), ratings: [...p.ratings, [l.season, overall(p)]] };
-  const { profit, fans, bonus, sales } = finances(l);
+  let settlement=0;
+for(const p of Object.values(players))if(p.promise&&brokenPromise(p,l.season)){
+ players[p.id]={...p,promise:{...p.promise,broken:true},profile:{...p.profile,confidence:-2}};
+ if(p.promise.club===l.userTeam)settlement+=Math.ceil((p.contract?.salary??0)*.1)
+}
+const { profit, fans, bonus, sales } = finances({...l,career:{...l.career,spent:l.career.spent+settlement}});
   return developSeason(next(l, {
     phase: 'recap', players,
     career: { ...l.career, budget: Math.max(0, l.career.budget + l.career.spent - sales + profit) + bonus },
@@ -617,6 +627,7 @@ export function beginOffseason(l: League): League {
   if (l.phase !== 'recap') throw new RuleError('Finish the season first.');
   if (l.season === l.rules.finalSeason) throw new RuleError(`${l.season} is the last season of this dynasty.`);
   const season = l.season + 1;
+  if(l.affiliate)l={...l,affiliate:{...l.affiliate,reserve:Math.max(0,accounts(l).cash+150)}};
   if (l.agedFor >= season) throw new RuleError('Players have already aged for this season.');
   l = developSeason(l); // a save from before ratings moved at the close of the season
   const mega = isMegaSeason(l.rules, season);
@@ -634,6 +645,7 @@ export function beginOffseason(l: League): League {
     if (retires(old, p, l, season)) { p.retired = season; if (p.international?.length) p.nationalEnd ??= season; p.contract = null; log('retired', p, team, null); }
     else if (!team && p.unsigned >= l.rules.retirement.unsignedSeasonsToLeave && p.age >= l.rules.retirement.unsignedMinAge
       && roll(`${l.seed}|${season}|leave|${p.id}`) < l.rules.retirement.leaveChance) { p.retired = season; log('left', p, null, null, 'Unsigned for several seasons'); }
+    else if(p.promise?.broken&&p.promise.year===season-1&&p.promise.release&&p.contract?.teamId===p.promise.club){log('released',p,team,null,'Appearance clause triggered');p.contract=null}
     else if (!mega && p.contract && p.contract.until < season) { log('expired', p, team, p.contract.salary); p.contract = null; }
     players[p.id] = p;
   }
@@ -641,7 +653,9 @@ export function beginOffseason(l: League): League {
   const intake=l.rules.format?.kind==="history"?archiveClass(season,l.seed,players):newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
   if (l.rules.ipl&&l.rules.format?.kind!=='history') intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
   intake.push(...circuitIntake(l,[...known,...intake]));
+  const scouting=new Map(states(l.seed,l.season).teams.flatMap(t=>t.squad.map(p=>[p.id,p.points/t.games] as const)));
   for (const p of intake) {
+    if(scouting.has(p.id))p.potential=Math.min(96,p.potential+Math.min(3,Math.floor(scouting.get(p.id)!/12)));
     players[p.id]={...p,domestic:p.domestic??domestic({...p,age:p.age-1},season-1,l.seed)};
     log('newcomer',p,null,null);
   }
@@ -670,6 +684,7 @@ export function beginOffseason(l: League): League {
     watch: [],
   });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
+  if(n.rules.tiers?.upper.length){const size=n.rules.tiers.upper.length,rows=l.history.at(-1)!.table;n.rules.tiers={...n.rules.tiers,upper:[...rows.slice(0,size-1),rows[size]!].map(t=>t.teamId)}}
   const fmt=n.rules.format;
   if(fmt?.upper.length){
     const rows=l.history.at(-1)!.table;
@@ -705,12 +720,12 @@ export function developSeason(l: League): League {
       norms,
       l.rules,
       level +
-        (placement
-          ? (l.affiliate?.upgrades?.Coaching ?? 0) * 0.5 +
+        (placement&&p.contract?.teamId!==l.userTeam?(l.affiliate?.rivals?.find(r=>r.id===p.id&&r.year===l.season)?.investment??0):placement
+          ? (Number(!!l.affiliate?.staff?.Coach)+(l.affiliate?.upgrades?.Coaching ?? 0)) * 0.5 +
             (l.affiliate?.upgrades?.Facilities ?? 0) * Math.min(1, placement.games / 8) +
             (p.profile.injuries.length ? (l.affiliate?.upgrades?.Medical ?? 0) * 0.4 : 0)
           : 0) +
-        (personality(p) === 'Professional' ? 0.4 : 0) +
+        motivationEffects(p).practice+(personality(p) === 'Professional' ? 0.4 : 0) +
         (p.contract?.teamId === l.userTeam
           ? ((l.career.departments?.Coaching ?? 0) + staffing(l, 'Coaching')) * 0.4
           : p.contract
@@ -719,6 +734,12 @@ export function developSeason(l: League): League {
       prior,
       placement?.games,
     );
+    if(placement){
+const duty=l.affiliate?.moves.find(m=>m.season===l.season&&m.id===p.id)?.duty??'Auto';
+const goal=coaching(duty,placement.games,placement.runs,placement.wickets);
+if(goal.met&&goal.skill){const k=goal.skill as keyof typeof x.profile.skills;x.profile.skills={...x.profile.skills,[k]:Math.min(99,x.profile.skills[k]+2)}}
+if(goal.met&&duty==='Captain')x.profile.confidence=Math.min(3,x.profile.confidence+1)
+}
     const usage = (p.seasons.find((s) => s.season === l.season)?.m ?? 0) + (placement?.games ?? 0);
     const evidence = (x.change.to - x.change.from) * Math.min(1, usage / 10);
     const revision = Math.round(
@@ -768,7 +789,7 @@ function retires(old: DPlayer, p: DPlayer, l: League, season: number): boolean {
       : 0;
   const chance =
     exit +
-    band.chance +
+    (band.chance<1?motivationEffects(p).exit:0)+band.chance +
     (played < 4 ? l.rules.retirement.unusedBonus : 0) -
     (overall(p) >= 82 ? band.chance * 0.4 : 0);
   return roll(`${l.seed}|${season}|retire|${p.id}`) < chance;

@@ -1,3 +1,4 @@
+import {availability} from './trades.ts'
 import { direction,timelineFit } from './direction.ts';
 import { happiness } from './morale.ts';
 import { rights, starFloor } from './tradeValue.ts';
@@ -26,6 +27,7 @@ function plan(l: League, row: TableRow, cutoff: number, total: number, date: str
   const youth = team.style === 'youth' || rebuild || mode==='Develop';
   const roles = new Map(ROLES.map(role => [role,fit.filter(p => p.role === role)]));
   const surplus = fit.filter(p => {
+    if(availability(l,p)==='Protected')return false;
     if (moved(l,p.id) || roster.indexOf(p) < 5 || p.origin === 'prospect') return false;
     const regular = appearances(p,l.season) >= row.played * .65;
     // If no bench deal emerged, contenders can test the manager's resolve on

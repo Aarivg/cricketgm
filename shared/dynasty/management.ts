@@ -84,7 +84,7 @@ export function tradeGrade(l: League, target: DPlayer, outgoing: string[], fee: 
   return ratio >= 1.05 ? 'A' : ratio >= .8 ? 'B' : ratio >= .6 ? 'C' : ratio >= .4 ? 'D' : 'F';
 }
 
-export function offerContract(l: League, id: string, salary: number, outgoing:string[]=[], cash?:number, bridge?:string): League {
+export function offerContract(l: League, id: string, salary: number, outgoing:string[]=[], cash?:number, bridge?:string,guarantee=0,release=false): League {
   const p = windowPlayers(l).find(q => q.id === id);
   if (!p || !isMoney(salary) || !salary) throw new RuleError('Choose an available player and enter a positive salary.');
   const { prior, floor } = agentTerms(l, p);
@@ -97,10 +97,17 @@ export function offerContract(l: League, id: string, salary: number, outgoing:st
   if (!isMoney(fee) || (!p.contract && (outgoing.length || fee))) throw new RuleError('Invalid cash or swap terms.');
   if (fee < minimum) throw new RuleError(p.contract!.teamId + ' counter at ₹' + minimum + ' lakh. Add cash or another player.');
   if (salary <= prior) throw new RuleError('The agent wants a higher offer.');
-  if (salary < floor) return update(l, { offers: { ...l.career.offers, [id]: salary } });
+  if (!Number.isInteger(guarantee) || guarantee < 0 || guarantee > 14)
+    throw new RuleError('Choose 0–14 appearances');
+  if (salary < Math.ceil(floor * (1 - Math.min(0.08, guarantee * 0.004 + (release && guarantee ? 0.02 : 0)))))
+    return update(l, { offers: { ...l.career.offers, [id]: salary } });
   const from = p.contract?.teamId;
   const until = Math.min(l.season + 1, nextMegaAfter(l.rules, l.season) - 1, l.rules.finalSeason);
-  const signed: DPlayer = { ...p, contract: { teamId: l.userTeam, salary, since: l.season, until, via: from ? 'transfer' : 'renewal' } };
+  const signed: DPlayer = {
+    ...p,
+    promise: guarantee ? { games: guarantee, year: l.season, club: l.userTeam, release } : undefined,
+    contract: { teamId: l.userTeam, salary, since: l.season, until, via: from ? 'transfer' : 'renewal' },
+  };
   const players = { ...l.players, [id]: signed };
   const swaps:Transaction[] = [];
   if (from) {
@@ -246,4 +253,10 @@ export function extendDeal(l:League,id:string):League{
  const committed=squadOf(l,l.userTeam).reduce((sum,q)=>sum+(q.contract!.until>=year?q.contract!.salary:0),0);
  if(committed+p.contract.salary>capFor(l.rules,year))throw new RuleError('Insufficient future room.');
  return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,contract:{...p.contract,until:year}}},transactions:[...l.transactions,{season:l.season,teamId:l.userTeam,playerId:id,type:'renewed',amount:p.contract.salary,note:'Extended through '+year}]};
+}
+
+export function brokenPromise(p:DPlayer,year:number){
+const q=p.promise;if(!q||q.year!==year)return false;
+const missed=p.profile.injuries.filter(i=>i.since.startsWith(String(year))).reduce((n,i)=>n+i.matches,0);
+return (p.seasons.find(s=>s.season===year&&s.teamId===q.club)?.m??0)+missed<q.games
 }

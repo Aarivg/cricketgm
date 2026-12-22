@@ -61,8 +61,9 @@ export function seasonProgress(fixtures: readonly Fixture[]) {
 
 /** One match per team per round. Ten, twelve and fourteen teams play 14, 16 and 18 rounds respectively. */
 export function makeSchedule(teams: readonly TeamId[], season: number, seed: string, r: DynastyRules): Fixture[] {
-  if(r.format){
-    const {upper,rounds}=r.format;
+  const divisions=r.tiers??r.format;
+  if(divisions){
+    const {upper,rounds}=divisions;
     const groups=upper.length?[upper,teams.filter(t=>!upper.includes(t))]:[teams];
     const list:Fixture[]=[];
     for(const group of groups){
@@ -149,7 +150,7 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
     }
     return x.teamId < y.teamId ? -1 : 1;
   });
-  const upper=r.format?.upper;
+  const upper=r.tiers?.upper??r.format?.upper;
   if(upper?.length)list.sort((a,b)=>Number(upper.includes(b.teamId))-Number(upper.includes(a.teamId)));
   list.forEach((x, i) => { x.rank = i + 1; });
   return list;

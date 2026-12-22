@@ -59,10 +59,10 @@ export function Tour({
       <details>
         <summary>Schedule and results</summary>
         <Grid
-          headers={['Stage', 'Batting first', 'Chasing', 'Score', 'Winner']}
+          headers={['Projected date', 'Stage', 'Batting first', 'Chasing', 'Score', 'Winner']}
           rows={games
             .filter((g) => !team || [g.a, g.b].includes(team))
-            .map((g) => [g.stage, g.a, g.b, g.score, g.winner])}
+            .map((g) => [g.date, g.stage, g.a, g.b, g.score, g.winner])}
         />
       </details>
       <details>

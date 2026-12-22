@@ -1,9 +1,10 @@
+import { localScout, coaching } from '../../../shared/dynasty/affiliate.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { useState } from 'react';
 import { affiliateProgress, clubsFor, promotionBoard } from '../../../shared/dynasty/affiliate.ts';
 import { tour } from '../../../shared/dynasty/tours.ts';
 import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
-import { overall } from '../../../shared/dynasty/lineup.ts';
+
 import { formatCr } from '../../../shared/money.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
@@ -27,6 +28,7 @@ export function AffiliateOffice({
   const clubs = clubsFor(index),
     [club, set] = useState(clubs[0]!),
     [confirm, select] = useState('');
+  const [minimum, M] = useState(0);
   const [guarantee, G] = useState(false);
   const [duty, D] = useState('Auto');
   const a = l.affiliate;
@@ -98,6 +100,18 @@ export function AffiliateOffice({
       </p>
       <h3>Development loans</h3>
       <label>
+        Minimum starts (₹5L each){' '}
+        <input
+          type="number"
+          min={0}
+          max={10}
+          disabled={guarantee}
+          value={minimum}
+          onChange={(e) => M(+e.target.value)}
+        />
+      </label>
+      <p>Early recall costs ₹5L per missed start and reduces confidence.</p>
+      <label>
         <input type="checkbox" checked={guarantee} onChange={(e) => G(e.target.checked)} /> Guarantee starts (
         {formatCr(50)})
       </label>{' '}
@@ -114,7 +128,7 @@ export function AffiliateOffice({
         recalled. Affiliate appearances count toward development. Loans end at season close.
       </p>
       <Grid
-        headers={['Player', 'Age', 'Role', 'Peak range', 'M', 'Runs', 'W', 'Loan']}
+        headers={['Player', 'Age', 'Role', 'Peak range', 'M', 'Runs', 'W', 'Objective', 'Loan']}
         rows={youth.map((p) => {
           const row = current.roster.find((m) => m.id === 'loan-' + p.id);
           return [
@@ -125,6 +139,12 @@ export function AffiliateOffice({
             row?.games ?? 0,
             row?.runs ?? 0,
             row?.wickets ?? 0,
+            (() => {
+              const d = moves.find((m) => m.id === p.id)?.duty;
+              if (!row || !d || d === 'Auto') return '—';
+              const x = coaching(d, row.games, row.runs, row.wickets);
+              return d + ' · ' + x.actual + '/' + x.target + ' · ' + x.note;
+            })(),
             p.onLoan ? (
               <button className="btn btn-line" onClick={() => game.recall(p.id)}>
                 Recall
@@ -135,7 +155,7 @@ export function AffiliateOffice({
               <button
                 className="btn btn-line"
                 disabled={!market.open || !!p.injury || youth.filter((x) => x.onLoan).length >= 2}
-                onClick={() => game.loan(p.id, duty, guarantee)}
+                onClick={() => game.loan(p.id, duty, guarantee, minimum)}
               >
                 Send on loan
               </button>
@@ -145,19 +165,43 @@ export function AffiliateOffice({
       />
       <h3>Promotions</h3>
       <p>
-        First negotiation window · Sign one player before your best eligible unsigned performer enters the open
-        auction. Salary covers remaining IPL matches. Ages, roles and ratings are estimates where unavailable.
-        Reserved auction entries stay in their original class.
+        Exclusive through round 3. Offer below asking to negotiate. Match a rival within two rounds or lose the
+        player. One promotion per year. Salary covers remaining IPL matches. Ages, roles and ratings are estimates
+        where unavailable. Reserved auction entries stay in their original class.
       </p>
       <Grid
-        headers={['Player', 'Role', 'OVR', 'M', 'Runs', 'W', 'IPL contract']}
-        rows={arrivals.map(({ member: m, p, issue, salary }) => [
+        headers={['Player', 'Role', 'Scout range', 'M', 'Runs', 'W', 'Agent', 'IPL contract']}
+        rows={arrivals.map(({ member: m, p, issue, salary, rival, deadline, bid }) => [
           p && l.players[p.id] ? <PName p={p} onOpen={onPlayer} /> : m.name,
           p?.role ?? '—',
-          p ? overall(p) : '—',
+          localScout(l, m).low + '–' + localScout(l, m).high,
           m.games,
           m.runs,
           m.wickets,
+          issue || !open ? (
+            '—'
+          ) : rival ? (
+            <strong>
+              {rival} · Match before round {deadline} ends
+            </strong>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                game.offerRights(m.id, Number(new FormData(e.currentTarget).get('bid')));
+              }}
+            >
+              <input
+                aria-label={'Offer in lakh for ' + m.name}
+                name="bid"
+                type="number"
+                min={5}
+                max={market.purse}
+                defaultValue={Math.max(5, Math.floor(0.9 * salary))}
+              />
+              <button className="btn btn-line">{bid ? 'Counter' : 'Offer'} (₹L)</button>
+            </form>
+          ),
           issue ||
             (!open ? (
               'Promotion used'

@@ -54,6 +54,7 @@ export interface Career {
 }
 
 export interface DPlayer {
+  promise?:{games:number,year:number,club:string,release:boolean,broken?:boolean};
   spell?:string;
   duels?:Record<string,[number,number,number]>;
   load?:{date:string,stress:number};
@@ -186,6 +187,7 @@ export interface SeasonTrade extends TradeOffer {
 }
 
 export type Assignment = {
+minimum?:number;penalty?:number;
   guaranteed?: boolean;
   duty?: string;
   season: number;
@@ -199,6 +201,9 @@ export type Assignment = {
   source?: string;
 };
 export type Affiliate = {
+staff?:Record<string,string>;rehab?:Record<string,number>;
+rivals?:{team:string,club:string,index:number,id:string,name:string,year:number,bat:number,bowl:number,end?:number,investment:number}[];
+reserve?:number;deals?:Record<string,{pay:number,from:number,until:number}>;
   upgrades?: Record<string, number>;
   index: number;
   club: string;
@@ -207,6 +212,10 @@ export type Affiliate = {
   moves: Assignment[];
 };
 export interface League {
+  business?:Record<string,{capacity:number,year:number,bonus:number,fee:number}>;
+  gmDeal?:{team:string,year:number,until:number,salary:number,mandate:string};
+  national?:{country:string,ids:string[],captain:string,year:number};
+  rights?:Record<string,{year:number,bid:number,ask:number,round:number,rival?:string}>;
   ticket?:number;
   affiliate?:Affiliate;
   hirings?:{season:number,team:string,name:string,role:string,pay:number,until:number}[];

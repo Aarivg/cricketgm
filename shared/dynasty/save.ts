@@ -104,6 +104,7 @@ const rights = z.object({
   options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+ promise:z.object({games:int.min(1).max(18),year:int,club:teamId,release:z.boolean(),broken:z.boolean().optional()}).optional(),
  spell:z.enum(['Auto','Powerplay','Middle','Death']).optional(),
  duels:z.record(z.string(),z.tuple([int,int,int])).optional(),
  load:z.object({date:z.string(),stress:num.min(0).max(100)}).optional(),
@@ -146,8 +147,12 @@ const tradeOffer = z.object({
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
 const leagueSchema = z.object({
+ business:z.record(z.string(),z.object({capacity:int.min(1).max(100000),year:int,bonus:money,fee:money})).optional(),
+ gmDeal:z.object({team:teamId,year:int,until:int,salary:money,mandate:z.string()}).optional(),
+ national:z.object({country:z.string(),ids:z.array(z.string()).max(15),captain:z.string(),year:int}).optional(),
+ rights:z.record(z.string(),z.object({year:int,bid:money,ask:money,round:int,rival:teamId.optional()})).optional(),
  ticket:int.min(200).max(3000).optional(),
- affiliate:z.object({upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
+ affiliate:z.object({staff:z.record(z.string(),z.string()).optional(),rehab:z.record(z.string(),int).optional(),reserve:money.optional(),deals:z.record(z.string(),z.object({pay:money,from:int,until:int})).optional(),upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({minimum:int.min(0).max(20).optional(),penalty:money.optional(),guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
   hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
@@ -295,7 +300,7 @@ export function leagueProblems(l: League): string[] {
   if(l.previews?.some(p=>p.picks.some(x=>!known(x.id)))) out.push('Unknown player in season predictions.');
   const a=l.affiliate;
   if(a&&(!clubsFor(a.index).includes(a.club)||!Object.hasOwn(l.teams,a.owner)||a.joined<2027||a.joined>l.season||a.moves.some(m=>!known(m.id)||m.season<a.joined||m.season>l.season||(m.end??1)<m.start)))out.push('Invalid affiliate record.');
-  for(const p of Object.values(l.players))if(p.onLoan&&(!a||p.contract?.teamId!==a.owner||!a.moves.some(m=>m.season===l.season&&m.id===p.id&&m.kind==='loan'&&m.end===undefined)))out.push('Invalid affiliate loan.');
+  for(const p of Object.values(l.players))if(p.onLoan&&!a?.rivals?.some(r=>r.id===p.id&&r.year===l.season&&r.team===p.contract?.teamId&&r.end===undefined)&&(!a||p.contract?.teamId!==a.owner||!a.moves.some(m=>m.season===l.season&&m.id===p.id&&m.kind==='loan'&&m.end===undefined)))out.push('Invalid affiliate loan.');
   const traded = new Set<string>();
   for (const deal of l.trades ?? []) {
     const ids = [...deal.give, ...deal.get];

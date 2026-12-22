@@ -47,6 +47,15 @@ if(overall(p)>=86&&p.age<=31)return 'Cornerstone';
 if(p.age<=23&&overall(p)>=72)return 'Prospect';
 return p.age>=33?'Available':'Rotation'
 }
+export function availability(l:League,p:DPlayer){
+const club=p.contract?.teamId;if(!club)return 'Unsigned'
+if(p.onLoan||p.injury||moved(l,p.id))return 'Unavailable'
+if(p.mood?.request)return 'On block'
+const mode=direction(l,club).mode;
+if(tradeStatus(p)==='Cornerstone'||mode==='Rebuild'&&tradeStatus(p)==='Prospect')return 'Protected'
+const group=squadOf(l,club).filter(q=>q.role===p.role&&overall(q)>overall(p))
+return mode==='Rebuild'&&p.age>=30||group.length>=IDEAL[p.role]?'On block':tradeStatus(p)
+}
 function minimumReturn(l: League, leaving: DPlayer[], arriving: DPlayer[]) {
   if (!leaving.some(starFloor)) return -Infinity;
   const floor = leaving.reduce(
@@ -113,6 +122,11 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
     const quote = even ? 0 : Math.round(ask * 1.05 - bid * .95);
     // Honour a live bid even if form has changed since the phone call.
     const pending = club === l.userTeam && inbox(l).find(q => samePackage(q,offer));
+    if (
+      incoming.some((p) => availability(l, p) === 'Protected') &&
+      !out.some((p) => overall(p) >= 80 || (p.age <= 24 && overall(p) >= 75))
+    )
+      throw new RuleError('Protected player. Include a star or elite young prospect.');
     const minimum = minimumReturn(l,incoming,out);
     const maximum = -minimumReturn(l,out,incoming);
     const counter = Math.max(-funds,minimum,Math.round((pending ? pending.limit : quote)-credit));
@@ -294,4 +308,38 @@ export function cycle(l:League,ids:string[],bonus=0,force=false,share=0):League{
  });
  return {...l,revision:l.revision+1,players,teams,trades,transactions,inquiries:l.inquiries?.map(q=>q.status==='pending'?{...q,status:'withdrawn' as const}:q),
  career:{...l.career,budget:l.career.budget-cash,spent:l.career.spent+cash,playoffEscrow:(l.career.playoffEscrow??0)+bonus,tradeBlock:l.career.tradeBlock?.filter(id=>!ids.includes(id))}};
+}
+
+export function packages(l:League,routes:Record<string,string>,bonus:number,clause:'title'|'playoffs'|'appearances',share:number):League{
+const date=nextFixture(l)?.date,players={...l.players},teams={...l.teams},trades=[...l.trades??[]],transactions=[...l.transactions];
+const moves=Object.entries(routes).map(([id,to])=>({p:l.players[id]!,from:l.players[id]?.contract?.teamId??'',to}));
+const clubs=new Set(moves.flatMap(m=>[m.from,m.to]));
+if(!date||clubs.size<3||!clubs.has(l.userTeam)||!Number.isInteger(bonus)||bonus<0||bonus>300||!Number.isInteger(share)||share<0||share>50)throw new RuleError('Include your club and at least two rivals. Bonus limit ₹300L and share limit 50%.');
+if(moves.some(m=>!m.p?.contract||m.from===m.to||!l.teams[m.to]||!isAvailable(m.p,date)||moved(l,m.p.id)))throw new RuleError('Check player eligibility and destination.');
+let total=bonus;
+const fees=new Map<string,number>();
+for(const club of clubs){
+const out=moves.filter(m=>m.from===club).map(m=>m.p),incoming=moves.filter(m=>m.to===club).map(m=>m.p);
+if(!out.length||!incoming.length||!tradeOpen(l,club))throw new RuleError('Every club must send and receive players during the trade window.');
+if(club!==l.userTeam&&out.some(p=>availability(l,p)==='Protected')&&!incoming.some(p=>overall(p)>=80||p.age<=24&&overall(p)>=75))throw new RuleError(club+' requires a core player.');
+teams[club]=side(l,club,out,incoming).team;
+const value=(group:DPlayer[])=>group.reduce((n,p)=>n+tradeValue(l,p),0);
+const delta=Math.max(minimumReturn(l,out,incoming),value(out)-value(incoming));
+if(club===l.userTeam){if(delta>Math.max(80,.15*value(out)))throw new RuleError('Your return falls short.');continue}
+const credit=incoming.filter(p=>p.contract!.teamId===l.userTeam).reduce((n,p)=>n+Math.round(unpaid(l,p)*share/100),0);
+const fee=Math.max(0,Math.ceil(delta+(salary(incoming)-salary(out))*.12-credit));
+fees.set(club,fee);total+=fee
+}
+if(total>l.career.budget)throw new RuleError('Required fees exceed your budget by '+formatCr(total-l.career.budget));
+let pending=bonus;
+for(const {p,from,to} of moves){
+const c=p.contract!,ours=from===l.userTeam,receive=to===l.userTeam;
+const earned=c.salary-unpaid(l,p)+(ours?Math.round(unpaid(l,p)*share/100):0);
+const fee=fees.get(from)??0;fees.delete(from);
+players[p.id]={...p,contract:{...c,teamId:to,via:'transfer',since:l.season}};
+trades.push({club:receive?to:from,partner:receive?from:to,give:receive?[]:[p.id],get:receive?[p.id]:[],cash:receive?fee:0,season:l.season,date,earned:{[p.id]:earned},share:ours?share:0,bonus:receive?pending:0,clause,reason:'Multi-club package'});
+if(receive)pending=0;
+transactions.push({type:'transferred',season:l.season,teamId:to,playerId:p.id,amount:c.salary,note:date+' · From '+from+' · Seller fee '+fee+'L'})
+}
+return {...l,revision:l.revision+1,players,teams,trades,transactions,career:{...l.career,budget:l.career.budget-total,spent:l.career.spent+total,tradeBlock:l.career.tradeBlock?.filter(id=>!routes[id])},inquiries:l.inquiries?.map(q=>q.status==='pending'?{...q,status:'withdrawn'}:q)}
 }

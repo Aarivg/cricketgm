@@ -94,7 +94,7 @@ export function Club({ l, game, onPlayer }: Props & { game: DynastyGame }) {
 
 export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: DynastyGame; expanded?: boolean }) {
   const players = windowPlayers(l);
-  const [bridge,setBridge] = useState('');
+  const [guarantee,G]=useState(0),[release,R]=useState(false);const [bridge,setBridge] = useState('');
   const [role,setRole] = useState('All');
   const [send,setSend] = useState<string[]>([]);
   const [cash,setCash] = useState('');
@@ -164,9 +164,9 @@ export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: 
       {fee < ask && <button className="btn btn-line" onClick={()=>setCash(String(ask))}>Meet seller counter · {formatCr(ask)}</button>}</p>}
     <p>{prior ? `Your ${formatCr(prior)} offer was declined. The agent counters at` : 'The agent asks for'} <strong>{formatCr(counter)}</strong> per season.</p>
     <div className="filters">
-      <label className="field"><span>Annual salary (₹ Cr)</span><input min="0.01" step="0.01" type="number" value={amount} onChange={e => setAmount(e.target.value)} /></label>
+      <label className="field"><span>Guaranteed games (0–14)</span><input type="number" min={0} max={14} value={guarantee} onChange={e=>G(+e.target.value)}/></label><label><input type="checkbox" checked={release} onChange={e=>R(e.target.checked)}/> Release if missed · 10% compensation, injury allowance</label><label className="field"><span>Annual salary (₹ Cr)</span><input min="0.01" step="0.01" type="number" value={amount} onChange={e => setAmount(e.target.value)} /></label>
       <button className="btn btn-main" disabled={salary <= prior || fee > l.career.budget} onClick={() => {
-        game.offer(p.id, salary,outgoing,fee,third?.id); setBridge('');
+        game.offer(p.id, salary,outgoing,fee,third?.id,guarantee,release); setBridge('');
         setCash(''); setSend([]);
         setAmount('');
       }}>Make offer</button>

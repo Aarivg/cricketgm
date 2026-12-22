@@ -1,6 +1,7 @@
+import {commercial} from './business.ts'
 import {roll} from '../rng.ts';
 import { reputation } from './reputation.ts';
-import { happiness, personality } from './morale.ts';
+import { motivationEffects,happiness, personality } from './morale.ts';
 import { salaryAt } from './clubStats.ts';
 import { rivalryIncome } from './rivalry.ts';
 import { squadOf, ratingValue } from './owners.ts';
@@ -22,20 +23,21 @@ export function finances(l: League) {
   const gates = rivalryIncome(l);
   const price = l.ticket ?? 800,
     home = played.filter((f) => f.home === l.userTeam).length;
+  const deal=commercial(l,l.userTeam);
   const tickets = played
     .filter((f) => f.home === l.userTeam)
     .reduce(
       (sum, f) =>
         sum +
         Math.round(
-          price * 0.25 * Math.min(1, (f.result!.winner === l.userTeam ? 1.1 : 0.95) * Math.pow(800 / price, 1.3)),
+          price * (deal.capacity/100000) * Math.min(1, (f.result!.winner === l.userTeam ? 1.1 : 0.95) * Math.pow(800 / price, 1.3)),
         ),
       0,
     );
   const merchandise = l.career.fans * 8,
-    sponsors = cap - 1600 - home * 200,
+    sponsors = cap - 1600 - home * 200+deal.sponsor,
     affiliateIncome = l.affiliate?.owner === l.userTeam ? played.length * 5 : 0;
-  const revenue =
+  const revenue = deal.sponsor-Math.round((deal.capacity-25000)*played.length/2000)+
     tickets -
     home * 200 +
     affiliateIncome +
@@ -148,7 +150,7 @@ export function agentTerms(l: League, p: DPlayer) {
       : demand === 'Leadership role' && p.age < 27
         ? 0.04
         : 0;
-  const adjustment =
+  const adjustment = motivationEffects(p).premium+(staying&&mood&&mood.played<mood.games/2?motivationEffects(p).ambition:0)+
     rolePremium +
     (50 - reputation(l, l.userTeam).score) / 700 +
     premium +

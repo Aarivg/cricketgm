@@ -1,3 +1,4 @@
+import { states as competition } from '../../../shared/dynasty/states.ts';
 import { PName } from './parts.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
@@ -7,6 +8,7 @@ import results from '../../../data/domestic-results.json' with { type: 'json' };
 import { domesticPool, WORLD_PLAYERS } from '../../../shared/dynasty/worldPlayers.ts';
 export function Pathways(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
+  const season = competition(l.seed, l.season - 1);
   const states = new Map(results.map((r) => ['sma-' + r.id, r]));
   const rows = [...domesticPool, ...WORLD_PLAYERS].map((q) => {
     const p = l.players[q.id],
@@ -25,6 +27,21 @@ export function Pathways(props: { l: League; game: DynastyGame; onPlayer: (id: s
   return (
     <section className="gm-panel">
       <h2>Domestic pathways</h2>
+      <details>
+        <summary>{l.season - 1} state competition · simulated</summary>
+        <p>Only players in the source register are listed. State strength estimates cover missing squad places.</p>
+        <Grid
+          headers={['State', 'Played', 'Wins', 'Run difference', 'Selected prospects']}
+          rows={season.teams.map((t) => [
+            t.state,
+            t.games,
+            t.wins,
+            t.diff,
+            t.squad.map((p) => p.name + ' (' + p.points + ')').join(', '),
+          ])}
+        />
+        <Grid headers={['Home', 'Away', 'Runs', 'Runs away', 'Winner']} rows={season.fixtures} />
+      </details>
       <p>State totals come from domestic scorecards. IPL appearances reflect this career.</p>
       <Grid
         headers={['Player', 'State / country', 'Source', 'Entry', 'Source runs', 'W', 'IPL games', 'Team']}

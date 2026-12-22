@@ -1,3 +1,10 @@
+import {tiers} from '../../../shared/dynasty/commissioner.ts';
+import {commercialDeal} from '../../../shared/dynasty/business.ts';
+import {packages} from '../../../shared/dynasty/trades.ts';
+import {selectNation} from '../../../shared/dynasty/international.ts';
+import {specialist,treatment} from '../../../shared/dynasty/affiliate.ts';
+import {retainLocal} from '../../../shared/dynasty/affiliate.ts';
+import {negotiate} from '../../../shared/dynasty/affiliate.ts';
 import {observeYear} from '../../../shared/dynasty/spectator.ts';
 import {invest as fundClub,chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
 import {editPlayer,editRules,switchClub} from '../../../shared/dynasty/commissioner.ts';
@@ -207,7 +214,7 @@ export class DynastyGame {
   toss = (choice: Career['toss']) => this.apply(l => chooseToss(l, choice));
   academy = () => this.apply(upgradeAcademy);
   affiliate=(index:number,club:string)=>this.apply(l=>chooseClub(l,index,club));
-  loan=(id:string,duty="Auto",guaranteed=false)=>this.apply(l=>loan(l,id,duty,guaranteed));
+  loan=(id:string,duty="Auto",guaranteed=false,minimum=0)=>this.apply(l=>loan(l,id,duty,guaranteed,minimum));
   recall=(id:string)=>this.apply(l=>recall(l,id));
   promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
   fundClub=(key:string)=>this.apply(l=>fundClub(l,key));
@@ -226,6 +233,14 @@ if(this.closed||this.stopping||this.conflicted()||l.phase==='recap'&&l.season>=l
 this.set({league:observeYear(l)});await this.saveLeague()
 }}catch(e){this.say((e as Error).message,'bad')}finally{this.set({busy:false})}
 }
+  offerRights=(id:string,bid:number)=>this.apply(l=>negotiate(l,id,bid));
+  localDeal=(id:string,y:number)=>this.apply(l=>retainLocal(l,id,y));
+  specialist=(role:string,name:string)=>this.apply(l=>specialist(l,role,name));
+ rehab=(id:string)=>this.apply(l=>treatment(l,id));
+  selectNation=(c:string,ids:string[],captain:string)=>this.apply(l=>selectNation(l,c,ids,captain));
+  packages=(r:Record<string,string>,b:number,c:'playoffs'|'title'|'appearances',s:number)=>this.apply(l=>packages(l,r,b,c,s));
+  commercial=(fee:number,bonus:number)=>this.apply(l=>commercialDeal(l,fee,bonus));
+  divide=(ids:string[],legs:number)=>this.apply(l=>tiers(l,ids,legs));
   hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));
@@ -239,8 +254,8 @@ this.set({league:observeYear(l)});await this.saveLeague()
     return true;
   };
   listTrade = (id:string) => this.apply(l => listForTrade(l,id));
-  offer = (id: string, salary: number, outgoing:string[], cash:number, bridge?:string) => {
-    if (this.apply(l => offerContract(l, id, salary, outgoing, cash, bridge))) {
+  offer = (id: string, salary: number, outgoing:string[], cash:number, bridge?:string,guarantee=0,release=false) => {
+    if (this.apply(l => offerContract(l, id, salary, outgoing, cash, bridge,guarantee,release))) {
       const p = this.view.league.players[id]!;
       this.say(p.contract?.teamId === this.view.league.userTeam ? `${p.name} signed through ${p.contract.until}.` : 'The agent has countered your offer.');
     }
@@ -291,7 +306,7 @@ this.set({league:observeYear(l)});await this.saveLeague()
   // ---- offseason ----
 
   startOffseason = () => this.apply(l=>enterOffseason(l));
-  takeJob = (team:string) => this.apply(l=>enterOffseason(l,team));
+  takeJob = (team:string,strategy="",years=1) => this.apply(l=>enterOffseason(l,team,strategy,years));
   decide = (d: League['decisions']) => this.apply((l) => setDecisions(l, d));
   lock = () => this.apply(lockDecisions);
   draftPick = () => this.apply(draftNext);

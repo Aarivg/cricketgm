@@ -1,3 +1,7 @@
+import { reportMonths } from '../../../shared/dynasty/affiliate.ts';
+import { alumni } from '../../../shared/dynasty/affiliate.ts';
+
+import { accounts } from '../../../shared/dynasty/affiliate.ts';
 import { partners } from '../../../shared/dynasty/affiliate.ts';
 import { Grid } from './Grid.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
@@ -24,37 +28,93 @@ export function Network(props: { l: League; game: DynastyGame; onPlayer: (id: st
             {tours[a.index]} · {a.club} · {row?.wins} wins in {row?.played} matches · Development budget{' '}
             {formatCr(l.career.budget)}
           </p>
-          <h3>Manager reports</h3>
-          {[1, 2, 3]
-            .filter((n) => affiliateProgress(l) >= n / 3)
-            .reverse()
-            .map((n) => {
-              const r = tour(a.index, l.seed, l.season, n / 3, a),
-                club = r.roster.filter((p) => p.club === a.club),
-                best = club
-                  .filter((p) => p.games && !p.id.startsWith('loan-'))
-                  .sort((x, y) => y.runs + 20 * y.wickets - x.runs - 20 * x.wickets)[0];
-              return (
-                <details key={n}>
-                  <summary>
-                    Month {n} · Rank {1 + r.table.findIndex((t) => t.club === a.club)}
-                  </summary>
-                  {best && (
-                    <p>
-                      Review {best.name} for promotion · {best.runs} runs and {best.wickets} wickets
-                    </p>
-                  )}
-                  {club
-                    .filter((p) => p.id.startsWith('loan-'))
-                    .map((p) => (
-                      <p key={p.id}>
-                        {p.name} · {p.games} games · {p.runs} runs · {p.wickets} wickets ·{' '}
-                        {p.games < n ? 'Review playing time' : 'Continue assignment'}
-                      </p>
+          <h3>Club accounts</h3>
+          <p>
+            Cash {formatCr(accounts(l).cash)} · Receipts {formatCr(accounts(l).income)} · Costs{' '}
+            {formatCr(accounts(l).costs)} · Renewals {formatCr(accounts(l).payroll)}
+          </p>
+          <details>
+            <summary>Local squad contracts</summary>
+            <Grid
+              headers={['Player', 'Annual salary', 'Renew']}
+              rows={tour(a.index, l.seed, l.season, affiliateProgress(l), a)
+                .roster.filter((p) => p.club === a.club && !p.id.startsWith('loan-'))
+                .map((p) => [
+                  p.name,
+                  formatCr(a.deals?.[p.id]?.pay ?? Math.ceil(20 + Math.min(80, (p.r + 20 * (p.w ?? 0)) / p.m))),
+                  (a.deals?.[p.id]?.until ?? 0) >= l.season
+                    ? 'Through ' + a.deals![p.id]!.until
+                    : [1, 2, 3].map((y) => (
+                        <button className="btn btn-line" key={y} onClick={() => props.game.localDeal(p.id, y)}>
+                          {y}y +{8 * (y - 1)}%
+                        </button>
+                      )),
+                ])}
+            />
+          </details>
+          <details>
+            <summary>Rival loans</summary>
+            {a.rivals?.map((r) => (
+              <p key={r.year + r.id}>
+                {r.year} · {r.team} → {r.club} · {r.name} · Academy {r.investment} ·{' '}
+                {r.end === undefined ? 'Active' : 'Recalled'}
+              </p>
+            ))}
+          </details>
+          <details>
+            <summary>Staff and recovery · ₹45L per specialist annually</summary>
+            {['Coach', 'Physio', 'Scout'].map((role) => (
+              <p key={role}>
+                {role} ·{' '}
+                {a.staff?.[role] ?? (
+                  <select value="" onChange={(e) => props.game.specialist(role, e.target.value)}>
+                    <option disabled value="">
+                      Hire
+                    </option>
+                    {alumni.map((n) => (
+                      <option key={n}>{n}</option>
                     ))}
-                </details>
-              );
-            })}
+                  </select>
+                )}
+              </p>
+            ))}
+            <p>Physio and Medical level 1 required. Once per player per season.</p>
+            {Object.values(l.players)
+              .filter((p) => p.contract?.teamId === a.owner && (p.injury?.left ?? 0) > 1)
+              .map((p) => (
+                <button key={p.id} onClick={() => props.game.rehab(p.id)}>
+                  Treat {p.name} · ₹25L
+                </button>
+              ))}
+          </details>
+          <h3>Manager reports</h3>
+          {reportMonths(l).map(({ month, fraction }) => {
+            const r = tour(a.index, l.seed, l.season, fraction, a),
+              club = r.roster.filter((p) => p.club === a.club),
+              best = club
+                .filter((p) => p.games && !p.id.startsWith('loan-'))
+                .sort((x, y) => y.runs + 20 * y.wickets - x.runs - 20 * x.wickets)[0];
+            return (
+              <details key={month}>
+                <summary>
+                  {month} · Rank {1 + r.table.findIndex((t) => t.club === a.club)}
+                </summary>
+                {best && (
+                  <p>
+                    Review {best.name} for promotion · {best.runs} runs and {best.wickets} wickets
+                  </p>
+                )}
+                {club
+                  .filter((p) => p.id.startsWith('loan-'))
+                  .map((p) => (
+                    <p key={p.id}>
+                      {p.name} · {p.games} games · {p.runs} runs · {p.wickets} wickets ·{' '}
+                      {p.games < Math.round(fraction * 4) ? 'Review playing time' : 'Continue assignment'}
+                    </p>
+                  ))}
+              </details>
+            );
+          })}
           <h3>Academy investment</h3>
           <div className="gm-filters">
             {['Coaching', 'Facilities', 'Scouting', 'Medical'].map((k) => {

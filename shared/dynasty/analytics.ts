@@ -16,7 +16,7 @@ export function forecasts(l:League,sample=500) {
   const open = l.fixtures.filter(f => !f.result && f.stage==='league');
   const played = l.fixtures.filter(f => f.result && f.stage!=='league');
   const places = playoffPlaces(l);
-  const upper=new Set(l.rules.format?.upper);
+  const upper=new Set(l.rules.tiers?.upper??l.rules.format?.upper);
   const ratings:Record<string,number>={};
   const absences:Record<string,number[]>={};
   for(const {teamId:id} of rows){

@@ -24,7 +24,8 @@ export function board(l:League) {
     trust = Math.min(100, Math.max(0, trust + result + money + support + Math.min(4, prospects * 2)));
   }
   const last=years.at(-1);
-  const fired=years.length>=3 && trust<27 && years.slice(-2).every(h=>!qualified(h,l.userTeam));
+  const protectedTerm=l.gmDeal?.team===l.userTeam&&l.gmDeal.until>l.season;
+ const fired=!protectedTerm&&years.length>=3 && trust<27 && years.slice(-2).every(h=>!qualified(h,l.userTeam));
   const open=l.phase==='recap' && l.season<l.rules.finalSeason && last?.season===l.season;
   const reputation=l.history.slice(-4).reduce((n,h)=>n+(h.champion===(h.user.team??l.userTeam)?3:qualified(h,h.user.team??l.userTeam)?1:0),0);
   // Poor finishes create vacancies. Successful managers can also take over a near contender.
@@ -41,7 +42,12 @@ export function board(l:League) {
 }
 
 // One atomic offseason transition. A club keeps its facilities and cash, a GM keeps career history.
-export function enterOffseason(l:League,team=l.userTeam) {
+export function interview(rank:number,clubs:number,trust:number,strategy:string,years:number){
+ const mandate=rank>clubs*.75?'Develop a young core':'Return to the playoffs'
+ const score=trust+(strategy===mandate?20:-10)-10*(years-1);
+ return {mandate,accepted:years===1||score>=35,salary:Math.max(20,Math.round(40+score*.6)),boost:Math.max(0,score*2)}
+}
+export function enterOffseason(l:League,team=l.userTeam,strategy='',years=1) {
   const review=board(l);
   if(team===l.userTeam){
     if(review.fired) throw new RuleError('Your contract has ended. Choose a job in the season review.');
@@ -49,9 +55,26 @@ export function enterOffseason(l:League,team=l.userTeam) {
   }
   const offer=review.offers.find(o=>o.team===team);
   if(!offer) throw new RuleError('That job is no longer available.');
-  const {budget,academy,fans}=l.career;
+  const deal = interview(offer.rank, Object.keys(l.teams).length, review.trust, strategy, years);
+  if (![1, 2, 3].includes(years) || !deal.accepted)
+    throw new RuleError('The board declined. Shorten the term or align your plan.');
+  const { budget, academy, fans } = l.career;
   const clubs={...l.career.clubs,[l.userTeam]:{budget,academy,fans}};
   const history=l.history.map(h=>({...h,user:{...h.user,team:h.user.team??l.userTeam}}));
-  const career={...newCareer(),clubs,budget:offer.budget,academy:offer.academy,fans:offer.fans};
-  return beginOffseason({...l,userTeam:team,history,career,inquiries:[],savedTrades:[]});
+  const career = {
+    ...newCareer(),
+    clubs,
+    budget: offer.budget + (strategy ? deal.boost : 0),
+    academy: offer.academy,
+    fans: offer.fans,
+  };
+  return beginOffseason({
+    ...l,
+    userTeam: team,
+    gmDeal: { team, year: l.season + 1, until: l.season + years, salary: deal.salary, mandate: deal.mandate },
+    history,
+    career,
+    inquiries: [],
+    savedTrades: [],
+  });
 }

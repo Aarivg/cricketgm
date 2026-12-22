@@ -77,3 +77,17 @@ export function switchClub(l: League, team: string) {
     savedTrades: [],
   });
 }
+
+export function tiers(l: League, upper: string[], rounds: number) {
+  if (
+    l.phase !== 'offseason' ||
+    l.rules.format ||
+    ![1, 2, 3].includes(rounds) ||
+    upper.some((id) => !l.teams[id]) ||
+    new Set(upper).size !== upper.length ||
+    (upper.length &&
+      (upper.length < (l.rules.policy?.spots ?? 6) || Object.keys(l.teams).length - upper.length < 2))
+  )
+    throw new RuleError('Leave at least two clubs below and enough playoff teams above.');
+  return { ...l, revision: l.revision + 1, rules: { ...l.rules, tiers: { upper, rounds } } };
+}

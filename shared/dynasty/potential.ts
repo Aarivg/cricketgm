@@ -75,3 +75,32 @@ export function scoutingRange(l:League,p:DPlayer,club=l.userTeam){
  const estimate=overall(p)+Math.round(radius*(roll(l.seed+club+p.id+l.season)-.5));
  return {low:Math.max(1,estimate-radius),high:Math.min(99,estimate+radius),estimate,confidence:radius<=2?'High':radius<=5?'Medium':'Low'};
 }
+
+export function trajectory(l: League, p: DPlayer) {
+  const at = (q: DPlayer) =>
+    q.progress.map((x) => ({ age: q.age - ((q.retired ?? l.season) - x.season), rating: x.to }));
+  const path = at(p),
+    peers = Object.values(l.players)
+      .filter((q) => q.id !== p.id && q.role === p.role)
+      .map((q) => ({ name: q.name, path: at(q) }));
+  const closest = peers
+    .map((q) => {
+      const gaps = path.flatMap((x) =>
+        q.path.filter((y) => y.age === x.age).map((y) => Math.abs(x.rating - y.rating)),
+      );
+      return { ...q, error: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : Infinity };
+    })
+    .sort((a, b) => a.error - b.error)
+    .find((q) => Number.isFinite(q.error));
+  return path.map((x) => {
+    const group = peers.flatMap((q) => q.path.filter((y) => y.age === x.age));
+    return {
+      ...x,
+      peer: closest?.name,
+      comparison: closest?.path.find((y) => y.age === x.age)?.rating,
+      percentile: group.length
+        ? Math.round((group.filter((y) => y.rating <= x.rating).length * 100) / group.length)
+        : undefined,
+    };
+  });
+}

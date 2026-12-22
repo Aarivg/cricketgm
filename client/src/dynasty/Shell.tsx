@@ -37,6 +37,7 @@ export function Brand() {
 
 const navigation = {
   League: {
+    nationalOffice: "National selection",
     orgRanks: "Organization rankings",
     globalRanks: "World rankings",
     movementLog: "Movement log",
@@ -57,6 +58,8 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    rivalBlock: "Rival trade blocks",
+    tradeBuilder: "Multi-club packages",
     scoutSearch: "Scouting searches",
     pathways: "Domestic pathways",
     threeWay: 'Three-team trade',

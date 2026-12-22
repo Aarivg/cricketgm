@@ -1,3 +1,6 @@
+import { RivalBlock } from './RivalBlock.tsx';
+import { TradeBuilder } from './TradeBuilder.tsx';
+import { NationalOffice } from './NationalOffice.tsx';
 import { Spectator } from './Spectator.tsx';
 import { ScoutSearch } from './ScoutSearch.tsx';
 import { OrgRanks } from './OrgRanks.tsx';
@@ -78,6 +81,9 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       return <p>The {l.season} schedule, standings and playoff bracket open after squads are finalized. <button className="linkish" onClick={() => setTab('home')}>Return to {l.phase}</button></p>;
     }
     switch (tab) {
+      case 'rivalBlock': return <RivalBlock l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'tradeBuilder': return <TradeBuilder l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'nationalOffice': return <NationalOffice l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'spectator': return <Spectator l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'scoutSearch': return <ScoutSearch l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'orgRanks': return <OrgRanks l={l} game={p.game} onPlayer={p.onPlayer}/>;
