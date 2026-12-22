@@ -44,6 +44,7 @@ const navigation = {
   },
   Affiliate: {network:'Affiliate dashboard'},
   Team: {
+    trainingPlans: "Training plans",
     payroll: 'Future payroll',
     staff: 'Staff market',
     departments: 'Department budgets',

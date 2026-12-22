@@ -54,6 +54,8 @@ export interface Career {
 }
 
 export interface DPlayer {
+  positions?:number[];
+  training?:{focus:string,fitness:number,fielding:number};
   partner?:string;
   onLoan?:boolean;
   mood?: import('./morale.ts').Mood;

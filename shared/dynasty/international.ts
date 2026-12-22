@@ -65,7 +65,12 @@ export function internationalSeason(l:League) {
       }
       const line = {season:l.season,games,runs,hundreds,wickets,cup,cupRuns,cupWickets,
         captain:p===captain, debut:!capped(p)};
-      players[p.id] = {...p, country:nation(p)!, international:[...p.international??[],line]};
+      players[p.id] = {
+        ...p,
+        potential: Math.min(99, p.potential + Number(p.age <= 25 && (runs + 20 * wickets) / games >= 30)),
+        country: nation(p)!,
+        international: [...(p.international ?? []), line],
+      };
     }
   }
   return players;

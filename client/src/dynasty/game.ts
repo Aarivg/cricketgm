@@ -210,6 +210,7 @@ export class DynastyGame {
   recall=(id:string)=>this.apply(l=>recall(l,id));
   promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
   fundClub=(key:string)=>this.apply(l=>fundClub(l,key));
+  trainPlayer=(id:string,focus:string)=>this.apply(l=>{const p=l.players[id];if(!p||p.contract?.teamId!==l.userTeam)return l;return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,training:{fitness:0,fielding:0,...p.training,focus}}}}});
   hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));

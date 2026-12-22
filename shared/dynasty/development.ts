@@ -13,8 +13,8 @@ function makeAttributes(p: DPlayer) {
     power: bat(), timing: bat(), rotation: bat(), finishing: bat(), defence: bat(), chasing: bat(),
     swing: bowl(), yorkers: bowl(), variations: bowl(), accuracy: bowl(), movement: bowl(), economy: bowl(), strike: bowl(),
     composure: grade(p.profile.clutch ? 87 : 69), consistency: grade(68, 24), leadership: grade(56 + Math.min(24, p.age - 15), 20),
-    fitness: grade(body, 20), resilience: grade(body, 21), adaptability: grade(70, 21), dedication: grade(70, 25),
-    fielding: grade(body), catching: grade(p.role === 'WK' ? 86 : body),
+    fitness: Math.min(99,grade(body, 20)+(p.training?.fitness??0)), resilience: grade(body, 21), adaptability: grade(70, 21), dedication: grade(70, 25),
+    fielding: Math.min(99,grade(body)+(p.training?.fielding??0)), catching: grade(p.role === 'WK' ? 86 : body), technique:bat(),temperament:grade(p.profile.clutch?84:70),pace:p.bowlStyle==='pace'?bowl():0,
   };
 }
 const cache = new WeakMap<DPlayer, ReturnType<typeof makeAttributes>>();

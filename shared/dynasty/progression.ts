@@ -192,7 +192,18 @@ export function progress(p: DPlayer, season: number, seed: string, n: SeasonNorm
     if (!main) { perf *= 0.5; ageMove *= 0.5; }
     const coaching = main && p.age <= 25 && room > 0 ? reps * academy * .55 : 0;
     const natural = clamp(ageMove,cap);
-    ageMove += coaching;
+    const focus = p.training?.focus;
+    const practiceTarget =
+      focus === 'Weakness'
+        ? p.bowl && p.bowl < p.bat
+          ? 'bowl'
+          : 'bat'
+        : focus === 'Batting'
+          ? 'bat'
+          : focus === 'Bowling'
+            ? 'bowl'
+            : '';
+    ageMove += coaching + (practiceTarget === key ? 0.8 * reps : 0);
     // Observations update the estimate. Only training and aging change underlying ability.
     const correction = (talent[key] - now) * .32 * reliability;
     // A short hot streak can change the public estimate, but cannot create permanent skill.

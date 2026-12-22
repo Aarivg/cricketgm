@@ -405,7 +405,10 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
       const swing = Math.max(-2.2, Math.min(3, ((score.get(p.id) ?? FORM_PAR[p.role]) - FORM_PAR[p.role]) / 14));
       const profile = afterMatch(p, swing, m.innings.flatMap(inn => inn.practice?.[p.id] ?? []));
       const form = Math.max(-maxForm, Math.min(maxForm, p.form * 0.8 + swing));
-      players[p.id] = { ...p, profile, form: Math.round(form * 100) / 100 + 0, // + 0 turns -0 into 0, which JSON cannot keep
+      const slot=m.innings.find(inn=>inn.teamId===side.teamId)?.bat.findIndex(b=>b.id===p.id&&b.b>0)??-1;
+      const positions=[...p.positions??[0,0,0]];
+      if(slot>=0){const band=slot<3?0:slot<5?1:2;positions[band]=positions[band]!+1}
+      players[p.id] = { ...p,positions, profile, form: Math.round(form * 100) / 100 + 0, // + 0 turns -0 into 0, which JSON cannot keep
         seasons: i >= 0 ? p.seasons.map((x, k) => (k === i ? s : x)) : [...p.seasons, s] };
     }
   }
@@ -640,7 +643,10 @@ export function developSeason(l: League): League {
     const placement=loanLine(l,p);
     const report = { ...p, ...(p.onLoan?{onLoan:false}:{}), domestic: placement?[placement]:p.contract ? [] : domestic(p, l.season, l.seed,1,1,l.affiliate) };
     const x = progress(report, l.season, l.seed, norms, l.rules, level+(placement?((l.affiliate?.upgrades?.Coaching??0)*.5+(l.affiliate?.upgrades?.Facilities??0)*Math.min(1,placement.games/8)+(p.profile.injuries.length?(l.affiliate?.upgrades?.Medical??0)*.4:0)):0)+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior,placement?.games);
-    players[p.id] = { ...report, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
+    const usage=(p.seasons.find(s=>s.season===l.season)?.m??0)+(placement?.games??0);
+    const evidence=(x.change.to-x.change.from)*Math.min(1,usage/10);
+    const revision=Math.round(Math.max(-3,Math.min(3,evidence*.45+(p.age>=31?-1:usage<3?-.8:0)+(roll(l.seed+p.id+l.season+'ceiling')-.5)*1.5)));
+    players[p.id] = { ...report,...(p.training?{training:{...p.training,fitness:Math.min(8,p.training.fitness+Number(p.training.focus==='Fitness')),fielding:Math.min(8,p.training.fielding+Number(p.training.focus==='Fielding'))}}:{}), potential:l.rules.ipl?Math.max(Math.ceil(Math.max(x.bat,x.bowl)),Math.min(96,p.potential+revision)):p.potential, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };
 }
@@ -849,8 +855,8 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
     const form=circuitForm(p.domestic??[]);
     const competing=p.overseas&&p.unsigned>=2 ? .10 : 0;
     const withdrawal=.035+competing+(p.age>=35?.06:0)-Math.max(0,form)*.02;
-    const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115+Math.min(.12,(p.domestic??[]).filter(d=>d.games>=5).length*.03) ? l.season+'-04-10' : null;
-    const reserve=overall(p)+(l.rules.ipl ? Math.round(2*form)-Math.min(5,p.unsigned*2):0);
+    const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115+((p.international?.at(-1)?.games??0)>=10?.08:0)+Math.min(.12,(p.domestic??[]).filter(d=>d.games>=5).length*.03) ? l.season+'-04-10' : null;
+    const reserve=overall(p)+(p.international?.at(-1)?.season===l.season-1?2:0)+(l.rules.ipl ? Math.round(2*form)-Math.min(5,p.unsigned*2):0);
     l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id)||p.id.startsWith("tour-") ? p.basePrice : 30) : basePriceFor(reserve), availableAfter };
   }
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));

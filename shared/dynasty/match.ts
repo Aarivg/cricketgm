@@ -178,7 +178,8 @@ function playInnings(o: {
       const t = attributes(p);
       const batKeys = ['Bat · Total', 'Bat · ' + phase, 'Bat · vs ' + style, 'Bat · No. ' + (striker+1), target ? 'Bat · Chasing' : 'Bat · First'];
       const batting = analysis[p.id] ??= {};
-      const skill = p.profile.talent.bat + (t.timing - p.bat) * .2 + (target ? (t.chasing-p.bat)*.2 : 0) + (pi === 2 ? (t.finishing-p.bat)*.27 : 0) + matchup + (boost[p.id] ?? 0) + p.form * r.match.formWeight + o.batEdge + settle;
+      const exp=p.positions??[0,0,0],fit=exp[striker<3?0:striker<5?1:2]!;
+      const skill = p.profile.talent.bat - Math.min(2,Math.max(0,(Math.max(...exp)-5)/5))*Math.max(0,1-fit/6) + (t.timing - p.bat) * .14 + (t.technique-p.bat)*.06 + (target?(t.temperament-70)*.025:0) - (a.pace?(a.pace-b.bowl)*.03:0) + (target ? (t.chasing-p.bat)*.2 : 0) + (pi === 2 ? (t.finishing-p.bat)*.27 : 0) + matchup + (boost[p.id] ?? 0) + p.form * r.match.formWeight + o.batEdge + settle;
       const edge = clamp((skill - bowlSkill) / 10, -4.5, 3);
 
       const left = overs * 6 - balls, inHand = 10 - wkts;
