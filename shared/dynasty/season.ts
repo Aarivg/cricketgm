@@ -61,6 +61,26 @@ export function seasonProgress(fixtures: readonly Fixture[]) {
 
 /** One match per team per round. Ten, twelve and fourteen teams play 14, 16 and 18 rounds respectively. */
 export function makeSchedule(teams: readonly TeamId[], season: number, seed: string, r: DynastyRules): Fixture[] {
+  if(r.format){
+    const {upper,rounds}=r.format;
+    const groups=upper.length?[upper,teams.filter(t=>!upper.includes(t))]:[teams];
+    const list:Fixture[]=[];
+    for(const group of groups){
+      const ring=seededOrder(group,seed+season);
+      if(ring.length%2)ring.push('');
+      for(let leg=0;leg<rounds;leg++)for(let j=0;j<ring.length-1;j++){
+        const round=leg*(ring.length-1)+j+1;
+        for(let i=0;i<ring.length/2;i++){
+          const a=ring[i]!,b=ring[ring.length-i-1]!;
+          if(!a||!b)continue;
+          const reverse=(leg+(i?i:j))%2;
+          list.push({id:season+'-'+(list.length+1),stage:'league',round,date:addDays(season+'-'+r.season.start,(round-1)*3+i%2),home:reverse?b:a,away:reverse?a:b,result:null});
+        }
+        ring.splice(1,0,ring.pop()!);
+      }
+    }
+    return list.sort((a,b)=>a.date.localeCompare(b.date))
+  }
   if (![10, 12, 14].includes(teams.length)) throw new Error('The schedule needs 10, 12 or 14 teams');
   const draw = seededOrder(teams, `${seed}|${season}|groups`);
   const rounds = teams.length === 10 ? roundsForTen(draw) : roundsForMany(draw);
@@ -128,12 +148,15 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
     }
     return x.teamId < y.teamId ? -1 : 1;
   });
+  const upper=r.format?.upper;
+  if(upper?.length)list.sort((a,b)=>Number(upper.includes(b.teamId))-Number(upper.includes(a.teamId)));
   list.forEach((x, i) => { x.rank = i + 1; });
   return list;
 }
 
 // Preserve the draw of an expanded save that has already started the old qualifiers.
-export function playoffPlaces(l: Pick<League, 'teams' | 'fixtures'>) {
+export function playoffPlaces(l: Pick<League, 'teams' | 'fixtures'> & Partial<Pick<League,'rules'>>) {
+  if(l.rules?.format)return l.rules.format.spots;
   return Object.keys(l.teams).length >= 12 && !l.fixtures.some(f => f.stage === 'Q1') ? 6 : 4;
 }
 
@@ -144,7 +167,8 @@ const knockout = [
   { id: 'SF2', name: 'Semifinal 2', home: 'seed:2', away: 'wild:higher' },
   { id: 'F', name: 'Final', home: 'winner:SF1', away: 'winner:SF2' },
 ];
-export const bracket = (r: DynastyRules, places: number) => places === 6 ? knockout : r.season.playoffs;
+const eight=[...[1,2,3,4].map(n=>({id:'QF'+n,name:'Quarterfinal '+n,home:'seed:'+n,away:'seed:'+(9-n)})),{id:'SF1',name:'Semifinal 1',home:'winner:QF1',away:'winner:QF4'},{id:'SF2',name:'Semifinal 2',home:'winner:QF2',away:'winner:QF3'},knockout[4]!];
+export const bracket = (r: DynastyRules, places: number) => places===8?eight:places === 6 ? knockout : r.season.playoffs;
 export const roundName = (l: League, id: string) => bracket(l.rules, playoffPlaces(l)).find(p => p.id === id)?.name ?? id;
 export const finalGround = (l: League) => seededOrder(Object.keys(l.teams), l.seed + '|final|' + l.season)[0]!;
 export const venueFor = (l: League, f: Fixture) => f.stage === 'F' && playoffPlaces(l) === 6 ? finalGround(l) : f.home;
@@ -156,7 +180,7 @@ const loserOf = (f: Fixture) => (f.result!.winner === f.home ? f.away : f.home);
 /** The next playoff match, once everyone in it is known. Null when the final has been played. */
 export function nextPlayoff(table: readonly TableRow[], fixtures: readonly Fixture[], season: number, r: DynastyRules): Fixture | null {
   const done = new Map(fixtures.filter((f) => f.stage !== 'league').map((f) => [f.stage, f]));
-  const spec = bracket(r, table.length >= 12 && !done.has('Q1') ? 6 : 4).find((p) => !done.has(p.id));
+  const spec = bracket(r, r.format?.spots??(table.length >= 12 && !done.has('Q1') ? 6 : 4)).find((p) => !done.has(p.id));
   if (!spec) return null;
   const who = (ref: string): TeamId => {
     const [kind, arg] = ref.split(':') as [string, string];

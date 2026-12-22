@@ -64,7 +64,7 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
   return (
     <div className="dyn-page">
       <h1>{l.season} {plan.kind === 'mega' ? 'mega auction' : 'mini-auction'}</h1>
-      <p className="lede">{l.season === 2027
+      <p className="lede">{!l.rules.format && l.season === 2027
         ? <>Opening purses and retentions come from the 2027 file. {additions.length>0 && <>The pool includes {additions.length} extra real cricketers with simulated entries and base prices.</>}</>
         : <>{plan.kind === 'mega' ? 'Almost everyone is back in the pool.' : 'Released, expired and unsigned players, plus this year’s new names.'} <Src kind="sim" /></>}</p>
       <div className="pre auction-prep">

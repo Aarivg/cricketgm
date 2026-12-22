@@ -4,7 +4,8 @@ import { profileFor } from './profile.ts';
 import { z } from 'zod';
 import { canMatch, RECALL_SET } from '../engine.ts';
 import type { AuctionState, LotEntry } from '../types.ts';
-import { EXPANSION_IDS, TEAM_IDS } from '../data.ts';
+import {franchiseId} from './rules.ts';
+import { TEAM_IDS } from '../data.ts';
 import { lineupProblems, subsProblems } from './lineup.ts';
 import { RECALL_NAME, SCHEMA, recallList, teamIds } from './league.ts';
 import { DEFAULT_RULES, capFor, rulesProblems, rulesSchema } from './rules.ts';
@@ -89,10 +90,10 @@ export const MIGRATIONS: Record<number, Migration> = {
 };
 
 const int = z.number().int(), money = int.nonnegative(), num = z.number();
-const teamId = z.string().refine((s) => TEAM_IDS.includes(s) || EXPANSION_IDS.includes(s), 'Unknown franchise');
+const teamId = franchiseId;
 const role = z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']);
 const stand = z.object({ pair: z.tuple([z.string(),z.string()]), runs: money, teamId }).optional();
-const clubStats = z.object({ salary: money.optional(), catches: money.optional(),
+const clubStats = z.object({ wpa:z.number().optional(),clutchWpa:z.number().optional(), salary: money.optional(), catches: money.optional(),
   splits: z.record(z.string(),z.tuple([money,money,money,money,money])).optional(), season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
 const stats = clubStats.extend({ stints: z.array(clubStats).optional() });
 const gradeChange = z.object({ from:num, to:num, development:num, coaching:num });
@@ -147,7 +148,7 @@ const leagueSchema = z.object({
     scouts: z.array(z.string()), tradeBlock: z.array(z.string()).optional(), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),
   }),
   app: z.literal('paddle-up-dynasty'), schema: z.literal(SCHEMA), id: z.string().min(1).max(80), name: z.string().min(1).max(40), revision: int,
-  seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2027),
+  seed: z.string().min(1), dataId: z.string(), rules: rulesSchema, userTeam: teamId, season: int.min(2008),
   phase: z.enum(['auction', 'season', 'playoffs', 'recap', 'offseason', 'draft']),
   players: z.record(z.string(), player),
   teams: z.record(z.string(), z.object({ id: teamId, coach: z.string().optional(), style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
@@ -184,7 +185,7 @@ const leagueSchema = z.object({
     matches: z.array(z.object({id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,
       winner:teamId, margin:z.string(), best:z.string(), close:z.boolean(), superOver:z.boolean(), score:z.string()})).optional(),
     stand, games: z.array(z.tuple([teamId,teamId,teamId])).optional(),
-    season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(10).max(14),
+    season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(8).max(20),
     playoffs: z.array(z.object({ id: z.string(), home: teamId, away: teamId, winner: teamId, score: z.string() })),
     board: z.object({ profit: int, fans: int, bonus: money }).optional(),
     topBat: leader, topBowl: leader, user: z.object({ team:teamId.optional(), rank: int, note: z.string() }),
@@ -209,11 +210,17 @@ export function leagueProblems(l: League): string[] {
   const r = l.rules;
   out.push(...rulesProblems(r));
   if (r.lineup.maxOverseas !== (l.season>=2029 ? 6 : l.season >= 2028 ? 5 : 4)) out.push('The overseas XI limit does not match the season.');
+  if(r.format){
+    const ids=Object.keys(l.teams);
+    if(ids.length>20||ids.length!==r.format.clubs.length||!ids.every(t=>r.format!.clubs.includes(t))||l.season<r.format.start)out.push('Invalid league membership.');
+  }else{
+  if(l.season<2027)out.push('Unknown start year.');
   if (!TEAM_IDS.every((id) => id in l.teams)) out.push('The ten original franchises are not all present.');
   // Expansion waves join whole and in order.
   const joined = teamIds(l).slice(TEAM_IDS.length).sort().join();
   if (Object.keys(l.teams).length !== teamIds(l).length || ![0, ...r.expansion.waves.map((_, i) => i + 1)].some((n) => r.expansion.waves.slice(0, n).flatMap((w) => w.teams).sort().join() === joined)) out.push('The expansion franchises are not the ones this league expects.');
-  if (!(l.userTeam in l.teams)) out.push('Your franchise is not in the league.');
+  }
+  if (!Object.hasOwn(l.teams,l.userTeam)) out.push('Your franchise is not in the league.');
   for (const [id, p] of Object.entries(l.players)) {
     if (p.id !== id) out.push(`Player ${id} is stored under the wrong id.`);
     if (p.retired !== null && p.contract) out.push(`${p.name} is retired but still has a contract.`);
@@ -227,7 +234,7 @@ export function leagueProblems(l: League): string[] {
     if (squad.length > r.squad.max) out.push(`${id} has ${squad.length} players.`);
     if (squad.filter((p) => p.overseas).length > r.squad.maxOverseas) out.push(`${id} has too many overseas players.`);
     const paid = squad.reduce((s, p) => s + p.contract!.salary, 0);
-    if (l.phase !== 'offseason' && paid + t.purse > (l.season === 2027 ? 13000 : capFor(r, l.season))) out.push(`${id} has more salary and purse than the cap allows.`);
+    if (l.phase !== 'offseason' && paid + t.purse > (!r.format && l.season === 2027 ? 13000 : capFor(r, l.season))) out.push(`${id} has more salary and purse than the cap allows.`);
     if (l.phase === 'season' || l.phase === 'playoffs') {
       if (squad.length < r.squad.min) out.push(`${id} is below the minimum squad.`);
       if (t.lineup) out.push(...lineupProblems(t.lineup, squad, r, null).map((x) => `${id} lineup: ${x}`));

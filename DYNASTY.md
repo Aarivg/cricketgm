@@ -239,3 +239,21 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 ### Historical data
 
 Historical appearances, names and domestic aggregates are adapted from [Cricsheet scorecards and register](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Contract prices, names and biographical details were matched by identifier to the [IPL auction dataset](https://github.com/iplt20players/ipl-auction-dataset) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Roles and ratings are modeled from career production. Missing ages and prices are estimates. Historical replay is a season simulator with a separate save and alternate auction outcomes.
+
+## Playing the expanded dynasty
+
+**Choose a format on My leagues.** New league opens the full 2027 career. Historical replay & custom leagues opens a separate season simulator with one browser save. Export league applies to full careers only.
+
+- **Historical replay** starts in 2008, 2011, 2014, 2018, 2022 or 2025. Only players who appeared in the season enter the pool. Your clubs stay in the competition through 2026. Enter a maximum bid in lakh for a debutant or returning player. A winning bid clears at the reserve or one increment over the runner-up, subject to your ceiling. Active players keep their contracts. Emergency loans cover short squads.
+- **Custom leagues** start in 2027 and end in 2036. The first club is yours. Choose 8–20 teams, one to four rounds, four to eight playoff places, the budget, domestic retention count and optional divisions. With divisions, the second-tier winner replaces the last top-tier team. Optional expansion adds two clubs in 2029. A snake draft fills each XI before depth bidding.
+- Both modes simulate results from XI strength, role balance and home advantage. The full career has the ball-by-ball engine, detailed player histories and franchise controls.
+
+### Full career
+
+**Team** includes department budgets, the staff market and future payroll. Staff roles and personalities are fictionalized game attributes attached to real people. Staff appointments and department spending last one season. The salary cap and your operating budget are separate. Check extension eligibility before the next mega auction.
+
+**Players** includes youth scouting, the auction board, class reviews and three-team trades. Overseas competitions generate simulated player performances for unsigned players. You cannot manage their clubs. Auction board values are forecasts. Three-team transfers rotate one player per club and settle fees together. The optional ₹50 lakh playoff payment is reserved now and credited back at season close if you miss the playoffs. Untouchables under Trade exclude players from new proposals and automatic suggestions.
+
+**Stats** includes a record book with up to 100 entries per measure, GOAT weights under Frivolities and estimated wins above replacement. Chase WPA tracks the change in a modeled win probability on second-innings deliveries. Clutch shows the subset in overs 16–20 when the prior probability was 20–80%. Super overs are excluded. Earlier saves start accumulating these figures from the next match.
+
+**God mode** under Tools is available in the regular season. Export a backup before editing. Club switches require a season with no matches or trades yet. Forced swaps must leave both clubs with legal squads.

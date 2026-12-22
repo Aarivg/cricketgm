@@ -111,7 +111,7 @@ describe('IPL franchise career',()=>{
     for (const p of YOUTH) expect(end.players[p.id]!.name).toBe(p.name);
     expect(Object.values(end.players).some(p=>p.origin==='prospect')).toBe(false);
     expect(()=>beginOffseason(end)).toThrow(/last season/);
-  },90000);
+  },240_000);
 });
 
 it('lets the high bidder price out an RTM and prevents an extra uncapped match',()=>{

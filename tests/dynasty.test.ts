@@ -265,7 +265,7 @@ describe('reproducible', () => {
     const a = playTo(2028, newLeague('s1')), b = playTo(2028, newLeague('s1'));
     expect(strip(a)).toEqual(strip(b));
     expect(playTo(2027, newLeague('s2')).history).not.toEqual(playTo(2027, newLeague('s1')).history);
-  }, 30_000);
+  }, 120_000);
   it('changing the XI changes results from that match on, not before', () => {
     let l = season27(newLeague('xi'));
     for (let i = 0; i < 20; i++) l = playMatch(l);

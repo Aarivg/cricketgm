@@ -282,7 +282,7 @@ export class DynastyGame {
   /** Names, squads and labels for the shared auction screens. */
   gameData(): GameData {
     const l = this.view.league;
-    const opening = l.season === 2027;
+    const opening = !l.rules.format && l.season === 2027;
     return {
       lineup: l.rules.lineup, label: opening ? 'Real 2027 pool' : `${l.season}, simulated`, note: opening ? ', simulated bidding' : '',
       player: (id) => {

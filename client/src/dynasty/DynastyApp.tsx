@@ -119,7 +119,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
         </div>
       </section>
       {(error ?? problem) && <p className="dock-hint" role="alert">{error ?? problem}</p>}
-      <EraMode />
+      <EraMode full={full} launch={l=>onImport(l,null)} />
       <ul className="slots">
         {slots?.map((s) => (
           <li key={s.id} style={teamStyle(s.userTeam)}>

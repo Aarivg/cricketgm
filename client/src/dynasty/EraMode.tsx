@@ -1,3 +1,7 @@
+import { customDynasty, historical } from '../../../shared/dynasty/formats.ts';
+import { randomId } from '../util.ts';
+import type { League } from '../../../shared/dynasty/types.ts';
+type Launch = { full: boolean; launch: (l: League) => void };
 import { useState } from 'react';
 import {
   customLeague,
@@ -5,7 +9,7 @@ import {
   clubs,
   level,
   market,
-  price,
+  reserve,
   remaining,
   roster,
   season,
@@ -14,7 +18,7 @@ import {
   type Era,
 } from '../../../shared/dynasty/era.ts';
 const key = 'cricketgm.replay.v1';
-export function EraMode() {
+export function EraMode({ full, launch }: Launch) {
   const [year, Y] = useState(2008),
     [club, C] = useState(''),
     [team, T] = useState(''),
@@ -50,7 +54,8 @@ export function EraMode() {
       <p>
         Alternate history through 2026 · Separate browser autosave. Start with actual season appearances. Original
         franchises stay in your league. Players carry over when active the following year. Bid on new and returning
-        players before simulating each season.
+        players before simulating each season. Contracts carry over at the agreed price. Short historical squads
+        borrow unsold players or surplus reserves for the season.
       </p>
       {warning}
       {!e ? (
@@ -80,17 +85,35 @@ export function EraMode() {
               Start replay
             </button>
           </div>
-          <Studio save={save} />
+          <p>
+            Full dynasty uses normal save slots, auctions and live matches. Opening squads use recorded appearances
+            with roster and salary adjustments. Original clubs remain and careers can diverge through 2026.
+          </p>
+          <button
+            className="btn btn-main"
+            disabled={full}
+            onClick={() => {
+              try {
+                launch(historical(randomId(), year, club || teams[0]!));
+              } catch (err) {
+                W(String(err));
+              }
+            }}
+          >
+            Start historical dynasty
+          </button>
+          <Studio save={save} full={full} launch={launch} />
         </>
       ) : (
         <>
           <h3 style={{ borderLeft: '5px solid ' + (e.custom?.color ?? '#1269ca'), paddingLeft: 8 }}>
             {e.user} · {e.year} · ₹{remaining(e, e.user).toFixed(0)}L available
           </h3>
+          {e.lastBid && <p role="status">{e.lastBid}</p>}
           {target && (
             <div>
               Next of {pool.length} · {target.name} {target.role} · {level(target, e.year)} OVR · ₹
-              {price(target, e.year)}L reserve
+              {reserve(e, target)}L reserve
               <div className="row">
                 <input
                   aria-label="Bid ceiling in lakh"
@@ -191,7 +214,8 @@ export function EraMode() {
   );
 }
 
-function Studio({ save }: { save: (e: Era) => void }) {
+function Studio({ save, full, launch }: Launch & { save: (e: Era) => void }) {
+  const [error, report] = useState('');
   const [text, N] = useState(clubs(2026).join(', ')),
     [cap, C] = useState(12000),
     [tiers, T] = useState(false),
@@ -282,6 +306,23 @@ function Studio({ save }: { save: (e: Era) => void }) {
         >
           Start custom league
         </button>
+        <button
+          className="btn btn-main"
+          disabled={!valid || full}
+          onClick={() => {
+            try {
+              launch(customDynasty(randomId(), { teams, cap, rounds, spots, color, tiers, expand, retain }));
+            } catch {
+              report('Check club names and settings. Use short names without punctuation.');
+            }
+          }}
+        >
+          Start custom dynasty
+        </button>
+        <p>
+          Full dynasty starts with an open auction in 2027. Retention sets the mega-auction limit. Promotion swaps
+          one team each season. {error}
+        </p>
         {!valid && (
           <p>Check unique club names, cap (5,000–30,000), expansion room and top division playoff count.</p>
         )}

@@ -1,3 +1,5 @@
+import {archiveClass} from './archive.ts';
+import {chaseImpact} from './wins.ts';
 import { circuitForm } from './development.ts';
 import { bonus as staffing } from './staff.ts';
 import { personality } from './morale.ts';
@@ -38,7 +40,7 @@ import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture
 
 export const SCHEMA = 9;
 /** Every franchise in this league right now, originals first. */
-export const teamIds = (l: Pick<League, 'teams'>): TeamId[] => [...TEAM_IDS, ...EXPANSION_IDS].filter((id) => id in l.teams);
+export const teamIds = (l: Pick<League, 'teams'> & Partial<Pick<League,'rules'>>): TeamId[] => l.rules?.format?Object.keys(l.teams):[...TEAM_IDS, ...EXPANSION_IDS].filter((id) => id in l.teams);
 export class RuleError extends Error {}
 const next = (l: League, patch: Partial<League>): League => ({ ...l, ...patch, revision: l.revision + 1 });
 const active = (l: League) => Object.values(l.players).filter((p) => p.retired === null);
@@ -66,7 +68,7 @@ export function createLeague(o: { id: string; name: string; seed: string; userTe
 /** Only before the auction starts. Keep the original 2027 lots in order
  * and interleave extra role sets after the corresponding published sets. */
 export function prepareOpening(l:League):League {
-  if (!l.rules.ipl || l.season!==2027 || !l.auction) return l;
+  if (l.rules.format || !l.rules.ipl || l.season!==2027 || !l.auction) return l;
   return worldOpening(l,l.auction.setup.order,l.auction.setNames);
 }
 
@@ -189,7 +191,7 @@ export function finishAuction(l: League, s: AuctionState): League {
 }
 
 /** Brings every squad up to the minimum and makes sure it can field a lawful XI, at base price, in turn. */
-function fillSquads(l: League): League {
+export function fillSquads(l: League): League {
   const r = l.rules;
   const date = l.fixtures[0]!.date;
   const players = { ...l.players }, teams = { ...l.teams }, transactions = [...l.transactions], notes = [...l.notes];
@@ -207,15 +209,17 @@ function fillSquads(l: League): League {
     const needBowl = bowlingOptions(ready) < r.lineup.minBowlingOptions;
     const homeOnly = squad.filter((p) => p.overseas).length >= Math.min(r.squad.maxOverseas, ready.length >= 11 ? 0 : 99);
     const after = Math.max(0, r.squad.min - squad.length - 1) * r.squad.minFillCostLakh;
+    const fillCost=(p:DPlayer)=>r.format?Math.min(p.basePrice,r.squad.minFillCostLakh):p.basePrice;
     const want = free()
       .filter((p) => (!needWk || p.role === 'WK') && (needWk || !needBowl || p.role === 'PACE' || p.role === 'SPIN' || p.role === 'AR') && !(p.overseas && homeOnly))
-      .filter((p) => squad.length < r.squad.max && p.basePrice + after <= teams[id]!.purse)
+      .filter((p) => squad.length < r.squad.max && fillCost(p) + after <= teams[id]!.purse)
       .sort((a, b) => fillScore(b, squad) - fillScore(a, squad) || (a.id < b.id ? -1 : 1))[0];
     if (want) {
-      players[want.id] = { ...want, unsigned: 0, contract: { teamId: id, salary: want.basePrice, since: l.season, until: contractEnd(l, 'mini', want.basePrice), via: 'signing' } };
-      teams[id] = { ...teams[id]!, purse: teams[id]!.purse - want.basePrice };
-      transactions.push({ season: l.season, type: 'signed', playerId: want.id, teamId: id, amount: want.basePrice });
-      notes.push({ teamId: id, text: `Signed ${want.name} at base price (${formatCr(want.basePrice)}) to ${squad.length < r.squad.min ? 'reach the minimum squad' : 'be able to field a lawful XI'}.` });
+      const cost=fillCost(want);
+      players[want.id] = { ...want, unsigned: 0, contract: { teamId: id, salary: cost, since: l.season, until: contractEnd(l, 'mini', want.basePrice), via: 'signing' } };
+      teams[id] = { ...teams[id]!, purse: teams[id]!.purse - cost };
+      transactions.push({ season: l.season, type: 'signed', playerId: want.id, teamId: id, amount: cost });
+      notes.push({ teamId: id, text: `Signed ${want.name} on a fill contract (${formatCr(cost)}) to ${squad.length < r.squad.min ? 'reach the minimum squad' : 'be able to field a lawful XI'}.` });
       continue;
     }
     // No room or money: free a place by releasing the least useful player who isn't covering the gap. Their salary comes back.
@@ -323,13 +327,15 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
       + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
     boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7;
   }
-  const result = simulateMatch({ feed, seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
+  const events=feed??[];
+  const start=events.length;
+  const result = simulateMatch({ feed:events, seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
 
   const players = { ...l.players };
   // Everyone who took the field, the Impact Player included.
   const cameOn = new Set((result.impact ?? []).map((x) => x.in));
   const played = [home, away].map((s) => ({ teamId: s.teamId, xi: [...s.xi, ...(s.subs ?? []).filter((p) => cameOn.has(p.id))] }));
-  updatePlayers(l, players, played, result, f);
+  updatePlayers(l, players, played, result, f, chaseImpact(start?events.slice(start):events));
   for (const inn of result.innings) { delete inn.practice; delete inn.analysis; delete inn.catches; }
   result.recap = matchRecap(result, players);
   const fixtures = l.fixtures.map((x) => (x === f ? { ...f, result } : x));
@@ -371,7 +377,7 @@ function appearance(previous: SeasonStats, teamId: TeamId, p: DPlayer, m: MatchR
   return s;
 }
 
-function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { teamId: TeamId; xi: DPlayer[] }[], m: MatchResult, f: Fixture): void {
+function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { teamId: TeamId; xi: DPlayer[] }[], m: MatchResult, f: Fixture, changes: ReturnType<typeof chaseImpact>): void {
   const score = impacts(m);
   const { maxForm } = l.rules.match;
   for (const side of sides) {
@@ -380,11 +386,16 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
     for (const p of side.xi) {
       const i = p.seasons.findIndex((x) => x.season === l.season);
       const prev = p.seasons[i] ?? emptyStats(l.season, side.teamId);
-      const s = appearance(prev, side.teamId, p, m, f);
+      const addImpact=(line:SeasonStats)=>{
+        const row=changes.get(p.id);
+        if(row){line.wpa=(line.wpa??0)+row.wpa;line.clutchWpa=(line.clutchWpa??0)+row.clutch}
+        return line;
+      };
+      const s = addImpact(appearance(prev, side.teamId, p, m, f));
       if (prev.stints || prev.teamId !== side.teamId) {
         const prior = prev.stints ?? [prev];
         const current = prior.find(x => x.teamId === side.teamId) ?? emptyStats(l.season, side.teamId);
-        s.stints = [...prior.filter(x => x.teamId !== side.teamId), appearance(current, side.teamId, p, m, f)];
+        s.stints = [...prior.filter(x => x.teamId !== side.teamId), addImpact(appearance(current, side.teamId, p, m, f))];
       }
       // Form leans on the latest match but always drifts back towards zero.
       const swing = Math.max(-2.2, Math.min(3, ((score.get(p.id) ?? FORM_PAR[p.role]) - FORM_PAR[p.role]) / 14));
@@ -585,16 +596,21 @@ export function beginOffseason(l: League): League {
     players[p.id] = p;
   }
   const known=Object.values(players);
-  const intake=newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
-  if (l.rules.ipl) intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
+  const intake=l.rules.format?.kind==="history"?archiveClass(season,l.seed,players):newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
+  if (l.rules.ipl&&l.rules.format?.kind!=='history') intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
   for (const p of intake) {
     players[p.id]={...p,domestic:domestic({...p,age:p.age-1},season-1,l.seed)};
     log('newcomer',p,null,null);
   }
 
   const career = { ...l.career, playoffEscrow:0,staff:{}, departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
-  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup, maxOverseas: season>=2029?6:5 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup, maxOverseas: season>=2029?6:season>=2028?5:4 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
+  const fmt=n.rules.format;
+  if(fmt?.upper.length){
+    const rows=l.history.at(-1)!.table;
+    n.rules.format={...fmt,upper:[...rows.slice(0,fmt.upper.length-1),rows[fmt.upper.length]!].map(t=>t.teamId)};
+  }
   n.teams = appointCoaches(n);
   return !mega && n.rules.ipl ? rivalSwaps(n) : n;
 }
@@ -611,7 +627,7 @@ export function developSeason(l: League): League {
   if (l.developed >= l.season) return l;
   const all = Object.values(l.players);
   const norms = seasonNorms(all, l.season);
-  const prior = [1,2].filter(back => l.season-back >= 2027).map(back => seasonNorms(all,l.season-back));
+  const prior = [1,2].filter(back => l.season-back >= (l.rules.format?.start??2027)).map(back => seasonNorms(all,l.season-back));
   const players = { ...l.players };
   for (const p of all) {
     if (p.retired !== null) continue;
@@ -745,6 +761,7 @@ export function lockDecisions(l: League): League {
   const joining = joiningIn(r, l.teams, l.season);
   const n = next(l, { players, teams, transactions, notes, phase: 'auction', decisions: { retain: [], release: [] } });
   if (!joining) return openPool(n);
+  if(r.format)n.rules={...r,format:{...r.format,clubs:[...r.format.clubs,...joining]}};
   for (const id of joining) teams[id] = { id, style: r.teamStyles[id] ?? 'value', purse: capFor(r, l.season), lineup: null, subs: null };
   // A snake draft: whoever picks last in one round picks first in the next.
   const first = seededOrder(joining, `${l.seed}|${l.season}|draft`);
@@ -752,7 +769,7 @@ export function lockDecisions(l: League): League {
   return { ...n, phase: 'draft', draft: { teams: first, order, pool: released, picks: [] } };
 }
 
-function openPool(l: League): League {
+export function openPool(l: League): League {
   const n = { ...l, players: { ...l.players } };
   const { order, setNames } = poolOrder(n);
   n.auction = planFor(n, isMegaSeason(l.rules, l.season) ? 'mega' : 'mini', order, setNames);
@@ -822,7 +839,7 @@ const basePriceFor = (ovr: number) => (ovr >= 84 ? 200 : ovr >= 80 ? 150 : ovr >
 function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, string> } {
   const pool = active(l).filter(p => !p.contract && p.origin !== 'prospect');
   for (const p of pool) {
-    const chance = l.rules.ipl && p.overseas && p.joined < l.season ? roll(l.seed+'|availability|'+l.season+p.id) : 1;
+    const chance = l.rules.ipl && l.rules.format?.kind!=="history" && p.overseas && p.joined < l.season ? roll(l.seed+'|availability|'+l.season+p.id) : 1;
     const form=circuitForm(p.domestic??[]);
     const competing=p.overseas&&p.unsigned>=2 ? .10 : 0;
     const withdrawal=.035+competing+(p.age>=35?.06:0)-Math.max(0,form)*.02;

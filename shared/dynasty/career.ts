@@ -17,7 +17,7 @@ export function finances(l: League) {
   const playoffs = played.some(f => f.stage !== 'league');
   const payroll = Object.keys(l.players).reduce((sum, id) => sum + salaryAt(l,id,l.season,l.userTeam), 0);
   const sales = (l.trades ?? []).reduce((sum, t) => sum + (t.club === l.userTeam && t.season === l.season ? Math.max(0,-t.cash) : 0), 0);
-  const cap = l.season === 2027 ? 13000 : capFor(l.rules, l.season);
+  const cap = !l.rules.format && l.season === 2027 ? 13000 : capFor(l.rules, l.season);
   const gates = rivalryIncome(l);
   const revenue = (l.career.departments?.Marketing??0)*(5*played.length+10*wins)+sales + gates + cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
   const profit = revenue - payroll - l.career.spent + (playoffs ? 0 : l.career.playoffEscrow??0);

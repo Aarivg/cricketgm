@@ -17,6 +17,7 @@ export interface SeasonStats extends ClubStats {
   stints?: ClubStats[];
 }
 export interface ClubStats {
+  wpa?: number; clutchWpa?: number;
   splits?: Splits; catches?: number; salary?: number;
   season: number; teamId: TeamId;
   m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;

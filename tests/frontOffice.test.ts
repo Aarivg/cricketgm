@@ -1,3 +1,4 @@
+import { playMatch } from '../shared/dynasty/league.ts';
 import { expect, it } from 'vitest';
 import { newLeague, runAuction, playSeason, toAuction, leagueProblems } from './dynasty-helpers.ts';
 import { finishAuction } from '../shared/dynasty/league.ts';
@@ -9,6 +10,9 @@ import { squadOf } from '../shared/dynasty/owners.ts';
 it('funds staff, settles a legal three-club cycle and migrates 2029 auction limits', () => {
   const start = newLeague();
   const l = finishAuction(start, runAuction(start));
+  const played = playMatch(l);
+  expect(Object.values(played.players).some((p) => p.seasons.some((s) => s.wpa))).toBe(true);
+  expect(openSave(played).ok).toBe(true);
   const hired = hire(invest(l, 'Scouting'), 'Scout', candidates(l, 'Scout')[0]!.name);
   expect(hired.career.budget).toBeLessThan(l.career.budget - 50);
   expect(() => cycle(l, ['', '', ''])).toThrow();

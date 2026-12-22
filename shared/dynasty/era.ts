@@ -64,6 +64,7 @@ export type Era = {
   fees: Record<string, number>;
   history: Result[];
   done: boolean;
+  lastBid?: string;
 };
 export function begin(year: number, user: string, seed: string): Era {
   const pool = field(year);
@@ -102,9 +103,12 @@ export function remaining(e: Era, t: string) {
 export function market(e: Era) {
   return roster(e, '');
 }
+export function reserve(e: Era, p: Pro) {
+  return Math.max(10, Math.round(price(p, e.year) * 0.4));
+}
 export function sell(e: Era, p: Pro, max: number): Era {
   if (e.done || e.owners[p.id] !== '' || !Number.isFinite(max)) return e;
-  const base = price(p, e.year);
+  const base = reserve(e, p);
   const bids = e.teams
     .map((t) => {
       const squad = roster(e, t);
@@ -114,7 +118,7 @@ export function sell(e: Era, p: Pro, max: number): Era {
       const offer =
         t === e.user
           ? max
-          : Math.round(base * (0.64 + 0.68 * roll(e.seed + e.year + p.id + t) + (need ? 0.25 : 0)));
+          : Math.round(price(p, e.year) * (0.64 + 0.68 * roll(e.seed + e.year + p.id + t) + (need ? 0.25 : 0)));
       return { t, b: Math.min(remaining(e, t), Math.floor(offer)) };
     })
     .filter((x) => x.b >= base)
@@ -122,9 +126,39 @@ export function sell(e: Era, p: Pro, max: number): Era {
   const winner = bids[0];
   return {
     ...e,
+    lastBid: winner
+      ? p.name + ' → ' + winner.t + ' · ₹' + Math.min(winner.b, Math.max(base, (bids[1]?.b ?? 0) + 5)) + 'L'
+      : p.name + ' went unsold',
     owners: { ...e.owners, [p.id]: winner?.t ?? '-' },
     fees: { ...e.fees, [p.id]: winner ? Math.min(winner.b, Math.max(base, (bids[1]?.b ?? 0) + 5)) : 0 },
   };
+}
+// In short historical classes, reassign unsold players and surplus reserves
+// on emergency loans. The parent club continues to pay the contract.
+function completeSquads(state: Era) {
+  const e = { ...state, owners: { ...state.owners } };
+  const pool = field(e.year);
+  const depth = (t: string) => {
+    const squad = roster(e, t);
+    return squad.length - Math.max(0, squad.filter((p) => p.overseas).length - 4);
+  };
+  for (const t of e.teams) {
+    while (depth(t) < 11) {
+      const squad = roster(e, t);
+      const eligible = (p: Pro) => !p.overseas || squad.filter((q) => q.overseas).length < 4;
+      const spare = pool.filter((p) => e.owners[p.id] === '-' && eligible(p)).sort((a, b) => b.skill - a.skill)[0];
+      const donor = e.teams.filter((c) => depth(c) > 11).sort((a, b) => depth(b) - depth(a))[0];
+      const pick =
+        spare ??
+        (donor &&
+          roster(e, donor)
+            .reverse()
+            .find((p) => eligible(p) && !p.overseas));
+      if (!pick) break;
+      e.owners[pick.id] = t;
+    }
+  }
+  return e;
 }
 export function strength(e: Era, t: string) {
   let foreign = 0;
@@ -133,14 +167,15 @@ export function strength(e: Era, t: string) {
     .slice(0, 11);
   const bowl = xi.filter((p) => !['BAT', 'WK'].includes(p.role)).length;
   return (
-    (xi.reduce((s, p) => s + level(p, e.year), 0) + (11 - xi.length) * 48) / 11 -
+    xi.reduce((s, p) => s + level(p, e.year), 0) / 11 -
     Math.max(0, 5 - bowl) * 1.4 -
     (xi.some((p) => p.role === 'WK') ? 0 : 2)
   );
 }
 export function season(state: Era): Era {
   if (state.done) return state;
-  const e = market(state).reduce((a, p) => sell(a, p, 0), state);
+  const settled = market(state).reduce((a, p) => sell(a, p, 0), state);
+  const e = settled.custom ? settled : completeSquads(settled);
   const table = e.teams.map((club) => ({ club, w: 0, g: 0 }));
   const power = Object.fromEntries(e.teams.map((t) => [t, strength(e, t)]));
   let game = 0;
@@ -168,31 +203,36 @@ export function season(state: Era): Era {
   const seeds = groups[0]!.slice(0, config?.spots ?? 4).map((t) => t.club);
   const [a, b, c, d] =
     seeds.length === 8
-      ? [play(seeds[0]!, seeds[7]!), play(seeds[1]!, seeds[6]!), play(seeds[2]!, seeds[5]!), play(seeds[3]!, seeds[4]!)]
+      ? [
+          play(seeds[0]!, seeds[7]!),
+          play(seeds[1]!, seeds[6]!),
+          play(seeds[2]!, seeds[5]!),
+          play(seeds[3]!, seeds[4]!),
+        ]
       : seeds.length === 6
         ? [seeds[0]!, seeds[1]!, play(seeds[2]!, seeds[5]!), play(seeds[3]!, seeds[4]!)]
-        : seeds as [string,string,string,string];
+        : (seeds as [string, string, string, string]);
   const one = play(a, b),
     two = play(one === a ? b : a, play(c, d));
   const result = { year: e.year, champ: play(one, two), final: one + ' v ' + two, table };
   const history = [...e.history, result];
   if (config) {
-    if (e.year === 2036) return { ...e, history, done: true };
+    if (e.year === 2036) return { ...settled, history, done: true };
     const teams = table.map((t) => t.club);
     if (config.tiers) [teams[split - 1], teams[split]] = [teams[split]!, teams[split - 1]!];
     if (config.expand && e.year === 2028 && teams.length <= 18) teams.push('EXP 1', 'EXP 2');
     return draft({ ...e, teams, history, year: e.year + 1 }, config);
   }
-  if (e.year === 2026) return { ...e, history, done: true };
+  if (e.year === 2026) return { ...settled, history, done: true };
   const year = e.year + 1;
   const owners: Era['owners'] = {},
     fees: Era['fees'] = {};
   for (const p of field(year)) {
-    const old = e.owners[p.id];
+    const old = settled.owners[p.id];
     owners[p.id] = old && old !== '-' ? old : '';
-    fees[p.id] = owners[p.id] ? price(p, year) : 0;
+    fees[p.id] = owners[p.id] ? settled.fees[p.id]! : 0;
   }
-  return { ...e, year, history, owners, fees };
+  return { ...e, year, history, owners, fees,lastBid:undefined };
 }
 
 export function customLeague(config: Setup, seed: string) {

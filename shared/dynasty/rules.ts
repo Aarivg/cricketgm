@@ -75,14 +75,16 @@ const venue = z.object({ name: z.string(), runs: z.number(), spin: z.number(), p
 const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min(1), seasons: z.number().int().min(1) });
 
 /** Every rule a dynasty runs on. A copy is stored in each save, so later edits to the file never change a running game. */
+export const franchiseId=z.string().trim().min(1).max(25).refine(x=>!(x in Object.prototype)&&!/[\u0000-\u001f:<>|]/.test(x))
 export const rulesSchema = z.object({
+  format:z.object({kind:z.enum(['history','custom']),start:z.number().int().min(2008).max(2027),clubs:z.array(franchiseId).min(8).max(20),upper:z.array(franchiseId),spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),rounds:z.number().int().min(1).max(4),color:z.string().regex(/^#[0-9a-f]{6}$/i)}).optional(),
   ipl: z.boolean().default(false), version: z.string(), note: z.string(),
   squad: z.object({ max: z.number().int().min(15).max(30), maxOverseas: z.number().int().min(4).max(12), min: z.number().int().min(15).max(25), minFillCostLakh: lakh }),
   lineup: z.object({ size: z.literal(11), maxOverseas: z.number().int().min(0).max(11), minKeepers: z.number().int().min(1), minBowlingOptions: z.number().int().min(5), subs: z.number().int().min(0).max(5) }),
   /** Chance a player who plays a match is hurt in it (more for pace bowlers), the share that are long, and how many matches each kind lasts. */
   injuries: z.object({ perMatch: frac, paceFactor: z.number().min(1), longShare: frac, short: z.tuple([z.number().int().min(1), z.number().int().min(1)]), long: z.tuple([z.number().int().min(1), z.number().int().min(1)]) }),
   purse: z.object({ capLakh2028: lakh.min(5000), growthPerSeasonLakh: lakh }),
-  auctionCycle: z.object({ firstMegaSeason: z.number().int().min(2028), megaEverySeasons: z.number().int().min(1) }),
+  auctionCycle: z.object({ firstMegaSeason: z.number().int().min(2009), megaEverySeasons: z.number().int().min(1) }),
   retention: z.object({
     maxPlayers: z.number().int().min(0).max(15), costsLakh: z.array(lakh),
     rightToMatch: z.boolean(),
@@ -93,7 +95,7 @@ export const rulesSchema = z.object({
     picks: z.number().int().min(0).max(15), minPicks: z.number().int().min(0), maxFromOneTeam: z.number().int().min(1), maxOverseas: z.number().int().min(0), costsLakh: z.array(lakh),
   }),
   /** The last season. The list of real newcomers lasts until then. */
-  finalSeason: z.number().int().min(2028).max(LAST_INTAKE),
+  finalSeason: z.number().int().min(2009).max(LAST_INTAKE),
   contracts: z.object({ megaRetained: z.number().int().min(1), mega: term, mini: term }),
   season: z.object({
     start: z.string().regex(/^\d\d-\d\d$/), roundDays: z.number().int().min(1), matchesPerDay: z.array(z.number().int()).min(1),
@@ -134,7 +136,8 @@ export const rulesSchema = z.object({
   if (r.retention.costsLakh.length < r.retention.maxPlayers) bad('Every retention place needs a cost.');
   if (r.expansion.costsLakh.length < r.expansion.picks) bad('Every expansion pick needs a cost.');
   const joining = r.expansion.waves.flatMap((w) => w.teams);
-  if (new Set(joining).size !== joining.length || joining.some((id) => !EXPANSION_IDS.includes(id) || !r.venues[id])) bad('The expansion teams are not set up correctly.');
+  if (r.format) {const {clubs,upper,spots}=r.format;if(new Set(clubs).size!==clubs.length||new Set(upper).size!==upper.length||upper.some(t=>!clubs.includes(t))||(upper.length||clubs.length)<spots||r.finalSeason<r.format.start)bad("Invalid division or playoff field.");}
+  if (new Set(joining).size !== joining.length || joining.some((id) => r.format ? !['EXP 1','EXP 2'].includes(id) : !EXPANSION_IDS.includes(id) || !r.venues[id])) bad('The expansion teams are not set up correctly.');
   if ((TEAM_IDS.length + joining.length) % 2) bad('The league needs an even number of teams.');
   const all = r.retention.costsLakh.slice(0, r.retention.maxPlayers).reduce((a, b) => a + b, 0);
   const fill = Math.max(0, r.squad.min - r.retention.maxPlayers) * r.squad.minFillCostLakh;
@@ -155,5 +158,5 @@ export function nextMegaAfter(r: DynastyRules, season: number): number {
   while (!isMegaSeason(r, y)) y++;
   return y;
 }
-export const capFor = (r: DynastyRules, season: number) => r.purse.capLakh2028 + (season - 2028) * r.purse.growthPerSeasonLakh;
+export const capFor = (r: DynastyRules, season: number) => r.purse.capLakh2028 + (season - (r.format?.start??2028)) * r.purse.growthPerSeasonLakh;
 export const isBowler = (role: Role) => role === 'AR' || role === 'PACE' || role === 'SPIN';
