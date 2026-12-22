@@ -45,6 +45,7 @@ const navigation = {
   },
   Affiliate: {network:'Affiliate dashboard'},
   Team: {
+    accounts: "Club accounts",
     trainingPlans: "Training plans",
     payroll: 'Future payroll',
     staff: 'Staff market',
@@ -71,6 +72,7 @@ const navigation = {
     leagueStats: 'League stats', injuries: 'Injuries', records: 'Statistical feats', awards: 'Award races',
   },
   Tools: {
+    constitution: "League rules",
     commissioner: 'God mode',
     achievements: 'Achievements', auto: 'Auto play', backup: 'Export league', exportStats: 'Export stats',
     expansion: 'Expansion draft', events: 'Scheduled events', settings: 'League settings', preferences: 'Display settings',

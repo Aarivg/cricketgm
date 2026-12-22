@@ -144,6 +144,7 @@ const tradeOffer = z.object({
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
 const leagueSchema = z.object({
+ ticket:int.min(200).max(3000).optional(),
  affiliate:z.object({upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
   hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
@@ -219,7 +220,7 @@ export function leagueProblems(l: League): string[] {
   const out: string[] = [];
   const r = l.rules;
   out.push(...rulesProblems(r));
-  if (r.lineup.maxOverseas !== (l.season>=2029 ? 6 : l.season >= 2028 ? 5 : 4)) out.push('The overseas XI limit does not match the season.');
+  if (r.lineup.maxOverseas !== (r.policy?.overseas??(l.season>=2029 ? 6 : l.season >= 2028 ? 5 : 4))) out.push('The overseas XI limit does not match the season.');
   if(r.format){
     const ids=Object.keys(l.teams);
     if(ids.length>20||ids.length!==r.format.clubs.length||!ids.every(t=>r.format!.clubs.includes(t))||l.season<r.format.start)out.push('Invalid league membership.');
@@ -338,7 +339,7 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
   if (!parsed.success) { const i = parsed.error.issues[0]!; return bad(`The save is damaged at ${i.path.join('.') || 'the top level'}: ${i.message}`); }
   const league = parsed.data as League;
   if(league.season>=2029){
-    league.rules.lineup.maxOverseas=6;
+    league.rules.lineup.maxOverseas=league.rules.policy?.overseas??6;
     league.rules.squad.maxOverseas=10;
     if(league.auction) league.auction.setup.limits.maxOverseas=10;
   }

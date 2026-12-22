@@ -77,6 +77,7 @@ const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min
 /** Every rule a dynasty runs on. A copy is stored in each save, so later edits to the file never change a running game. */
 export const franchiseId=z.string().trim().min(1).max(25).refine(x=>!(x in Object.prototype)&&!/[\u0000-\u001f:<>|]/.test(x))
 export const rulesSchema = z.object({
+  policy:z.object({spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),overseas:z.number().int().min(4).max(8)}).optional(),
   format:z.object({kind:z.enum(['history','custom']),start:z.number().int().min(2008).max(2027),clubs:z.array(franchiseId).min(8).max(20),upper:z.array(franchiseId),spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),rounds:z.number().int().min(1).max(4),color:z.string().regex(/^#[0-9a-f]{6}$/i)}).optional(),
   ipl: z.boolean().default(false), version: z.string(), note: z.string(),
   squad: z.object({ max: z.number().int().min(15).max(30), maxOverseas: z.number().int().min(4).max(12), min: z.number().int().min(15).max(25), minFillCostLakh: lakh }),

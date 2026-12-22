@@ -616,7 +616,7 @@ export function beginOffseason(l: League): League {
   }
 
   const career = { ...l.career, playoffEscrow:0,staff:Object.fromEntries(Object.entries(l.career.staff??{}).filter(([role])=>(l.career.staffDeals?.[role]?.until??0)>=season)), departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
-  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup,subs:l.rules.format?.kind==="history"?(season<2023?0:5):l.rules.lineup.subs, maxOverseas: season>=2029?6:season>=2028?5:4 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup,subs:l.rules.format?.kind==="history"?(season<2023?0:5):l.rules.lineup.subs, maxOverseas: l.rules.policy?.overseas??(season>=2029?6:season>=2028?5:4) } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   const fmt=n.rules.format;
   if(fmt?.upper.length){

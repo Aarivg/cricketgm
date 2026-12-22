@@ -13,10 +13,10 @@ export function Jobs({l,game}:{l:League;game:DynastyGame}){
     <h2>{fired?'Contract terminated':'Job security'} · {l.userTeam}</h2>
     <div className="roster-overview"><span>Board trust <b>{trust}/100</b></span>
       <span>Seasons <b>{tenure}</b></span><span>{fired?'Choose your next club':trust<40?'Under review':trust<65?'Stable':'Secure'}</span></div>
-    <p className="muted">Playoff finishes, profits and fans influence trust. After three seasons, two consecutive misses with trust below 27 can cost you the job.</p>
+    <p className="muted">Playoff finishes, profits, fans and improving U24 regulars influence trust. After three seasons, two consecutive misses with trust below 27 can cost you the job.</p>
     {!!offers.length && <><h3>Job offers for {l.season+1}</h3>
       {offers.map(o=><div className="office-line" key={o.team}>
-        <div><b>{teamName(o.team)}</b> · #{o.rank} ({o.won}–{o.lost})<div className="muted">{formatCr(o.budget)} operating budget · Academy {o.academy} · {o.fans}% fans</div></div>
+        <div><b>{teamName(o.team)}</b> · #{o.rank} ({o.won}–{o.lost})<div className="muted">{formatCr(o.budget)} operating budget · Academy {o.academy} · {o.fans}% fans · {o.mandate}</div></div>
         <button className="btn btn-line" onClick={()=>select(o.team)}>Review {o.team}</button>
       </div>)}
       {offer && <div className="scout-note">

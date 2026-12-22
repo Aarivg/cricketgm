@@ -185,6 +185,7 @@ export interface SeasonTrade extends TradeOffer {
 export type Assignment={guaranteed?:boolean,duty?:string,season:number,id:string,name:string,start:number,end?:number,bat:number,bowl:number,kind:'loan'|'promotion',source?:string}
 export type Affiliate={upgrades?:Record<string,number>,index:number,club:string,owner:string,joined:number,moves:Assignment[]}
 export interface League {
+  ticket?:number;
   affiliate?:Affiliate;
   hirings?:{season:number,team:string,name:string,role:string,pay:number,until:number}[];
   bidLimits?:Record<string,number>;

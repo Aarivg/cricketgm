@@ -156,6 +156,7 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
 
 // Preserve the draw of an expanded save that has already started the old qualifiers.
 export function playoffPlaces(l: Pick<League, 'teams' | 'fixtures'> & Partial<Pick<League,'rules'>>) {
+  if(l.rules?.policy)return l.rules.policy.spots;
   if(l.rules?.format)return l.rules.format.spots;
   return Object.keys(l.teams).length >= 12 && !l.fixtures.some(f => f.stage === 'Q1') ? 6 : 4;
 }
@@ -180,7 +181,7 @@ const loserOf = (f: Fixture) => (f.result!.winner === f.home ? f.away : f.home);
 /** The next playoff match, once everyone in it is known. Null when the final has been played. */
 export function nextPlayoff(table: readonly TableRow[], fixtures: readonly Fixture[], season: number, r: DynastyRules): Fixture | null {
   const done = new Map(fixtures.filter((f) => f.stage !== 'league').map((f) => [f.stage, f]));
-  const spec = bracket(r, r.format?.spots??(table.length >= 12 && !done.has('Q1') ? 6 : 4)).find((p) => !done.has(p.id));
+  const spec = bracket(r, r.policy?.spots??r.format?.spots??(table.length >= 12 && !done.has('Q1') ? 6 : 4)).find((p) => !done.has(p.id));
   if (!spec) return null;
   const who = (ref: string): TeamId => {
     const [kind, arg] = ref.split(':') as [string, string];

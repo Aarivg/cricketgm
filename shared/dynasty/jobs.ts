@@ -15,7 +15,13 @@ export function board(l:League) {
       h.user.rank>h.table.length*.7 ? -20 : -10;
     const money=h.board ? (h.board.profit>0 ? 4 : -5) : 0;
     const support=h.board ? Math.round((h.board.fans-50)/12) : 0;
-    trust=Math.min(100,Math.max(0,trust+result+money+support));
+    const prospects = Object.values(l.players).filter(
+      (p) =>
+        p.age - ((p.retired ?? l.season) - h.season) < 24 &&
+        p.seasons.some((s) => s.season === h.season && s.teamId === l.userTeam && s.m >= 6) &&
+        p.progress.some((x) => x.season === h.season && x.to > x.from),
+    ).length;
+    trust = Math.min(100, Math.max(0, trust + result + money + support + Math.min(4, prospects * 2)));
   }
   const last=years.at(-1);
   const fired=years.length>=3 && trust<27 && years.slice(-2).every(h=>!qualified(h,l.userTeam));
@@ -27,8 +33,8 @@ export function board(l:League) {
     .slice(0,reputation>=3?3:2).map(r=>{
       const team=r.teamId;
       const returning=l.career.clubs?.[team];
-      return {team,rank:r.rank,won:r.wins,lost:r.losses,
-        budget:returning?.budget??(r.rank>last.table.length*.75?1350:1000),
+      return {team,mandate:r.rank>last.table.length*.75?"Develop a young core":"Return to the playoffs",rank:r.rank,won:r.wins,lost:r.losses,
+        budget:returning?.budget??(Math.min(300,reputation*50)+(r.rank>last.table.length*.75?1350:1000)),
         academy:returning?.academy??0,fans:returning?.fans??Math.round(35+40*r.wins/Math.max(1,r.played))};
     });
   return {trust,tenure:years.length,offers,fired:!!open && fired};
