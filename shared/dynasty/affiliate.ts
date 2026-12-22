@@ -1,3 +1,7 @@
+export function partners(l:League){
+const pool=tours.flatMap((event,index)=>clubsFor(index).map(club=>({club,event,index}))).filter(c=>c.club!==l.affiliate?.club).sort((a,b)=>roll(l.seed+a.club)-roll(l.seed+b.club));
+return Object.keys(l.teams).filter(id=>id!==l.userTeam&&id!==l.affiliate?.owner).sort().map((id,i)=>({id,...pool[i]!}));
+}
 import { tour, tours } from './tours.ts';
 import type { League, DPlayer, Assignment } from './types.ts';
 import { worldIntake, WORLD_PLAYERS } from './worldPlayers.ts';
@@ -62,17 +66,19 @@ export function circuitIntake(l: League, knownPlayers: DPlayer[]) {
   const known = registry(knownPlayers),
     added: DPlayer[] = [];
   for (const [index, event] of tours.entries()) {
+    const network=partners(l).filter(n=>n.index===index);
     const result = tour(index, l.seed, l.season, 1, l.affiliate);
     const top = result.roster
       .filter(
         (p) =>
           p.games >= 3 &&
-          !p.id.startsWith('loan-') &&
-          p.club !== (index === l.affiliate?.index ? l.affiliate.club : ''),
+          !p.id.startsWith('loan-'),
       )
       .sort((a, b) => b.runs + 20 * b.wickets - a.runs - 20 * a.wickets);
-    let count = 0;
+    const home=index===l.affiliate?.index?l.affiliate.club:null;
+let count = 0, released=0;
     for (const p of top) {
+      if(p.club===home?released>=1:count>=2)continue;
       const q = profile(p, l.season + 1, l.seed, known);
       if (!q || known.has(q.id) || known.has(alias(q.name))) continue;
       const line = {
@@ -83,10 +89,12 @@ export function circuitIntake(l: League, knownPlayers: DPlayer[]) {
         rate: Math.round((100 * p.runs) / Math.max(1, p.balls)),
         economy: +((6 * p.against) / Math.max(1, p.delivered)).toFixed(2),
       };
-      added.push({ ...q, domestic: [line], circuitHistory: { [l.season]: [line] } });
+      const partner=network.find(n=>n.club===p.club)?.id;
+      const development=partner&&q.age<=25?Math.min(3,Math.floor(p.games/4)):0;
+      added.push({ ...q,partner,potential:Math.min(95,q.potential+development), domestic: [line], circuitHistory: { [l.season]: [line] } });
       known.set(q.id, q);
       known.set(alias(q.name), q);
-      if (++count === 2) break;
+      if(p.club===home)released++;else count++;
     }
   }
   return added;

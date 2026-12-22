@@ -154,7 +154,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       const style = r.styles[l.teams[teamId]!.style];
       if (r.ipl) {
         const {form,upside} = report(p);
-        x = scoutingRange(l,p,teamId).estimate + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
+        x = (p.partner===teamId?2:0)+scoutingRange(l,p,teamId).estimate + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
           + clamp(p.form*r.match.formWeight*style.form,-.6,.6);
       } else {
         const { worth } = taste(p, style, r);

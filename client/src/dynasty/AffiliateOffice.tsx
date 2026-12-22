@@ -1,3 +1,4 @@
+import { projection } from '../../../shared/dynasty/potential.ts';
 import { useState } from 'react';
 import { affiliateProgress, clubsFor, promotionBoard } from '../../../shared/dynasty/affiliate.ts';
 import { tour } from '../../../shared/dynasty/tours.ts';
@@ -26,7 +27,9 @@ export function AffiliateOffice({
   const clubs = clubsFor(index),
     [club, set] = useState(clubs[0]!),
     [confirm, select] = useState('');
-  const [guarantee,G]=useState(false);const [duty,D]=useState("Auto"); const a = l.affiliate;
+  const [guarantee, G] = useState(false);
+  const [duty, D] = useState('Auto');
+  const a = l.affiliate;
   if (!a)
     return (
       <section className="gm-panel">
@@ -93,19 +96,32 @@ export function AffiliateOffice({
         Since {a.joined} · {formatCr(market.purse)} available · {market.slots} squad places ·{' '}
         {market.overseasSlots} overseas places
       </p>
-      <h3>Development loans</h3><label><input type="checkbox" checked={guarantee} onChange={e=>G(e.target.checked)}/> Guarantee starts ({formatCr(50)})</label> <label>Next assignment <select value={duty} onChange={e=>D(e.target.value)}>{['Auto','Open','Finish','Death','Captain'].map(d=><option key={d}>{d}</option>)}</select></label>
+      <h3>Development loans</h3>
+      <label>
+        <input type="checkbox" checked={guarantee} onChange={(e) => G(e.target.checked)} /> Guarantee starts (
+        {formatCr(50)})
+      </label>{' '}
+      <label>
+        Next assignment{' '}
+        <select value={duty} onChange={(e) => D(e.target.value)}>
+          {['Auto', 'Open', 'Finish', 'Death', 'Captain'].map((d) => (
+            <option key={d}>{d}</option>
+          ))}
+        </select>
+      </label>
       <p>
         Send up to two players aged 23 or younger. They keep their IPL contracts and cannot play for you until
         recalled. Affiliate appearances count toward development. Loans end at season close.
       </p>
       <Grid
-        headers={['Player', 'Age', 'Role', 'M', 'Runs', 'W', 'Loan']}
+        headers={['Player', 'Age', 'Role', 'Peak range', 'M', 'Runs', 'W', 'Loan']}
         rows={youth.map((p) => {
           const row = current.roster.find((m) => m.id === 'loan-' + p.id);
           return [
             <PName p={p} onOpen={onPlayer} />,
             p.age,
             p.role,
+            projection(l, p).low + '–' + projection(l, p).high,
             row?.games ?? 0,
             row?.runs ?? 0,
             row?.wickets ?? 0,
@@ -119,7 +135,7 @@ export function AffiliateOffice({
               <button
                 className="btn btn-line"
                 disabled={!market.open || !!p.injury || youth.filter((x) => x.onLoan).length >= 2}
-                onClick={() => game.loan(p.id,duty,guarantee)}
+                onClick={() => game.loan(p.id, duty, guarantee)}
               >
                 Send on loan
               </button>
@@ -129,8 +145,9 @@ export function AffiliateOffice({
       />
       <h3>Promotions</h3>
       <p>
-        One signing per regular season. Salary covers remaining IPL matches. Ages, roles and ratings are estimates
-        where unavailable. Reserved auction entries stay in their original class.
+        First negotiation window · Sign one player before your best eligible unsigned performer enters the open
+        auction. Salary covers remaining IPL matches. Ages, roles and ratings are estimates where unavailable.
+        Reserved auction entries stay in their original class.
       </p>
       <Grid
         headers={['Player', 'Role', 'OVR', 'M', 'Runs', 'W', 'IPL contract']}

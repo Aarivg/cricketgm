@@ -54,6 +54,7 @@ export interface Career {
 }
 
 export interface DPlayer {
+  partner?:string;
   onLoan?:boolean;
   mood?: import('./morale.ts').Mood;
   international?: import('./international.ts').NationalLine[];
