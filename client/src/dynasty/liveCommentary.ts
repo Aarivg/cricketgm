@@ -9,7 +9,7 @@ export function commentary(l: League, b: LiveBall, previous?: LiveBall) {
   const actor = bat ? name(bat.id) : b.teamId;
   const call = bowl ? name(bowl.id) + ' to ' + actor : 'Super Over ' + Math.floor((b.innings-1)/2) + ' · ' + b.teamId;
   const endOver = !b.wide && b.balls % 6 === 0;
-  const left = (bat ? l.rules.season.maxOvers * 6 : 6) - b.balls;
+  const left = (bat ? b.allocation??l.rules.season.maxOvers * 6 : 6) - b.balls;
   const chaseWon = b.target !== null && b.runs >= b.target;
   let line: string;
   if (b.wide) line = 'Wide. One extra and another delivery to bowl.';
@@ -32,7 +32,11 @@ export function commentary(l: League, b: LiveBall, previous?: LiveBall) {
     const need = b.target - b.runs;
     line += need === 1 ? ' Scores level.' : ' ' + need + ' needed off ' + left + '.';
   } else if (endOver && bat && b.wkts < 10 && left > 0) {
-    line += ' ' + (b.balls === 36 ? 'Powerplay over.' : 'End of over ' + b.balls / 6 + '.');
+    line +=
+      ' ' +
+      (b.balls === Math.round((b.allocation ?? 120) / 20) * 6
+        ? 'Powerplay over.'
+        : 'End of over ' + b.balls / 6 + '.');
   }
   return { call, line };
 }

@@ -63,6 +63,7 @@ const navigation = {
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },
   Stats: {
+    duelReport: "Head to head",
     growthCurves: "Age comparisons",
     recordBook: 'Record book',
     frivolities: 'Frivolities',

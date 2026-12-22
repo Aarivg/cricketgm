@@ -104,6 +104,8 @@ const rights = z.object({
   options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+ spell:z.enum(['Auto','Powerplay','Middle','Death']).optional(),
+ duels:z.record(z.string(),z.tuple([int,int,int])).optional(),
  load:z.object({date:z.string(),stress:num.min(0).max(100)}).optional(),
  positions:z.array(int.min(0)).length(3).optional(),
  training:z.object({focus:z.enum(['Balanced','Batting','Bowling','Fitness','Fielding','Weakness']),fitness:int.min(0).max(8),fielding:int.min(0).max(8)}).optional(),
@@ -165,7 +167,7 @@ const leagueSchema = z.object({
   teams: z.record(z.string(), z.object({ id: teamId, coach: z.string().optional(), style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
   fixtures: z.array(z.object({
     id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
-    result: z.object({ odds:z.array(num.min(0).max(100)).optional(), innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
+    result: z.object({ rain:z.object({overs:int.min(5).max(20),par:int.min(0)}).optional(),odds:z.array(num.min(0).max(100)).optional(), innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
       impact: z.array(z.object({ teamId, in: z.string(), out: z.string(), innings: z.union([z.literal(1), z.literal(2)]) })).optional(),
       injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
     }).nullable(),
@@ -220,7 +222,8 @@ export function leagueProblems(l: League): string[] {
   const out: string[] = [];
   const r = l.rules;
   out.push(...rulesProblems(r));
-  if (r.lineup.maxOverseas !== (r.policy?.overseas??(l.season>=2029 ? 6 : l.season >= 2028 ? 5 : 4))) out.push('The overseas XI limit does not match the season.');
+  if (r.lineup.maxOverseas !== (r.policy?.overseas ?? (l.season >= 2029 ? 6 : l.season >= 2028 ? 5 : 4)))
+    out.push('The overseas XI limit does not match the season.');
   if(r.format){
     const ids=Object.keys(l.teams);
     if(ids.length>20||ids.length!==r.format.clubs.length||!ids.every(t=>r.format!.clubs.includes(t))||l.season<r.format.start)out.push('Invalid league membership.');

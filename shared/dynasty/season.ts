@@ -121,12 +121,13 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
   const full = r.season.maxOvers * 6;
   for (const f of fixtures) {
     if (f.stage !== 'league' || !f.result) continue;
-    const [a, b] = f.result.innings;
+    const [first,b]=f.result.innings,rain=f.result.rain;
+    const a=rain?{...first,runs:rain.par,balls:rain.overs*6}:first;
     for (const [me, them] of [[a, b], [b, a]] as const) {
       const row = rows.get(me.teamId)!;
       row.played++;
-      row.runsFor += me.runs; row.ballsFor += me.wkts === 10 ? full : me.balls;
-      row.runsAgainst += them.runs; row.ballsAgainst += them.wkts === 10 ? full : them.balls;
+      row.runsFor += me.runs; row.ballsFor += me.wkts === 10 ? (rain?rain.overs*6:full) : me.balls;
+      row.runsAgainst += them.runs; row.ballsAgainst += them.wkts === 10 ? (rain?rain.overs*6:full) : them.balls;
       if (f.result.winner === me.teamId) {
         row.wins++; row.points += r.season.pointsForWin;
         const k = `${me.teamId}>${them.teamId}`;
@@ -181,7 +182,10 @@ const loserOf = (f: Fixture) => (f.result!.winner === f.home ? f.away : f.home);
 /** The next playoff match, once everyone in it is known. Null when the final has been played. */
 export function nextPlayoff(table: readonly TableRow[], fixtures: readonly Fixture[], season: number, r: DynastyRules): Fixture | null {
   const done = new Map(fixtures.filter((f) => f.stage !== 'league').map((f) => [f.stage, f]));
-  const spec = bracket(r, r.policy?.spots??r.format?.spots??(table.length >= 12 && !done.has('Q1') ? 6 : 4)).find((p) => !done.has(p.id));
+  const spec = bracket(
+    r,
+    r.policy?.spots ?? r.format?.spots ?? (table.length >= 12 && !done.has('Q1') ? 6 : 4),
+  ).find((p) => !done.has(p.id));
   if (!spec) return null;
   const who = (ref: string): TeamId => {
     const [kind, arg] = ref.split(':') as [string, string];

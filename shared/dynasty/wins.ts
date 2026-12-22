@@ -28,6 +28,7 @@ export function wins(lines: ClubStats[]) {
 
 /** Neutral-strength projection for the first batting side, sampled after each over. */
 export function odds(b: LiveBall, limit = 120) {
+  limit=b.allocation??limit;
   const left = Math.max(0, limit - b.balls);
   const par = (n: number, w: number) =>
     n * (1.48 + 0.14 * (1 - n / limit)) * Math.min(1, ((10 - w) * 17) / Math.max(n, 1)) ** 0.58;
@@ -61,7 +62,8 @@ export function chaseImpact(feed: LiveBall[], limit = 120) {
       const row = totals.get(id) ?? { wpa: 0, first: 0, clutch: 0 };
       if (b.innings === 1) row.first += delta;
       else row.wpa += delta;
-      if (b.innings === 2 && b.balls > limit - 30 && prior! >= 0.2 && prior! <= 0.8) row.clutch += delta;
+      if (b.innings === 2 && b.balls > (b.allocation ?? limit) - 30 && prior! >= 0.2 && prior! <= 0.8)
+        row.clutch += delta;
       totals.set(id, row);
     };
     if (!b.wide) credit(b.batter.id, now - prior);

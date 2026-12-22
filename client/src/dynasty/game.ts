@@ -213,6 +213,8 @@ export class DynastyGame {
   trainPlayer=(id:string,focus:string)=>this.apply(l=>{const p=l.players[id];if(!p||p.contract?.teamId!==l.userTeam)return l;return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,training:{fitness:0,fielding:0,...p.training,focus}}}}});
   tickets=(ticket:number)=>this.apply(l=>l.fixtures.some(f=>f.result)?l:{...l,revision:l.revision+1,ticket});
   policy=(spots:4|6|8,overseas:number,growth:number,cycle:number)=>this.apply(l=>l.phase!=='offseason'||l.rules.format?l:{...l,revision:l.revision+1,rules:{...l.rules,policy:{spots,overseas},lineup:{...l.rules.lineup,maxOverseas:overseas},purse:{...l.rules.purse,growthPerSeasonLakh:growth},auctionCycle:{...l.rules.auctionCycle,megaEverySeasons:cycle}}});
+  spell=(id:string,spell:string)=>this.apply(l=>l.players[id]?.contract?.teamId===l.userTeam?{...l,revision:l.revision+1,players:{...l.players,[id]:{...l.players[id]!,spell}}}:l);
+  weather=(rain:boolean)=>this.apply(l=>l.phase==='offseason'?{...l,revision:l.revision+1,rules:{...l.rules,rain}}:l);
   hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));

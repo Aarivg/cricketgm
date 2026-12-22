@@ -335,7 +335,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   }
   const events=feed??[];
   const start=events.length;
-  const result = simulateMatch({ feed:events, seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
+  const result = simulateMatch({ wear:l.fixtures.filter(x=>x.result&&venueFor(l,x)===venueFor(l,f)).length,feed:events, seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
 
   const players = { ...l.players };
   // Everyone who took the field, the Impact Player included.
@@ -344,6 +344,14 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   const deliveries=start?events.slice(start):events,limit=l.rules.season.maxOvers*6;
   result.odds=curve(deliveries,limit);
   updatePlayers(l, players, played, result, f, chaseImpact(deliveries,limit));
+  const duels=new Set<string>();
+  for(const b of deliveries){
+    if(b.wide||!b.batter||!b.bowler||b.innings>2)continue;
+    const id=b.batter.id,q=b.bowler.id,p=players[id]!;
+    if(!duels.has(id)){players[id]={...p,duels:{...p.duels}};duels.add(id)}
+    const d=players[id]!.duels!,[balls,runs,outs]=d[q]??[0,0,0];
+    d[q]=[balls+1,runs+b.scored,outs+Number(b.wicket&&b.batter.by===q)]
+  }
   for (const inn of result.innings) { delete inn.practice; delete inn.analysis; delete inn.catches; }
   result.recap = matchRecap(result, players);
   const fixtures = l.fixtures.map((x) => (x === f ? { ...f, result } : x));

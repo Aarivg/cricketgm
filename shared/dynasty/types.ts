@@ -54,6 +54,8 @@ export interface Career {
 }
 
 export interface DPlayer {
+  spell?:string;
+  duels?:Record<string,[number,number,number]>;
   load?:{date:string,stress:number};
   positions?:number[];
   training?:{focus:string,fitness:number,fielding:number};
@@ -103,6 +105,7 @@ export interface Innings {
   bat: BatLine[]; bowl: BowlLine[];
 }
 export interface MatchResult {
+  rain?:{overs:number,par:number};
   odds?:number[];
   innings: [Innings, Innings]; winner: TeamId; margin: string;
   superOver: { runs: [number, number]; note: string } | null;
@@ -182,8 +185,27 @@ export interface SeasonTrade extends TradeOffer {
   earned: Record<string, number>;
 }
 
-export type Assignment={guaranteed?:boolean,duty?:string,season:number,id:string,name:string,start:number,end?:number,bat:number,bowl:number,kind:'loan'|'promotion',source?:string}
-export type Affiliate={upgrades?:Record<string,number>,index:number,club:string,owner:string,joined:number,moves:Assignment[]}
+export type Assignment = {
+  guaranteed?: boolean;
+  duty?: string;
+  season: number;
+  id: string;
+  name: string;
+  start: number;
+  end?: number;
+  bat: number;
+  bowl: number;
+  kind: 'loan' | 'promotion';
+  source?: string;
+};
+export type Affiliate = {
+  upgrades?: Record<string, number>;
+  index: number;
+  club: string;
+  owner: string;
+  joined: number;
+  moves: Assignment[];
+};
 export interface League {
   ticket?:number;
   affiliate?:Affiliate;

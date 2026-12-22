@@ -113,7 +113,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
   const batting = last?.teamId ?? feed[0]!.teamId;
   const fielding = f.home === batting ? f.away : f.home;
   const runs = last?.runs ?? 0, balls = last?.balls ?? 0, wkts = last?.wkts ?? 0;
-  const max = inn > 2 ? 6 : l.rules.season.maxOvers*6;
+  const max = inn > 2 ? 6 : inn===2&&result.rain?result.rain.overs*6:l.rules.season.maxOvers*6;
   const target = last?.target, left = max - balls;
   const need = target ? Math.max(0,target-runs) : 0;
   const over = last ? shown.filter(b => b.innings === inn && overIndex(b) === overIndex(last)) : [];
@@ -208,7 +208,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
           {result.impact.map(s => <p key={s.teamId}>{s.teamId} · {l.players[s.in]!.name} replaces {l.players[s.out]!.name}</p>)}
         </section>}
       </div>
-      <Feed l={l} shown={shown} conditions={result.conditions}/>
+      <Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
     </div>
   </main>;
 }
