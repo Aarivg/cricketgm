@@ -480,3 +480,10 @@
 .gm-shell .deal-heading { justify-content: space-between; padding-bottom: 8px; }
 .gm-shell .deal-heading strong { color: var(--haze); font-weight: 550; }
 .gm-shell .trade-alert .linkish { white-space: normal; }
+
+.gm-data .stats td.auction-reason {
+  min-width: 11em;
+  max-width: 23em;
+  white-space: normal;
+  text-align: left;
+}

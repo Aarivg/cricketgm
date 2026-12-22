@@ -1,3 +1,4 @@
+import { auctionReport } from './auctionReport.ts';
 import { preseason } from './preview.ts';
 import { direction } from './direction.ts';
 import { happiness } from './morale.ts';
@@ -129,7 +130,8 @@ export function finishAuction(l: League, s: AuctionState): League {
     teams[t.id] = { ...teams[t.id]!, purse: t.purse, lineup: null, subs: null };
   }
   const fixtures = makeSchedule(teamIds(l), l.season, l.seed, l.rules);
-  const ready=fillSquads(next(l, { players, teams, transactions, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
+  const auctionReports=[...(l.auctionReports??[]),auctionReport(l,s)];
+  const ready=fillSquads(next(l, { players, teams, transactions, auctionReports, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
   return {...ready,previews:[...(ready.previews??[]),preseason(ready)]};
 }
 

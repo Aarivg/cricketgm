@@ -191,21 +191,19 @@ Each team has a lasting style: win now, youth rebuild, value hunting or star cha
 
 ### What they will pay
 
-- **One price curve.** Each auction has a single curve from rating to price. It is nearly flat for squad players, climbs fast, then levels off for the very best. It is set at the start so that buying the best available players would use up the room's money, so the same stars are dear every time.
-- **Each owner's number.** The going rate is then adjusted for role gap, whether the player would start, age and form (a little), purse per open place, and overseas places left.
-- **Scarcity.** The last good player in a role carries a premium of up to 30%. A player with several equals still to come goes for slightly less.
-- **Temperament.** A seeded roll makes each team up to 8% bolder or meaner in each auction, and each owner's view of a player differs by up to 7%. Above ₹19 Cr enthusiasm turns into money more slowly.
-- **Ceiling.** Nobody pays more than ₹21.5 Cr for one player, except in a bidding war.
-- **Bidding wars.** In about one auction in six, two owners who can afford it fall for the best-rated player in the pool (rated 80 or more) and he goes for ₹24 to 27 Cr. Purse and squad rules still apply.
+- **Market prices.** In the IPL preset, clubs estimate how much quality can actually fit into open squads. A thin mini-auction can attract higher offers than a deep mega auction. They aim to use most of the purse where the talent warrants it. No minimum spend is enforced.
+- **Scouting.** Owners weigh the last season’s batting and bowling with smaller adjustments for short samples. Projected upside, age, player availability, team strategy and competition for scarce roles affect bids.
+- **Competition.** Interested clubs challenge discounts from 70 OVR and compete more strongly from 75. Teams can walk away at different prices. Exceptional bidding wars can exceed the usual ₹21.5 Cr ceiling.
 - **Depth.** A player in a role a team has covered is still worth a place if he beats its weakest bench player in that role by 5 points. Owners only hold places back for better fits still to come: a player among an owner's best remaining fits for the places it has is bought now.
-- **Same price early or late.** How bold the room is, and how rich each owner is compared with the rest, are set when the auction opens and held, so a star costs much the same whether he is the first lot or the last.
-- **Planning for stars.** Four owners plan for each star still to come: they keep back most of his price, and the overseas place, and may spend up to 90% of their purse when he comes up. They only keep money for stars they could still fit after the current buy. While bidding on one star, they keep 60% of what they set aside for the next.
-- **No cheap stars.** Any owner with a place, the money and a use for a star bids up to 70% of his going rate, even if he was not its first choice. The exception is when only one team has an overseas place and the money left.
-- **Overseas places.** In 2027 there are 28 left in the league and 25 overseas players rated 77 or more. Owners count both, and do not spend a scarce place on a lesser player.
-- **Nobody good goes unsold by mistake.** If no rival would open the bidding on a player rated 77 or more, the three owners he would help most look again and offer a bargain price.
-- **Accelerated round.** Unsold players rated 70 or more come back at the end, best first: at most 40, and never more than there are places, or overseas players than overseas places, left. Any team with a use for one (a role short of its ideal size, someone he would replace, or fewer than 23 players), a place and the money bids for players rated 70 or more, up to half as much again as base price. In 2027 every good player who still goes unsold is overseas: the real squads leave only 28 overseas places in the whole league.
+- **Plans.** Clubs release reserves as the shortlist thins or a target no longer fits. They still need cash for a legal minimum squad.
+- **Overseas places.** The opening squads leave 28 overseas slots. With more strong imports than places, clubs can pass on a good player to pursue a stronger one later.
+- **Accelerated round.** Up to 40 eligible unsold players can return if room remains. IPL clubs reprice them against unfilled roles and cash left. Classic auctions retain their original base-price uplift.
 
-The numbers are under `pricing` in `data/dynasty-rules.v1.json`. `npm run data:prices 40` shows their effect. All of it is worked out again after every sale, and bids go through the same checks as yours, so owners cannot break money or squad rules.
+### Reviewing the results
+
+Open **Auction hub** to revisit reports from auctions completed with this update. Grades reflect role needs, depth upgrades and estimated savings against comparable sales. The bargains table ranks the ten largest positive differences. The unsold list shows the constraints at each player's last call, before automatic squad completion. Search by name or role and filter by reason.
+
+Run `node --import tsx scripts/ipl-auctions.ts 12` for 12 simulated IPL careers across 2027–29. The report counts players rated 75+ who sold for ₹1 Cr or less, unsigned players by rating and average purse usage. Each season inherits the previous season’s results.
 
 In the real 2027 pool the best players are rated 80 to 82, because everyone rated 85 or more was retained. In later seasons the same rating costs more: teams have bigger purses and there are fewer good players free.
 

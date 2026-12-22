@@ -310,7 +310,16 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     let money = 0;
     for (const v of room.values()) money += Math.max(0, v.purse - v.wants * r.squad.minFillCostLakh);
     let lo = r.pricing.midFrom, hi = r.pricing.midTo;
-    for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (costOf(pool, room, m) > money * r.pricing.spendTarget) lo = m; else hi = m; }
+    // Price the quality actually available for the room's legal slots.
+    // In a thin mini auction, retained squads compete for fewer replacements.
+    const mega=l.auction?.kind==='mega';
+    const target=r.ipl ? (mega ? .67 : 1.55) : r.pricing.spendTarget;
+    if (r.ipl && !mega && l.season>2027) lo-=6;
+    for (let i = 0; i < 30; i++) {
+      const m = (lo + hi) / 2;
+      if (costOf(pool, room, m) > money * target) lo = m;
+      else hi = m;
+    }
     return (lo + hi) / 2;
   }
 
@@ -382,6 +391,19 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     refresh(s);
     const hit = cache.get(teamId);
     if (hit) return hit;
+    const player=l.players[s.lot.playerId]!;
+    const rating=rated.get(player.id)!;
+    // Leave an extra contender for a marquee import later in the order.
+    // Marginal overseas lots can return in the accelerated round.
+    if (r.ipl && player.overseas && s.lot.setId!==RECALL_SET && slots>0) {
+      const better=overseasLeft.filter(id=>rated.get(id)!>rating).length;
+      const marquee=overseasLeft.some(id=>rated.get(id)!>=Math.max(80,rating+2));
+      if (better>=slots || (marquee && better===slots-1 && slots>1)) {
+        const pass={limit:0,why:['saving an overseas spot for a stronger option']};
+        cache.set(teamId,pass);
+        return pass;
+      }
+    }
     let v = value(s, teamId);
     if (r.ipl && s.lot.setId!==RECALL_SET) {
       const discount = bargain(s,teamId);
@@ -407,6 +429,12 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       const saved = r.ipl ? Math.min(hold(target.player),(room.purse-reserve)*(primary===target ? .65 : .5)) : hold(target.player);
       const ceiling = Math.max(0, Math.floor(room.purse - reserve - saved));
       if ((!r.ipl || feasible) && v.limit > ceiling) v = { limit: ceiling, why: [`saving for ${target.player.name}`] };
+    }
+    // Owners near the soft cap differ on the last few increments. Keep
+    // exceptional bidding wars separate from the ordinary budget curve.
+    if (r.ipl && v.limit>r.pricing.softCapLakh && v.limit<=r.pricing.ceilingLakh) {
+      const restraint=roll(`${s.seed}|walk-away|${teamId}|${player.id}`);
+      v={...v,limit:Math.floor(v.limit*(1-.12*restraint))};
     }
     const right = s.rights?.options[s.lot.playerId];
     if (right?.teamId === teamId && canMatch(s,s.lot.playerId) && right.limit >= v.limit) {

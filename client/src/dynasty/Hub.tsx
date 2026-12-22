@@ -86,7 +86,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'settings': return <RulesSummary l={l}/>;
       case 'notes': case 'backup': case 'exportStats': case 'auto': case 'events': case 'expansion': case 'preferences':
       case 'manual': case 'shortcuts': case 'saves': case 'cleanup': case 'auction':
-        return <OfficeTools key={tab} page={tab} view={p.view} game={p.game} go={setTab}/>;
+        return <OfficeTools onPlayer={p.onPlayer} key={tab} page={tab} view={p.view} game={p.game} go={setTab}/>;
       case 'teamStats': return <TeamStats l={l} onTeam={p.onTeam}/>;
       case 'teams': return <Franchises l={l} onTeam={p.onTeam}/>;
       case 'transactions': return <Transactions l={l} onPlayer={p.onPlayer}/>;

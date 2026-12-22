@@ -1,3 +1,4 @@
+import { AuctionArchive } from './AuctionReview.tsx';
 import { expansionOptions } from '../../../shared/dynasty/management.ts';
 import { useState } from 'react';
 import { nextUserFixture } from '../../../shared/dynasty/league.ts';
@@ -12,6 +13,7 @@ import { teamName } from './parts.tsx';
 
 type Props = {
   page:'notes'|'backup'|'exportStats'|'auto'|'events'|'expansion'|'preferences'|'manual'|'shortcuts'|'saves'|'cleanup'|'auction';
+  onPlayer:(id:string)=>void;
   view:DynastyView; game:DynastyGame; go:(t:HubTab)=>void;
 };
 
@@ -107,7 +109,7 @@ function ExpansionControls({game,view}: Pick<Props,'game'|'view'>) {
   </section>;
 }
 
-function Calendar({view,page,go,game}:Props) {
+function Calendar({view,page,go,game,onPlayer}:Props) {
   const l=view.league, r=l.rules;
   const remaining=r.expansion.waves.filter(w=>w.teams.some(t=>!l.teams[t]));
   const years=Array.from({length:r.finalSeason-l.season+1},(_,i)=>l.season+i);
@@ -131,6 +133,7 @@ function Calendar({view,page,go,game}:Props) {
         <button className="btn btn-line" onClick={()=>go('transactions')}>Transactions</button>
       </div>
     </section>
+    <AuctionArchive l={l} onPlayer={onPlayer}/>
   </>;
   const events=page==='expansion'?rows.filter(r=>r.teams.length):rows;
   return <>
@@ -206,6 +209,7 @@ export function OfficeTools(props:Props) {
     </>;
     case 'manual':return <>
       <section><h2>Build your squad</h2><p>Start in the {link('auction','auction hub')}. Add targets to your {link('shortlist','watch list')} and check {link('teams','rival budgets')} before bidding. Review your {link('contracts','contracts')} ahead of the offseason.</p></section>
+      <section><h2>Review an auction</h2><p>Open the {link('auction','auction hub')} after starting the season. Choose a year to see grades, bargains and unsold players. The eligible club count reflects the last time each player came up for bidding.</p></section>
       <section><h2>Run a match</h2><p>Use {link('fixtures','Schedule')} to scout the opposition. During the season, pick your XI, batting order and substitutes in Squad and XI. Open Play to simulate a match or watch the next match ball by ball.</p></section>
       <section><h2>Improve the team</h2><p>{link('compare','Compare players')} and track {link('injuries','injuries')}. During the regular season, shop players on the {link('block','trading block')} or review {link('proposals','incoming offers')} before they expire.</p></section>
       <section><h2>Keep your progress</h2><p>{link('saves','Save and import')} explains backups. Use {link('shortcuts','keyboard shortcuts')} to get around the league.</p></section>

@@ -1,3 +1,5 @@
+import { AuctionReview } from './AuctionReview.tsx';
+import { auctionReport } from '../../../shared/dynasty/auctionReport.ts';
 import { strategy } from '../../../shared/dynasty/market.ts';
 import { archetype, circuitForm } from '../../../shared/dynasty/development.ts';
 import { leadingBid, teamBlock } from '../../../shared/engine.ts';
@@ -114,6 +116,7 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
 export function AuctionSummary({ game, view, onPlayer }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void }) {
   const l = view.league, s = view.live!;
   const mine = s.teams[l.userTeam]!;
+  const report = useMemo(()=>auctionReport(l,s),[l,s]);
   const sold = s.history.filter((h) => h.status === 'sold');
   const top = useMemo(() => [...sold].sort((a, b) => b.price! - a.price!).slice(0, 12).map((h) => ({ h, why: h.teamId === l.userTeam ? 'Your signing.' : explainSale(l, s, h) })), [s, l]);
   const short = s.limits.minSquad - mine.squadCount;
@@ -124,6 +127,7 @@ export function AuctionSummary({ game, view, onPlayer }: { game: DynastyGame; vi
         <ul className="plain">{view.live!.history.filter(h => h.matched).map(h => <li key={h.playerId}>{h.teamId} matched {formatCr(h.price!)} for <PName p={l.players[h.playerId]!} onOpen={onPlayer} /></li>)}</ul>
       </details>}
       <p className="lede">{sold.length} sold for {formatCr(sold.reduce((n, h) => n + h.price!, 0))} across the league. <Src kind="sim" /></p>
+      <AuctionReview l={l} report={report} onPlayer={onPlayer}/>
       <div className="pre">
         <section>
           <h2>Your signings <span className="count">{mine.bought.length}</span></h2>

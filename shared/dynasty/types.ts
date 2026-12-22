@@ -168,6 +168,7 @@ export interface SeasonTrade extends TradeOffer {
 }
 
 export interface League {
+  auctionReports?: import('./auctionReport.ts').AuctionReport[];
   previews?: import('./preview.ts').Preview[];
   trades?: SeasonTrade[];
   inquiries?: TradeInquiry[];

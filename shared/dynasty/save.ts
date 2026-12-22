@@ -154,6 +154,13 @@ const leagueSchema = z.object({
       injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
     }).nullable(),
   })),
+  auctionReports: z.array(z.object({
+    season:int,
+    grades:z.array(z.object({team:teamId,grade:z.enum(['A','B','C','D','F','—']),spent:money,budget:money,buys:int,needs:int,value:z.number().int()})),
+    bargains:z.array(z.object({id:z.string(),team:teamId,ovr:int,price:money,estimate:money})).max(10),
+    unsold:z.array(z.object({id:z.string(),ovr:int,base:money,eligible:int,recalled:z.boolean(),
+      reason:z.enum(['full','quota','funds','competition','depth','late','passed'])})),
+  })).optional(),
   auction: z.object({
     id: z.string(), kind: z.enum(['mini', 'mega']), season: int, seed: z.string(), setNames: z.record(z.string(), z.string()),
     setup: z.object({ rights, datasetId: z.string(), limits, order: z.array(lot), teams: z.array(z.object({ id: teamId, purse: money, squadCount: int, overseasCount: int })), recall: z.array(z.string()).optional() }),
