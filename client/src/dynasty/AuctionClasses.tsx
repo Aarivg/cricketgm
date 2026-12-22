@@ -10,13 +10,14 @@ import { formatCr } from '../../../shared/money.ts';
 export function AuctionClasses(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
   const [year, set] = useState(l.auctionReports?.at(-1)?.season ?? 2027);
+  const [horizon, H] = useState(3);
   const [sort, order] = useState('Value');
   const rows = l.transactions
     .filter((t) => t.season === year && t.type === 'bought')
     .map((t) => {
       const p = l.players[t.playerId]!;
       const end = Math.min(
-        year + 2,
+        year + horizon - 1,
         (l.transactions.find((x) => x.playerId === p.id && x.season > year && x.type === 'bought')?.season ??
           Infinity) - 1,
       );
@@ -44,10 +45,17 @@ export function AuctionClasses(props: { l: League; game: DynastyGame; onPlayer: 
     <section>
       <h2>Auction classes</h2>
       <p>
-        Production for the buying club through year three or the next sale. Value deducts one win per ₹10 Cr paid.{' '}
-        {l.developed < year + 2 ? 'Provisional results' : 'Three-year review'}
+        Production for the buying club through the selected period or the next sale. Value deducts one win per ₹10
+        Cr paid. {l.developed < year + horizon - 1 ? 'Provisional results' : 'Completed review'}
       </p>
       <div className="gm-filters">
+        <select aria-label="Review period" value={horizon} onChange={(e) => H(+e.target.value)}>
+          {[1, 3, 5].map((y) => (
+            <option key={y} value={y}>
+              {y} year review
+            </option>
+          ))}
+        </select>
         <select aria-label="Class" value={year} onChange={(e) => set(+e.target.value)}>
           {Array.from(new Set(l.transactions.filter((t) => t.type === 'bought').map((t) => t.season))).map((y) => (
             <option key={y}>{y}</option>
@@ -60,10 +68,13 @@ export function AuctionClasses(props: { l: League; game: DynastyGame; onPlayer: 
         </select>
       </div>
       <Grid
-        headers={['Player', 'Team', 'Paid', 'M', 'WAR', 'Titles', 'Value', 'Grade']}
+        headers={['Player', 'Team', 'Better value in role', 'Paid', 'M', 'WAR', 'Titles', 'Value', 'Grade']}
         rows={rows.map((x) => [
           <PName p={x.p} onOpen={props.onPlayer} />,
           x.t.teamId,
+          rows
+            .filter((q) => q.cost < x.cost && q.value > x.value && q.p.role === x.p.role)
+            .sort((a, b) => b.value - a.value)[0]?.p.name ?? '—',
           formatCr(x.cost),
           x.w.games,
           x.w.total.toFixed(2),

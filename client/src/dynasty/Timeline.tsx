@@ -7,6 +7,13 @@ export function Timeline({ l, p }: { l: League; p: DPlayer }) {
   return (
     <>
       <h3>Career timeline</h3>
+      <div className="gm-filters">
+        {p.ratings.map(([year, score]) => (
+          <label key={year}>
+            {year} <meter value={score} min={0} max={100} /> {score}
+          </label>
+        ))}
+      </div>
       {years.reverse().map((y) => {
         const stat = p.seasons.find((s) => s.season === y),
           national = p.international?.find((s) => s.season === y);
@@ -14,6 +21,12 @@ export function Timeline({ l, p }: { l: League; p: DPlayer }) {
         const history = l.history.find((h) => h.season === y);
         const staff = y === l.season && Object.entries(l.career.staff ?? {}).find(([, name]) => name === p.name);
         const events = [
+          ...(l.affiliate?.moves ?? [])
+            .filter((m) => m.id === p.id && m.season === y)
+            .map((m) =>
+              [l.affiliate!.club, m.kind, m.duty, m.guaranteed ? 'Guaranteed XI' : ''].filter(Boolean).join(' · '),
+            ),
+          history?.payroll?.[p.id] && 'Salary ' + formatCr(history.payroll[p.id]![1]),
           ...l.transactions
             .filter((t) => t.playerId === p.id && t.season === y)
             .map((t) =>

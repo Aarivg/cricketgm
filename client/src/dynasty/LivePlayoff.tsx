@@ -1,3 +1,5 @@
+import {useMemo} from 'react';
+import {nextFixture,playMatch} from '../../../shared/dynasty/league.ts';
 import {curve} from '../../../shared/dynasty/wins.ts'
 import {Odds} from './Odds.tsx'
 import { useEffect, useRef, useState } from 'react';
@@ -103,6 +105,18 @@ interface Props { match: Broadcast; game: DynastyGame; onScorecard: (f: Fixture)
 
 export function LivePlayoff({ match, game, onScorecard }: Props) {
   const { before: l, played: f, feed } = match;
+  const parallel=useMemo(()=>{
+ const scores:{id:string,feed:LiveBall[],home:string,away:string}[]=[];
+ let current=l;
+ try{for(let n=0;n<10;n++){
+ const other=nextFixture(current);
+ if(!other||other.date>f.date)break;
+ const balls:LiveBall[]=[];
+ current=playMatch(current,balls);
+ if(other.id!==f.id&&other.date===f.date)scores.push({id:other.id,feed:balls,home:other.home,away:other.away})
+ }}catch{return scores}
+ return scores
+},[l,f]);
   const key = 'ipl:playoff:' + l.id + (f.stage === 'league' ? ':' + f.id : '');
   const [state,set] = useState(() => resume(key,match));
   const { at, speed, playing } = state;
@@ -208,7 +222,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
           {result.impact.map(s => <p key={s.teamId}>{s.teamId} · {l.players[s.in]!.name} replaces {l.players[s.out]!.name}</p>)}
         </section>}
       </div>
-      <Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
+      {!!parallel.length&&<aside><strong>Elsewhere today</strong>{parallel.map(x=>{const b=x.feed[Math.min(at,x.feed.length)-1];return <p key={x.id}>{x.home} v {x.away} · {b?b.teamId+' '+b.runs+'/'+b.wkts+' · '+Math.floor(b.balls/6)+'.'+b.balls%6+' ov':'Starting soon'}</p>})}</aside>}<Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
     </div>
   </main>;
 }

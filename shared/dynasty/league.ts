@@ -331,11 +331,29 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
       + (pressure ? (a.composure - 70) / 6 : 0) + (a.fitness - 70) / 22
       + ((s.teamId !== f.home || (f.stage === 'F' && playoffPlaces(l) === 6)) ? (a.adaptability - 70) / 18 : 0)
       + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
-    boost[p.id] = -Math.max(0,tired(p,f.date)-30)/15 + (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7 + (s.teamId===l.userTeam?0:rivalBonus(l,s.teamId,'Analytics')*.25);
+    const previous = l.history.at(-1)?.payroll;
+    const familiar =
+      previous?.[p.id]?.[0] === s.teamId ? s.xi.filter((q) => previous[q.id]?.[0] === s.teamId).length : 0;
+    boost[p.id] =
+      (familiar >= 5 ? familiar * (a.leadership >= 85 ? 0.1 : 0.06) : 0) -
+      Math.max(0, tired(p, f.date) - 30) / 15 +
+      (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) -
+      recovery * 1.7 +
+      (s.teamId === l.userTeam ? 0 : rivalBonus(l, s.teamId, 'Analytics') * 0.25);
   }
   const events=feed??[];
   const start=events.length;
-  const result = simulateMatch({ wear:l.fixtures.filter(x=>x.result&&venueFor(l,x)===venueFor(l,f)).length,feed:events, seed: `${l.seed}|match|${f.id}`, home, away, venue: venueFor(l, f), neutral: isNeutral(l, f), rules: l.rules, boost });
+  const result = simulateMatch({
+    wear: l.fixtures.filter((x) => x.result && venueFor(l, x) === venueFor(l, f)).length,
+    feed: events,
+    seed: `${l.seed}|match|${f.id}`,
+    home,
+    away,
+    venue: venueFor(l, f),
+    neutral: isNeutral(l, f),
+    rules: l.rules,
+    boost,
+  });
 
   const players = { ...l.players };
   // Everyone who took the field, the Impact Player included.
@@ -443,7 +461,12 @@ function injure(l: League, players: Record<string, DPlayer>, sides: { teamId: Te
   }
   for (const side of sides) for (const p of [...side.xi].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const pace = p.bowlStyle === 'pace' && isBowlerRole(p.role);
-    const chance = r.perMatch * (1+Math.max(0,tired(p,f.date)-30)/100) * (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
+    const chance =
+      r.perMatch *
+      (1 + Math.max(0, tired(p, f.date) - 30) / 100) *
+      (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) *
+      (pace ? r.paceFactor : 1) *
+      (p.age >= 33 ? 1.3 : 1);
     const roll = rnd(), kindRoll = rnd(), lenRoll = rnd(), nameRoll = rnd();
     if (roll >= chance*(side.teamId===l.userTeam ? 1-.08*((l.career.departments?.Medical??0)+staffing(l,'Medical')):1-.08*rivalBonus(l,side.teamId,'Medical'))) continue;
     const kind = kindRoll < r.longShare ? 'long' : 'short';
@@ -624,7 +647,28 @@ export function beginOffseason(l: League): League {
   }
 
   const career = { ...l.career, playoffEscrow:0,staff:Object.fromEntries(Object.entries(l.career.staff??{}).filter(([role])=>(l.career.staffDeals?.[role]?.until??0)>=season)), departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
-  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup,subs:l.rules.format?.kind==="history"?(season<2023?0:5):l.rules.lineup.subs, maxOverseas: l.rules.policy?.overseas??(season>=2029?6:season>=2028?5:4) } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const n = next(l, {
+    rules: {
+      ...l.rules,
+      squad: { ...l.rules.squad, maxOverseas: season >= 2029 ? 10 : 8 },
+      lineup: {
+        ...l.rules.lineup,
+        subs: l.rules.format?.kind === 'history' ? (season < 2023 ? 0 : 5) : l.rules.lineup.subs,
+        maxOverseas: l.rules.policy?.overseas ?? (season >= 2029 ? 6 : season >= 2028 ? 5 : 4),
+      },
+    },
+    career,
+    inquiries: [],
+    season,
+    agedFor: season,
+    phase: 'offseason',
+    players,
+    transactions,
+    fixtures: [],
+    decisions: { retain: [], release: [] },
+    notes: [],
+    watch: [],
+  });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   const fmt=n.rules.format;
   if(fmt?.upper.length){
@@ -654,11 +698,60 @@ export function developSeason(l: League): League {
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const placement=loanLine(l,p);
     const report = { ...p, ...(p.onLoan?{onLoan:false}:{}), domestic: placement?[placement]:p.contract ? [] : domestic(p, l.season, l.seed,1,1,l.affiliate) };
-    const x = progress(report, l.season, l.seed, norms, l.rules, level+(placement?((l.affiliate?.upgrades?.Coaching??0)*.5+(l.affiliate?.upgrades?.Facilities??0)*Math.min(1,placement.games/8)+(p.profile.injuries.length?(l.affiliate?.upgrades?.Medical??0)*.4:0)):0)+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior,placement?.games);
-    const usage=(p.seasons.find(s=>s.season===l.season)?.m??0)+(placement?.games??0);
-    const evidence=(x.change.to-x.change.from)*Math.min(1,usage/10);
-    const revision=Math.round(Math.max(-3,Math.min(3,evidence*.45+(p.age>=31?-1:usage<3?-.8:0)+(roll(l.seed+p.id+l.season+'ceiling')-.5)*1.5)));
-    players[p.id] = { ...report,...(p.training?{training:{...p.training,fitness:Math.min(8,p.training.fitness+Number(p.training.focus==='Fitness')),fielding:Math.min(8,p.training.fielding+Number(p.training.focus==='Fielding'))}}:{}), potential:l.rules.ipl?Math.max(Math.ceil(Math.max(x.bat,x.bowl)),Math.min(96,p.potential+revision)):p.potential, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
+    const x = progress(
+      report,
+      l.season,
+      l.seed,
+      norms,
+      l.rules,
+      level +
+        (placement
+          ? (l.affiliate?.upgrades?.Coaching ?? 0) * 0.5 +
+            (l.affiliate?.upgrades?.Facilities ?? 0) * Math.min(1, placement.games / 8) +
+            (p.profile.injuries.length ? (l.affiliate?.upgrades?.Medical ?? 0) * 0.4 : 0)
+          : 0) +
+        (personality(p) === 'Professional' ? 0.4 : 0) +
+        (p.contract?.teamId === l.userTeam
+          ? ((l.career.departments?.Coaching ?? 0) + staffing(l, 'Coaching')) * 0.4
+          : p.contract
+            ? rivalBonus(l, p.contract.teamId, 'Coaching') * 0.4
+            : 0),
+      prior,
+      placement?.games,
+    );
+    const usage = (p.seasons.find((s) => s.season === l.season)?.m ?? 0) + (placement?.games ?? 0);
+    const evidence = (x.change.to - x.change.from) * Math.min(1, usage / 10);
+    const revision = Math.round(
+      Math.max(
+        -3,
+        Math.min(
+          3,
+          evidence * 0.45 +
+            (p.age >= 31 ? -1 : usage < 3 ? -0.8 : 0) +
+            (roll(l.seed + p.id + l.season + 'ceiling') - 0.5) * 1.5,
+        ),
+      ),
+    );
+    players[p.id] = {
+      ...report,
+      ...(p.training
+        ? {
+            training: {
+              ...p.training,
+              fitness: Math.min(8, p.training.fitness + Number(p.training.focus === 'Fitness')),
+              fielding: Math.min(8, p.training.fielding + Number(p.training.focus === 'Fielding')),
+            },
+          }
+        : {}),
+      potential: l.rules.ipl
+        ? Math.max(Math.ceil(Math.max(x.bat, x.bowl)), Math.min(96, p.potential + revision))
+        : p.potential,
+      ...(report.domestic.length ? { circuitHistory: { ...p.circuitHistory, [l.season]: report.domestic } } : {}),
+      profile: x.profile,
+      bat: x.bat,
+      bowl: x.bowl,
+      progress: [...p.progress, x.change],
+    };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };
 }
@@ -666,9 +759,18 @@ function retires(old: DPlayer, p: DPlayer, l: League, season: number): boolean {
   const band = [...l.rules.retirement.byAge].reverse().find((b) => p.age >= b.minAge);
   if (!band) return false;
   const played = old.seasons.find((x) => x.season === season - 1)?.m ?? 0;
-  const wear=p.profile.injuries.filter(i=>i.kind==='long').length;
-  const exit=l.rules.ipl&&band.chance<1?Math.min(.16,wear*.04)+(p.nationalEnd&&played>=8?-.05:0)+(played>=12&&p.form>0?-.04:0):0;
-  const chance = exit+band.chance + (played < 4 ? l.rules.retirement.unusedBonus : 0) - (overall(p) >= 82 ? band.chance * 0.4 : 0);
+  const wear = p.profile.injuries.filter((i) => i.kind === 'long').length;
+  const exit =
+    l.rules.ipl && band.chance < 1
+      ? Math.min(0.16, wear * 0.04) +
+        (p.nationalEnd && played >= 8 ? -0.05 : 0) +
+        (played >= 12 && p.form > 0 ? -0.04 : 0)
+      : 0;
+  const chance =
+    exit +
+    band.chance +
+    (played < 4 ? l.rules.retirement.unusedBonus : 0) -
+    (overall(p) >= 82 ? band.chance * 0.4 : 0);
   return roll(`${l.seed}|${season}|retire|${p.id}`) < chance;
 }
 
@@ -869,8 +971,20 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
     const form=circuitForm(p.domestic??[]);
     const competing=p.overseas&&p.unsigned>=2 ? .10 : 0;
     const withdrawal=.035+competing+(p.age>=35?.06:0)-Math.max(0,form)*.02;
-    const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115+((p.international?.at(-1)?.games??0)>=10?.08:0)+Math.min(.12,(p.domestic??[]).filter(d=>d.games>=5).length*.03) ? l.season+'-04-10' : null;
-    const reserve=overall(p)+(p.international?.at(-1)?.season===l.season-1?2:0)+(l.rules.ipl ? Math.round(2*form)-Math.min(5,p.unsigned*2):0);
+    const availableAfter =
+      chance < withdrawal
+        ? l.season + '-12-31'
+        : chance <
+            withdrawal +
+              0.115 +
+              ((p.international?.at(-1)?.games ?? 0) >= 10 ? 0.08 : 0) +
+              Math.min(0.12, (p.domestic ?? []).filter((d) => d.games >= 5).length * 0.03)
+          ? l.season + '-04-10'
+          : null;
+    const reserve =
+      overall(p) +
+      (p.international?.at(-1)?.season === l.season - 1 ? 2 : 0) +
+      (l.rules.ipl ? Math.round(2 * form) - Math.min(5, p.unsigned * 2) : 0);
     l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id)||p.id.startsWith("tour-") ? p.basePrice : 30) : basePriceFor(reserve), availableAfter };
   }
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));

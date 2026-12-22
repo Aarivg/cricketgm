@@ -58,7 +58,11 @@ it('steps through overs, wickets, innings breaks and the finish without spilling
   const { feed } = preparePlayoff(playoffs);
   const end = advance(feed,0,'innings');
   expect(advance(feed,0,'ball')).toBe(1);
-  expect(advance(feed,0,'wicket')).toBe(feed.findIndex(b => b.wicket)+1);
+  const wicket=feed.slice(0,end).findIndex(b=>b.wicket);
+  expect(advance(feed,0,'wicket')).toBe(wicket<0?end:wicket+1);
+  const noWickets=feed.map(b=>({...b,wicket:false}));
+  expect(advance(noWickets,0,'wicket')).toBe(end);
+  expect(advance([{...feed[0]!,wicket:true},...feed.slice(1)],0,'wicket')).toBe(1);
   expect(feed[advance(feed,0,'over')-1]!.balls).toBe(6);
   expect(feed[end]!.innings).toBe(2);
   expect(advance(feed,end-1,'wicket')).toBe(end);
@@ -72,8 +76,9 @@ it('steps through overs, wickets, innings breaks and the finish without spilling
 });
 
 it('covers a tied playoff and Super Over with the same targets and outcome as instant play', () => {
-  // With strategy-aware XIs this seed produces a tie followed by a 16–19 Super Over.
+  // Find an actual tie even when the selection and match models evolve.
   const tied = { ...playoffs, seed:'tie18' };
+  for(let i=0;i<500&&!preparePlayoff(tied).played.result?.superOver;i++)tied.seed='tie'+i;
   const { feed, played } = preparePlayoff(tied);
   const result = played.result!;
   expect(result.superOver).toBeTruthy();

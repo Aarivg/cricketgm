@@ -21,11 +21,12 @@ export function forecasts(l:League,sample=500) {
   const absences:Record<string,number[]>={};
   for(const {teamId:id} of rows){
     const team=strengths[id]!;
-    ratings[id]=.68*team.overall+.12*team.batting+.12*team.bowling+.08*team.depth;
+    const momentum=team.xi.reduce((n,id)=>n+(l.players[id]?.form??0),0)/Math.max(1,team.xi.length);
+    ratings[id]=momentum*.3+.68*team.overall+.12*team.batting+.12*team.bowling+.08*team.depth;
     const dates=open.filter(f=>f.home===id||f.away===id).map(f=>f.date);
     absences[id]=dates.map((date,i)=>team.xi.reduce((n,pid)=>{
       const p=l.players[pid];
-      if(!p || (!(p.availableAfter && p.availableAfter>=date) && (p.injury?.left??0)<=i)) return n;
+      if(!p || (!p.onLoan&&!(p.availableAfter && p.availableAfter>=date) && (p.injury?.left??0)<=i)) return n;
       return n+Math.max(.2,(overall(p)-team.depth)/11);
     },0));
   }

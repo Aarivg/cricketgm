@@ -74,8 +74,16 @@ function* oversFor(xi: DPlayer[], r: DynastyRules, spinEdge: number, situation?:
       const matchup = p.bowlStyle === 'spin' ? 'spin' : 'pace';
       const weakness = live ? live.batter.bat - live.batter.profile.skills[matchup] : 0;
       const urgency = live?.urgent ? 0.9 : 0.35;
-      const assigned=p.spell===(death?'Death':power?'Powerplay':'Middle');
-      return (assigned?16:p.spell==='Death'&&!live?.urgent?-7:0)+weakness * (leadership/110) + deathEdge * (death ? 1 : -0.35) + rate(p) * (death ? 1 : urgency) + (p.bowlStyle === 'pace' ? (death ? 9 : power ? 12 : -8) : power ? -10 : death ? -12 : 10) + n * 4 - (power && n <= 2 ? 10 : 0);
+      const assigned = p.spell === (death ? 'Death' : power ? 'Powerplay' : 'Middle');
+      return (
+        (assigned ? 16 : p.spell === 'Death' && !live?.urgent ? -7 : 0) +
+        weakness * (leadership / 110) +
+        deathEdge * (death ? 1 : -0.35) +
+        rate(p) * (death ? 1 : urgency) +
+        (p.bowlStyle === 'pace' ? (death ? 9 : power ? 12 : -8) : power ? -10 : death ? -12 : 10) +
+        n * 4 -
+        (power && n <= 2 ? 10 : 0)
+      );
     };
     const can = options.filter((p) => left.get(p.id)! > 0 && p.id !== last);
     const pickFrom = can.filter(fits);
@@ -96,7 +104,9 @@ const byId = (a: DPlayer, b: DPlayer) => (a.id < b.id ? -1 : 1);
  * specialist batter. The side about to chase brings on its best bench batter for the bowler who bats worst. A swap is made
  * only if it helps, and never leaves more than the overseas limit on the field.
  */
-export function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRules): { side: Side; swap: ImpactSwap } | null {
+export function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRules,spin=0,required=0): { side: Side; swap: ImpactSwap } | null {
+  const attackFit=(p:DPlayer)=>p.bowl+(p.bowlStyle==='spin'?spin:0);
+  const chaseFit=(p:DPlayer)=>p.bat+(required>=9?(attributes(p).finishing-p.bat)*.4:0);
   const subs = side.subs ?? [];
   if (!subs.length) return null;
   const xi = side.xi, keepers = xi.filter((p) => p.role === 'WK').length;
@@ -106,10 +116,23 @@ export function impactSwap(side: Side, need: 'bowler' | 'batter', r: DynastyRule
     out = xi.filter((p) => p.role === 'BAT' || (p.role === 'WK' && keepers > 1)).sort((a, b) => a.bat - b.bat || byId(a, b))[0];
     const attack = xi.filter((p) => isBowler(p.role)).map((p) => p.bowl).sort((a, b) => b - a);
     const fifth = attack[Math.min(4, attack.length - 1)] ?? 0;
-    inn = out && subs.filter((p) => isBowler(p.role) && fitsOverseas(out!, p) && p.bowl >= fifth - 4).sort((a, b) => b.bowl - a.bowl || byId(a, b))[0];
+    inn =
+      out &&
+      subs
+        .filter((p) => isBowler(p.role) && fitsOverseas(out!, p) && p.bowl >= fifth - 4)
+        .sort((a, b) => attackFit(b) - attackFit(a) || byId(a, b))[0];
   } else {
     out = xi.filter((p) => p.role === 'PACE' || p.role === 'SPIN').sort((a, b) => a.bat - b.bat || byId(a, b))[0];
-    inn = out && subs.filter((p) => (p.role === 'BAT' || p.role === 'WK' || p.role === 'AR') && fitsOverseas(out!, p) && p.bat >= out!.bat + 8).sort((a, b) => b.bat - a.bat || byId(a, b))[0];
+    inn =
+      out &&
+      subs
+        .filter(
+          (p) =>
+            (p.role === 'BAT' || p.role === 'WK' || p.role === 'AR') &&
+            fitsOverseas(out!, p) &&
+            p.bat >= out!.bat + 8,
+        )
+        .sort((a, b) => chaseFit(b) - chaseFit(a) || byId(a, b))[0];
   }
   if (!out || !inn) return null;
   const rest = xi.filter((p) => p !== out);
@@ -178,12 +201,27 @@ function playInnings(o: {
       // Batters take a few balls to settle, and tailenders' raw skill shows.
       const settle = Math.min(4, me.b * 0.22) - 2;
       const skills = p.profile.skills;
-      const matchup = (skills[style] - p.bat) * 0.5 + (over <= Math.round(overs*.3) ? (skills.powerplay - p.bat) * 0.45 : 0);
+      const matchup =
+        (skills[style] - p.bat) * 0.5 + (over <= Math.round(overs * 0.3) ? (skills.powerplay - p.bat) * 0.45 : 0);
       const t = attributes(p);
       const batKeys = ['Bat · Total', 'Bat · ' + phase, 'Bat · vs ' + style, 'Bat · No. ' + (striker+1), target ? 'Bat · Chasing' : 'Bat · First'];
       const batting = analysis[p.id] ??= {};
-      const exp=p.positions??[0,0,0],fit=exp[striker<3?0:striker<5?1:2]!;
-      const skill = p.profile.talent.bat - Math.min(2,Math.max(0,(Math.max(...exp)-5)/5))*Math.max(0,1-fit/6) + (t.timing - p.bat) * .14 + (t.technique-p.bat)*.06 + (target?(t.temperament-70)*.025:0) - (a.pace?(a.pace-b.bowl)*.03:0) + (target ? (t.chasing-p.bat)*.2 : 0) + (pi === 2 ? (t.finishing-p.bat)*.27 : 0) + matchup + (boost[p.id] ?? 0) + p.form * r.match.formWeight + o.batEdge + settle;
+      const exp = p.positions ?? [0, 0, 0],
+        fit = exp[striker < 3 ? 0 : striker < 5 ? 1 : 2]!;
+      const skill =
+        p.profile.talent.bat -
+        Math.min(2, Math.max(0, (Math.max(...exp) - 5) / 5)) * Math.max(0, 1 - fit / 6) +
+        (t.timing - p.bat) * 0.14 +
+        (t.technique - p.bat) * 0.06 +
+        (target ? (t.temperament - 70) * 0.025 : 0) -
+        (a.pace ? (a.pace - b.bowl) * 0.03 : 0) +
+        (target ? (t.chasing - p.bat) * 0.2 : 0) +
+        (pi === 2 ? (t.finishing - p.bat) * 0.27 : 0) +
+        matchup +
+        (boost[p.id] ?? 0) +
+        p.form * r.match.formWeight +
+        o.batEdge +
+        settle;
       const edge = clamp((skill - bowlSkill) / 10, -4.5, 3);
 
       const left = overs * 6 - balls, inHand = 10 - wkts;
@@ -195,8 +233,11 @@ function playInnings(o: {
         const par = 8.4 + (over > 15 ? 1.4 : over > 6 ? 0 : 0.2);
         push = clamp(push * 0.6 + (need - par) * 0.055, -0.3, 0.55);
       }
-      const deep=target&&over>overs*.75&&Math.max(...o.bowl.xi.map(q=>attributes(q).leadership))>=85;
-      const fielders=deep?[...o.bowl.xi].sort((x,y)=>attributes(y).fielding-attributes(x).fielding).slice(0,5):o.bowl.xi;
+      const deep =
+        target && over > overs * 0.75 && Math.max(...o.bowl.xi.map((q) => attributes(q).leadership)) >= 85;
+      const fielders = deep
+        ? [...o.bowl.xi].sort((x, y) => attributes(y).fielding - attributes(x).fielding).slice(0, 5)
+        : o.bowl.xi;
       const fielder = fielders[(balls * 7 + wkts) % fielders.length]!;
       const field = attributes(fielder);
       const boundary = Math.exp((t.power-p.bat+b.bowl-a.economy)*.006 + (70-field.fielding)*.002 + 0.125 * edge + push * 1.15 + cond.runs);
@@ -314,17 +355,42 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const a = playInnings({ feed: m.feed, rnd, bat: first, bowl: second, batEdge: edge(first), bowlEdge: edge(second), cond, target: null, r, boost: m.boost ?? {} });
   // Innings break: each side may use its Impact Player.
   const impact: ImpactSwap[] = [];
-  const x1 = impactSwap(first, 'bowler', r), x2 = impactSwap(second, 'batter', r);
+  const x1 = impactSwap(first, 'bowler', r, cond.spin - cond.pace - (dew ? 3 : 0)),
+    x2 = impactSwap(second, 'batter', r, 0, (a.runs + 1) / r.season.maxOvers);
   if (x1) impact.push(x1.swap);
   if (x2) impact.push(x2.swap);
   const first2 = x1?.side ?? first, second2 = x2?.side ?? second;
   const edge2 = (s: Side) => (s.teamId === m.home.teamId ? edge(m.home) : 0);
-  const weather=r.rain?mulberry32(hash(m.seed+'rain'))():1;
-  const overs=weather<.02?r.season.maxOvers:weather<.05?10:weather<.1?15:r.season.maxOvers;
-  const reduced=overs<r.season.maxOvers;
-  const par=reduced?Math.round(a.runs*Math.pow(overs/r.season.maxOvers,.78)):a.runs;
-  const chaseRules=reduced?{...r,season:{...r.season,maxOvers:overs,maxOversPerBowler:overs/5},match:{...r.match,phases:r.match.phases.map((p,i)=>({...p,fromOver:[1,Math.round(.3*overs)+1,.8*overs+1][i]!,toOver:[Math.round(.3*overs),.8*overs,overs][i]!}))}}:r;
-  const b = playInnings({ feed: m.feed, rnd, bat: second2, bowl: first2, batEdge: edge2(second2), bowlEdge: edge2(first2), cond: dew ? { runs: cond.runs + 0.04, spin: cond.spin - 4, pace: cond.pace - 1 } : cond, target: par + 1, r:chaseRules, boost: m.boost ?? {} });
+  const weather = r.rain ? mulberry32(hash(m.seed + 'rain'))() : 1;
+  const overs = weather < 0.02 ? r.season.maxOvers : weather < 0.05 ? 10 : weather < 0.1 ? 15 : r.season.maxOvers;
+  const reduced = overs < r.season.maxOvers;
+  const par = reduced ? Math.round(a.runs * Math.pow(overs / r.season.maxOvers, 0.78)) : a.runs;
+  const chaseRules = reduced
+    ? {
+        ...r,
+        season: { ...r.season, maxOvers: overs, maxOversPerBowler: overs / 5 },
+        match: {
+          ...r.match,
+          phases: r.match.phases.map((p, i) => ({
+            ...p,
+            fromOver: [1, Math.round(0.3 * overs) + 1, 0.8 * overs + 1][i]!,
+            toOver: [Math.round(0.3 * overs), 0.8 * overs, overs][i]!,
+          })),
+        },
+      }
+    : r;
+  const b = playInnings({
+    feed: m.feed,
+    rnd,
+    bat: second2,
+    bowl: first2,
+    batEdge: edge2(second2),
+    bowlEdge: edge2(first2),
+    cond: dew ? { runs: cond.runs + 0.04, spin: cond.spin - 4, pace: cond.pace - 1 } : cond,
+    target: par + 1,
+    r: chaseRules,
+    boost: m.boost ?? {},
+  });
 
   let winner: TeamId, margin: string, so: MatchResult['superOver'] = null;
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
@@ -338,8 +404,12 @@ export function simulateMatch(m: MatchInput): MatchResult {
   }
   const conditions = `${text}. ${captain.teamId} won the toss and chose to ${chase ? 'field' : 'bat'}`;
   const result: MatchResult = { innings: [a, b], winner, margin, superOver: so, best: '', conditions, impact };
-  if(reduced){result.rain={overs,par};result.conditions+=' · Rain delay, revised target '+(par+1)+' in '+overs+' overs (estimated resources)'}
-  if(weather<.02)result.conditions+=' · Original day washed out, played on reserve day';
+  if (reduced) {
+    result.rain = { overs, par };
+    result.conditions +=
+      ' · Rain delay, revised target ' + (par + 1) + ' in ' + overs + ' overs (estimated resources)';
+  }
+  if (weather < 0.02) result.conditions += ' · Original day washed out, played on reserve day';
   result.best = bestPlayer(result);
   return result;
 }
