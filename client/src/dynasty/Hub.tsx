@@ -1,3 +1,7 @@
+import { RecordBook } from './RecordBook.tsx';
+import { Frivolities } from './Frivolities.tsx';
+import { AuctionClasses } from './AuctionClasses.tsx';
+import { Impact } from './Impact.tsx';
 import { BidBoard } from './BidBoard.tsx';
 import { Reputation } from './Reputation.tsx';
 import { Payroll } from './Payroll.tsx';
@@ -66,6 +70,10 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'payroll': return <Payroll l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'reputation': return <Reputation l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'bidBoard': return <BidBoard l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'impact': return <Impact l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'auctionClasses': return <AuctionClasses l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'frivolities': return <Frivolities l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'recordBook': return <RecordBook l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'audit': return <Audit l={l} onPlayer={p.onPlayer}/>;
       case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':

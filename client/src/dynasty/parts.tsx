@@ -1,3 +1,4 @@
+import { Timeline } from './Timeline.tsx';
 import { scoutingRange as scoutBand } from '../../../shared/dynasty/potential.ts';
 import { happiness, moodText, personality } from '../../../shared/dynasty/morale.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
@@ -101,6 +102,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       {page === 'Development' && <Development p={p} l={l}/>}
       {page === 'Scouting' && <><p>Scouted OVR {band.low}–{band.high} · {band.confidence} confidence</p><PlayerInsights p={p}/><NationalRecord p={p}/></>}
       {page === 'History' && <>
+      <Timeline l={l} p={p}/>
       {injuries.length > 0 && <><h3>Injury history</h3>
         <ul className="plain">{injuries.map((x, i) => <li key={i}>{x.since} · {x.what}, {x.matches} matches{x.kind === 'long' && ' · −2 skill points'}</li>)}</ul></>}
       {p.progress.length > 0 && <>

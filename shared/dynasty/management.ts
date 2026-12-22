@@ -223,7 +223,7 @@ export function hire(l:League,role:string,name:string){
  return update(l,{staff:{...staff,[role]:name}},candidate.cost);
 }
 
-export function extendDeal(l:League,id:string){
+export function extendDeal(l:League,id:string):League{
  const p=l.players[id],year=l.season+1;
  if(!p?.contract||l.phase!=='season'||p.contract.teamId!==l.userTeam||p.contract.until!==l.season||year>=nextMegaAfter(l.rules,l.season)||year>l.rules.finalSeason)throw new RuleError('Extension unavailable.');
  if(agentTerms(l,p).floor>p.contract.salary)throw new RuleError('The agent declined a flat salary. Negotiate in the offseason.');

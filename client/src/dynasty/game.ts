@@ -236,6 +236,7 @@ export class DynastyGame {
     if (this.view.busy || this.view.save.state === 'conflict') return;
     this.stopping = false;
     this.set({ busy: true, message: null });
+    const previous=this.view.league.records;
     let note = 'Stopped.', tone: Notice['tone'] = 'good';
     try {
       const run = simulate(this.view.league, mode);
@@ -248,6 +249,9 @@ export class DynastyGame {
         if (this.stopping || this.closed) break;
       }
     } catch (e) { if (!(e instanceof RuleError)) throw e; note = e.message; tone = 'bad'; } finally { this.set({ busy: false }); }
+    const records=this.view.league.records;
+    const broken=(Object.keys(records) as (keyof League['records'])[]).filter(k=>previous[k]&&previous[k]!==records[k]);
+    if(broken.length)note+=' · New league records: '+broken.map(k=>records[k]!.text).join(', ');
     if (!this.conflicted()) this.say(note, tone);
   }
   stopSim = () => { this.stopping = true; };

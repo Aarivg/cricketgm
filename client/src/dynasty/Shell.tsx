@@ -50,12 +50,16 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    auctionClasses: 'Auction classes',
     bidBoard: 'Auction board',
     youthWatch: 'Youth scouting',
     unsigned: 'Free agents', trades: 'Trade', finder: 'Trade finder', block: 'Trading block', proposals: 'Trade proposals', saved: 'Saved trades', audit: 'Trade analysis',
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },
   Stats: {
+    recordBook: 'Record book',
+    frivolities: 'Frivolities',
+    impact: 'Wins above replacement',
     log: 'Match log', stats: 'League leaders', players: 'Player ratings', numbers: 'Player stats', bios: 'Player bios',
     playerGraph: 'Player graphs', advanced: 'Advanced search', teamStats: 'Team stats', teamGraph: 'Team graphs',
     leagueStats: 'League stats', injuries: 'Injuries', records: 'Statistical feats', awards: 'Award races',
