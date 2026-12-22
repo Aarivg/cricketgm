@@ -1,3 +1,5 @@
+import { staffRoles,candidates } from './staff.ts';
+import { departments,level } from './departments.ts';
 import { starFloor } from './tradeValue.ts';
 import { isMoney } from '../money.ts';
 import { RuleError, purseEffect } from './league.ts';
@@ -206,4 +208,17 @@ export function planExpansion(l: League, season: number | null): League {
   const problems = rulesProblems(rules);
   if (problems.length) throw new RuleError(problems.join(' '));
   return { ...l, revision:l.revision+1, rules };
+}
+
+export function invest(l:League,id:string){
+ if(l.phase!=='season'||!Object.hasOwn(departments,id)||level(l,id)>=3)throw new RuleError('Department cannot be upgraded.');
+ return update(l,{departments:{...l.career.departments,[id]:level(l,id)+1}},50);
+}
+
+export function hire(l:League,role:string,name:string){
+ const staff={...l.career.staff};
+ if(!name){delete staff[role];return update(l,{staff});}
+ const candidate=candidates(l,role).find(c=>c.name===name);
+ if(!candidate||!Object.hasOwn(staffRoles,role)||l.phase!=='season'||staff[role]||Object.values(staff).includes(name))throw new RuleError('Unavailable staff member.');
+ return update(l,{staff:{...staff,[role]:name}},candidate.cost);
 }

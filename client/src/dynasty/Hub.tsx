@@ -1,3 +1,5 @@
+import { Staff } from './Staff.tsx';
+import { Departments } from './Departments.tsx';
 import { YouthWatch } from './YouthWatch.tsx';
 import { WorldLeagues } from './WorldLeagues.tsx';
 import { Preview } from './Preview.tsx';
@@ -56,6 +58,8 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'home': return <Season {...p} go={setTab}/>;
       case 'worldLeagues': return <WorldLeagues l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'youthWatch': return <YouthWatch l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'departments': return <Departments l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'staff': return <Staff l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'audit': return <Audit l={l} onPlayer={p.onPlayer}/>;
       case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':

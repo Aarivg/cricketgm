@@ -1,3 +1,5 @@
+import { bonus as staffing } from './staff.ts';
+import { roll } from '../rng.ts';
 import { hash, mulberry32 } from '../rng.ts';
 import { agingRate, attributes } from './development.ts';
 import { overall } from './lineup.ts';
@@ -53,4 +55,12 @@ export function projection(l:League,p:DPlayer):Projection {
   const result={pot:peaks[191]!,low:peaks[25]!,median:peaks[127]!,high:peaks[230]!,years};
   cache.set(p,result);
   return result;
+}
+
+export function scoutingRange(l:League,p:DPlayer,club=l.userTeam){
+ const games=p.seasons.reduce((n,s)=>n+s.m,0);
+ const depth=club===l.userTeam ? ((l.career.departments?.Scouting??0)+staffing(l,'Scouting'))+Number(l.career.scouts.includes(p.id))*3 : roll(l.seed+club)*3;
+ const radius=Math.max(1,Math.round((p.age<24?9:6)/(1+games/16+depth*.45)));
+ const estimate=overall(p)+Math.round(radius*(roll(l.seed+club+p.id+l.season)-.5));
+ return {low:Math.max(1,estimate-radius),high:Math.min(99,estimate+radius),estimate,confidence:radius<=2?'High':radius<=5?'Medium':'Low'};
 }

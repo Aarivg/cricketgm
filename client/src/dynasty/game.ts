@@ -1,3 +1,4 @@
+import { invest,hire } from '../../../shared/dynasty/management.ts';
 import { enterOffseason } from '../../../shared/dynasty/jobs.ts';
 import { signFreeAgent } from '../../../shared/dynasty/freeAgents.ts';
 import { finishPlayoff, prepareBroadcast, type Broadcast } from '../../../shared/dynasty/playback.ts';
@@ -182,6 +183,8 @@ export class DynastyGame {
   matchLimit = (id: string, amount: number) => !this.view.live && this.apply(l => setMatchLimit(l, id, amount));
   toss = (choice: Career['toss']) => this.apply(l => chooseToss(l, choice));
   academy = () => this.apply(upgradeAcademy);
+  hire=(role:string,name:string)=>this.apply(l=>hire(l,role,name));
+  invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));
   retainOffer = (id:string, salary:number) => this.apply(l => retainOffer(l,id,salary));
   decline = (id: string) => {

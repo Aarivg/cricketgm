@@ -1,4 +1,5 @@
-import { happiness, moodText } from '../../../shared/dynasty/morale.ts';
+import { scoutingRange as scoutBand } from '../../../shared/dynasty/potential.ts';
+import { happiness, moodText, personality } from '../../../shared/dynasty/morale.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { Development } from './Development.tsx';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
@@ -42,6 +43,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
   const [page,setPage] = useState('Overview');
   const p = circuitReport(l, l.players[id]!);
   const mood=happiness(l,p);
+  const band=scoutBand(l,p);
   const { skills, confidence, recovery, injuries, streak } = p.profile;
   const sum = (k: keyof SeasonStats) => p.seasons.reduce((n, s) => n + (s[k] as number), 0);
   const moves = l.transactions.filter((t) => t.playerId === id);
@@ -77,6 +79,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
           </dl>
         </section>
       </div>
+      <p className="muted">Simulated personality · {personality(p)}</p>
       {mood && <section className="grade-detail">
         <h3>{moodText(mood)} <span>{mood.score}/100</span></h3>
         <p>{mood.team} · {mood.year} · Played {mood.played} of {mood.games} available games</p>
@@ -96,7 +99,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       {children}
       </>}
       {page === 'Development' && <Development p={p} l={l}/>}
-      {page === 'Scouting' && <><PlayerInsights p={p}/><NationalRecord p={p}/></>}
+      {page === 'Scouting' && <><p>Scouted OVR {band.low}–{band.high} · {band.confidence} confidence</p><PlayerInsights p={p}/><NationalRecord p={p}/></>}
       {page === 'History' && <>
       {injuries.length > 0 && <><h3>Injury history</h3>
         <ul className="plain">{injuries.map((x, i) => <li key={i}>{x.since} · {x.what}, {x.matches} matches{x.kind === 'long' && ' · −2 skill points'}</li>)}</ul></>}

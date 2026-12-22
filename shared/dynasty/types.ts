@@ -36,6 +36,8 @@ export interface Profile {
   injuries: Omit<Injury, 'left'>[];
 }
 export interface Career {
+  staff?:Record<string,string>;
+  departments?:Record<string,number>;
   clubs?: Record<string,{budget:number;academy:number;fans:number}>;
   academy: number;
   budget: number;

@@ -1,4 +1,4 @@
-import { happiness } from './morale.ts';
+import { happiness, personality } from './morale.ts';
 import { salaryAt } from './clubStats.ts';
 import { rivalryIncome } from './rivalry.ts';
 import { squadOf, ratingValue } from './owners.ts';
@@ -18,7 +18,7 @@ export function finances(l: League) {
   const sales = (l.trades ?? []).reduce((sum, t) => sum + (t.club === l.userTeam && t.season === l.season ? Math.max(0,-t.cash) : 0), 0);
   const cap = l.season === 2027 ? 13000 : capFor(l.rules, l.season);
   const gates = rivalryIncome(l);
-  const revenue = sales + gates + cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
+  const revenue = (l.career.departments?.Marketing??0)*(5*played.length+10*wins)+sales + gates + cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
   const profit = revenue - payroll - l.career.spent;
   const bonus = (playoffs ? 300 : 0) + (profit > 0 ? 200 : 0);
   return { fans: l.career.fans, payroll, gates, sales, revenue, profit, playoffs, bonus };
@@ -84,7 +84,9 @@ export function windowPlayers(l: League) {
 export function agentTerms(l: League, p: DPlayer) {
   const mood=happiness(l,p);
   const staying=mood?.team===l.userTeam;
-  const adjustment=staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0;
+  const trait=personality(p);
+  const premium=trait==='Loyal'&&staying?-.06:trait==='Money motivated'?.12:trait==='Winner'&&!l.history.at(-1)?.playoffs.some(f=>[f.home,f.away].includes(l.userTeam))?.07:trait==='Big market'?(50-l.career.fans)/600:0;
+  const adjustment=premium+(staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0);
   const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1) * (1+adjustment);
   const ask = Math.max(p.contract?.salary ?? 0, Math.ceil(value / 10) * 10);
   const fee = p.contract ? Math.ceil(ask * (requestsMove(l,p) ? .24 : .42)) : 0;

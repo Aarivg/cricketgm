@@ -139,6 +139,8 @@ const leagueSchema = z.object({
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
   career: z.object({
+    staff:z.record(z.string(),z.string()).optional(),
+    departments:z.record(z.string(),int.min(0).max(3)).optional(),
     clubs:z.record(teamId,z.object({budget:money,academy:int.min(0).max(3),fans:int.min(0).max(100)})).optional(),
     academy: int.min(0).max(3), budget: money, spent: money, fans: int.min(0).max(100),
     scouts: z.array(z.string()), tradeBlock: z.array(z.string()).optional(), agreements: z.record(z.string(), money).optional(), offers: z.record(z.string(), money), toss: z.enum(['auto', 'bat', 'field']),

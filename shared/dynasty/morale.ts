@@ -1,3 +1,7 @@
+import { bonus as staffing } from './staff.ts';
+import { roll } from '../rng.ts';
+const traits=['Loyal','Money motivated','Winner','Ambitious','Leader','Professional','Big market'] as const;
+export const personality=(p:DPlayer)=>traits[Math.floor(roll('character|'+p.id)*traits.length)]!;
 import { overall } from './lineup.ts';
 import { ratingValue } from './owners.ts';
 import { clubSeason } from './clubStats.ts';
@@ -22,7 +26,7 @@ export function happiness(l:League,p:DPlayer):Mood|undefined {
     Math.min(i.matches,fixtures.filter(f=>f.date>i.since).length) : 0),0);
   const s=clubSeason(p,l.season,team);
   const played=s?.m??0, games=Math.max(played,fixtures.length-missed);
-  const expectation=overall(p)>=80 ? .9 : overall(p)>=74 ? .7 : p.age<=23 ? .4 : .32;
+  const expectation=personality(p)==='Ambitious'? .85 : overall(p)>=80 ? .9 : overall(p)>=74 ? .7 : p.age<=23 ? .4 : .32;
   // JSON saves serialize negative zero as zero. Normalize rounded contributions before storage.
   const rounded=(value:number)=>Math.round(value)||0;
   const opportunity=rounded(52*(played-games*expectation)/Math.max(7,games));
@@ -30,10 +34,10 @@ export function happiness(l:League,p:DPlayer):Mood|undefined {
   const topOrder=(p.role==='BAT'||p.role==='WK') && p.profile.skills.powerplay>=78;
   const buried=topOrder && slots.length>=4 && slots.filter(i=>i>=5).length>slots.length/2;
   const underbowled=(p.role==='PACE'||p.role==='SPIN') && played>=4 && (s?.bowlBalls??0)<played*10;
-  const role=buried||underbowled ? -10 : 0;
+  const role=(buried||underbowled ? -10 : 0)+(team===l.userTeam?2*((l.career.departments?.Facilities??0)+staffing(l,'Facilities')):0);
   const pay=rounded(Math.max(-14,Math.min(7,12*(salary/ratingValue(overall(p))-1))));
   const wins=fixtures.filter(f=>f.result!.winner===team).length;
-  const results=rounded((wins-fixtures.length/2)*28/Math.max(8,fixtures.length))+
+  const results=(personality(p)==='Leader'?4:0)+rounded((wins-fixtures.length/2)*28/Math.max(8,fixtures.length))+
     (fixtures.some(f=>f.stage!=='league') ? 6 : 0);
   const score=Math.max(0,Math.min(100,59+opportunity+role+pay+results));
   return {team,year:l.season,games,played,opportunity,role,pay,results,score,request:games>=6 && score<35 && opportunity+role < -10};

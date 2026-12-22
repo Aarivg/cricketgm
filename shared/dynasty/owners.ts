@@ -1,3 +1,4 @@
+import { scoutingRange } from './potential.ts';
 import { scarcityPremium, scoutingEdge, upgrade } from './auctionMarket.ts';
 import { direction,timelineFit } from './direction.ts';
 /** How AI owners value players, decide who to keep, and explain themselves. Same rules and money as the user. */
@@ -153,7 +154,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       const style = r.styles[l.teams[teamId]!.style];
       if (r.ipl) {
         const {form,upside} = report(p);
-        x = rated.get(p.id)! + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
+        x = scoutingRange(l,p,teamId).estimate + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
           + clamp(p.form*r.match.formWeight*style.form,-.6,.6);
       } else {
         const { worth } = taste(p, style, r);

@@ -42,6 +42,8 @@ const navigation = {
     power: 'Power rankings', preview: 'Season predictions', plans: 'Team strategies', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
   Team: {
+    staff: 'Staff market',
+    departments: 'Department budgets',
     roster: 'Roster', squad: 'Squad and XI', fixtures: 'Schedule', club: 'Finances', contracts: 'Contracts',
     franchise: 'Team history', gm: 'GM history',
   },

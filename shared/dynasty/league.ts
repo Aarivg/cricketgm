@@ -1,3 +1,5 @@
+import { bonus as staffing } from './staff.ts';
+import { personality } from './morale.ts';
 import { domesticPool,worldIntake, worldSource } from './worldPlayers.ts';
 import { auctionReport } from './auctionReport.ts';
 import { preseason } from './preview.ts';
@@ -256,7 +258,8 @@ export function projectedXI(l: League, teamId: TeamId, date: string | null, squa
     const boost=mode==='Rebuild'?6:mode==='Develop'?5:mode==='Contend'?1:l.teams[teamId]!.style==='youth'?5:3;
     candidates = squad.map(p => {
       const { skills, recovery } = p.profile;
-      const fit = skills.spin * spinShare + skills.pace * (1 - spinShare);
+      const matchup=skills.spin*spinShare+skills.pace*(1-spinShare);
+      const fit=matchup+(teamId===l.userTeam?((l.career.departments?.Analytics??0)+staffing(l,'Analytics'))*.1*(matchup-p.bat):0);
       // Selectors give high-upside prospects a chance in close calls, especially during a rebuild.
       const upside = p.age <= 23 ? Math.max(0, p.potential - overall(p)) : 0;
       const opportunity = Math.min(1, upside / 8) * boost;
@@ -411,7 +414,7 @@ function injure(l: League, players: Record<string, DPlayer>, sides: { teamId: Te
     const pace = p.bowlStyle === 'pace' && isBowlerRole(p.role);
     const chance = r.perMatch * (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
     const roll = rnd(), kindRoll = rnd(), lenRoll = rnd(), nameRoll = rnd();
-    if (roll >= chance) continue;
+    if (roll >= chance*(side.teamId===l.userTeam ? 1-.08*((l.career.departments?.Medical??0)+staffing(l,'Medical')):1)) continue;
     const kind = kindRoll < r.longShare ? 'long' : 'short';
     const [lo, hi] = r[kind];
     const matches = lo + Math.floor(lenRoll * (hi - lo + 1));
@@ -588,7 +591,7 @@ export function beginOffseason(l: League): League {
     log('newcomer',p,null,null);
   }
 
-  const career = { ...l.career, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
+  const career = { ...l.career, staff:{}, departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
   const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup, maxOverseas: season>=2029?6:5 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   n.teams = appointCoaches(n);
@@ -613,7 +616,7 @@ export function developSeason(l: League): League {
     if (p.retired !== null) continue;
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
-    const x = progress(report, l.season, l.seed, norms, l.rules, level, prior);
+    const x = progress(report, l.season, l.seed, norms, l.rules, level+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:0), prior);
     players[p.id] = { ...report, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };

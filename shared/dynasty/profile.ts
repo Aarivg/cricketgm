@@ -1,3 +1,4 @@
+import { bonus as staffing } from './staff.ts';
 import { circuitForm } from './development.ts';
 import { roll } from '../rng.ts';
 import type { DPlayer, Profile, Skills, Injury, League } from './types.ts';
@@ -20,7 +21,7 @@ export function profileFor(p: Pick<DPlayer, 'age' | 'id' | 'bat' | 'bowl'>, seed
 
 export function scoutReport(l: League, p: DPlayer): string {
   const key = p.role === 'PACE' || p.role === 'SPIN' || (p.role === 'AR' && p.bowl > p.bat) ? 'bowl' : 'bat';
-  const error = (roll(`${l.seed}|scout|${p.id}|${l.season}`) - 0.5) * (8 - l.career.academy * 2);
+  const error = (1-.18*((l.career.departments?.Scouting??0)+staffing(l,'Scouting')))*(roll(`${l.seed}|scout|${p.id}|${l.season}`) - 0.5) * (8 - l.career.academy * 2);
   const gap = p.profile.talent[key] - p[key] + error;
   const verdict = gap > 3 ? 'looks underrated' : gap < -3 ? 'may be overrated' : 'looks close to the rating';
   const range = 6 - l.career.academy;
