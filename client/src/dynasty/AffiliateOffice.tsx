@@ -2,7 +2,7 @@ import {nextMegaAfter} from '../../../shared/dynasty/rules.ts'
 import { localScout, coaching } from '../../../shared/dynasty/affiliate.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { useState } from 'react';
-import { affiliateProgress, clubsFor, promotionBoard } from '../../../shared/dynasty/affiliate.ts';
+import { affiliateProgress, promotionBoard } from '../../../shared/dynasty/affiliate.ts';
 import { tour } from '../../../shared/dynasty/tours.ts';
 import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
 
@@ -26,52 +26,12 @@ export function AffiliateOffice({
   jump: (i: number) => void;
   onPlayer: (id: string) => void;
 }) {
-  const clubs = clubsFor(index),
-    [club, set] = useState(clubs[0]!),
-    [confirm, select] = useState('');
+  const [confirm, select] = useState('');
   const [minimum, M] = useState(0);
   const [guarantee, G] = useState(false);
   const [duty, D] = useState('Auto');
   const a = l.affiliate;
-  if (!a)
-    return (
-      <section className="gm-panel">
-        <h3>Choose your affiliate</h3>
-        <p>
-          Own one club in one competition for this career. Its AI manages lineups and transfers. Promote a player
-          to {l.userTeam} or loan out young players. Other clubs send standouts to the IPL auction.
-        </p>
-        <div className="gm-filters">
-          <select
-            aria-label="Affiliate club"
-            value={club}
-            onChange={(e) => {
-              set(e.target.value);
-              select('');
-            }}
-          >
-            {clubs.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-          {confirm === club ? (
-            <>
-              <strong>Lock in {club} for this career?</strong>
-              <button className="btn btn-main" onClick={() => game.affiliate(index, club)}>
-                Confirm ownership
-              </button>
-              <button className="btn btn-line" onClick={() => select('')}>
-                Cancel
-              </button>
-            </>
-          ) : (
-            <button className="btn btn-main" onClick={() => select(club)}>
-              Choose affiliate
-            </button>
-          )}
-        </div>
-      </section>
-    );
+  if(!a)return null;
   if (a.index !== index || year !== l.season)
     return (
       <button className="btn btn-line" onClick={() => jump(a.index)}>

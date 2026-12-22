@@ -1,6 +1,6 @@
 import {affiliateProgress} from '../../../shared/dynasty/affiliate.ts'
 import {networkOf} from '../../../shared/dynasty/tours.ts'
-import { AffiliateOffice } from './AffiliateOffice.tsx';
+
 import { Tour } from './Tour.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
@@ -46,18 +46,6 @@ export function WorldLeagues(props: { l: League; game: DynastyGame; onPlayer: (i
           ))}
         </select>
       </div>
-      {l.season >= 2027 && (
-        <AffiliateOffice
-          key={event}
-          {...props}
-          index={foreignEvents.indexOf(event)}
-          year={year}
-          jump={(i) => {
-            set(l.season);
-            pick(foreignEvents[i]!);
-          }}
-        />
-      )}
       {year < 2027 ? (
         <p>Overseas scorecard coverage begins with the 2027 career.</p>
       ) : (

@@ -87,7 +87,7 @@ export function messages(l: League) {
     for (const m of l.affiliate.moves.filter((m) => m.season === l.season))
       push(
         m.kind + m.id + m.end,
-        m.name + ' · ' + (m.end !== undefined ? 'Recalled' : m.kind),
+        m.name + ' · ' + (m.end !== undefined ? 'Recalled' : m.kind === 'loan' ? 'On loan' : 'Promoted'),
         l.affiliate.club,
         'network',
         'View',
@@ -95,7 +95,8 @@ export function messages(l: League) {
   }
   if (l.office?.year === l.season)
     for (const text of l.office.log ?? [])
-      push('staff' + text, text, 'Delegated to your staff', 'management', 'Preferences');
+      if (!text.startsWith('Sent ') && !text.startsWith('Recalled '))
+        push('staff' + text, text, 'Delegated to your staff', 'management', 'Preferences');
   const read = new Set(l.office?.read);
   return items.map((m) => ({ ...m, read: !m.urgent && read.has(m.id) }));
 }

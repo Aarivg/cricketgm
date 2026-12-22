@@ -1,3 +1,4 @@
+import {FantasyDraft} from './FantasyDraft.tsx'
 import { RivalBlock } from './RivalBlock.tsx';
 import { TradeBuilder } from './TradeBuilder.tsx';
 import { NationalOffice } from './NationalOffice.tsx';
@@ -81,6 +82,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       return <p>The {l.season} schedule, standings and playoff bracket open after squads are finalized. <button className="linkish" onClick={() => setTab('home')}>Return to {l.phase}</button></p>;
     }
     switch (tab) {
+      case 'fantasy':return <FantasyDraft key={l.id+l.season+l.userTeam} l={l} game={p.game} onPlayer={p.onPlayer} go={setTab}/>
       case 'inbox':return <Inbox l={l} game={p.game} go={setTab}/>
       case 'management':return <Management l={l} game={p.game} go={setTab}/>
       case 'rivalBlock': return <RivalBlock l={l} game={p.game} onPlayer={p.onPlayer}/>;
@@ -391,7 +393,7 @@ function Squad({ game, view, onPlayer, onEditing }: P & { onEditing: (editing: b
         </section>
       </div>
       <section><h2>Deals</h2><div className="scroll"><table className="stats card"><thead><tr><th>Player</th><th>Salary</th><th>Until</th><th>Via</th></tr></thead><tbody>
-        {[...squad].sort((a, b) => b.contract!.salary - a.contract!.salary).map((p) => <tr key={p.id}><td><PName p={p} onOpen={onPlayer} /></td><td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td><td>{{ opening: 'Retained 2027', auction: 'Auction', retained: 'Retained', draft: 'Expansion draft', signing: 'Base price', 'free-agent': 'Free agent', transfer: 'Transfer', renewal: 'Renewal' }[p.contract!.via]}</td></tr>)}
+        {[...squad].sort((a, b) => b.contract!.salary - a.contract!.salary).map((p) => <tr key={p.id}><td><PName p={p} onOpen={onPlayer} /></td><td>{formatCr(p.contract!.salary)}</td><td>{p.contract!.until}</td><td>{{ opening: 'Retained 2027', auction: 'Auction', retained: 'Retained', draft: 'Draft', signing: 'Base price', 'free-agent': 'Free agent', transfer: 'Transfer', renewal: 'Renewal' }[p.contract!.via]}</td></tr>)}
       </tbody></table></div></section>
     </>
   );

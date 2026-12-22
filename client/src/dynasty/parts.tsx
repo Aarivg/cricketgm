@@ -38,7 +38,7 @@ export function PName({ p, onOpen }: { p: DPlayer; onOpen: (id: string) => void 
 }
 
 export const TX: Record<Transaction['type'], string> = {
-  transferred: 'Transferred', renewed: 'Renewed', drafted: 'Expansion draft pick', opening: 'Retained for 2027', bought: 'Bought at auction', retained: 'Retained', released: 'Released', expired: 'Deal ended', retired: 'Retired (simulated)', signed: 'Signed', newcomer: 'Joined the auction pool', prospect: 'Entered the game', left: 'Left the game',
+  transferred: 'Transferred', renewed: 'Renewed', drafted: 'Draft pick', opening: 'Retained for 2027', bought: 'Bought at auction', retained: 'Retained', released: 'Released', expired: 'Deal ended', retired: 'Retired (simulated)', signed: 'Signed', newcomer: 'Joined the auction pool', prospect: 'Entered the game', left: 'Left the game',
 };
 export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}${t.note ? ` · ${t.note}` : ''}`;
 

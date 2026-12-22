@@ -1,4 +1,4 @@
-import {menu as mainMenu,related,parentPage,labels,subLabels} from './navigation.ts'
+import {menu as mainMenu,pageLinks,parentPage,labels,subLabels} from './navigation.ts'
 import {messages} from './Office.tsx'
 import { board } from '../../../shared/dynasty/jobs.ts';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -86,7 +86,7 @@ export const navigation = {
   Tools: { management:"Management", inbox:"Inbox",
     spectator: "Spectator mode",
     constitution: "League rules",
-    commissioner: 'God mode',
+    commissioner: 'God mode', fantasy: 'Fantasy Draft',
     achievements: 'Achievements', auto: 'Auto play', backup: 'Export league', exportStats: 'Export stats',
     expansion: 'Expansion draft', events: 'Scheduled events', settings: 'League settings', preferences: 'Display settings',
     cleanup: 'Manage data',
@@ -113,8 +113,7 @@ function sections(l: League, complete: boolean): [string, Page[]][] {
     l.phase === 'recap' ? 'Season review' : 'Offseason';
   const groups: [string, Page[]][] = [['', [['home', home]]]];
   for (const [group, links] of Object.entries(navigation)) {
-    const items = (Object.entries(links) as Page[]).filter(([id]) =>
-      (id !== 'expansion' || l.phase !== 'draft'));
+    const items = Object.entries(links) as Page[];
     groups.push([group, items]);
   }
   return groups;
@@ -163,7 +162,7 @@ function Search({ l, pages, go, player, team, close }: {
   useEffect(() => { input.current?.focus(); }, []);
   const match = (text: string) => text.toLowerCase().includes(q.toLowerCase().trim());
   const choices = [
-    ...pages.filter(([, name]) => match(name)).map(([id, name]) => ({ name, hint: 'Page', action: () => go(id) })),
+    ...pages.filter(([id, name]) => match(name) || (!!labels[id] && match(labels[id]!))).map(([id, name]) => ({ name: labels[id]??name, hint: Object.keys(mainMenu).find(group=>mainMenu[group]?.includes(parentPage(id))) || 'Page', action: () => go(id) })),
     ...Object.keys(l.teams).filter(id => match(id + ' ' + teamName(id))).map(id => ({ name: teamName(id), hint: id, action: () => team(id) })),
     ...Object.values(l.players).filter(p => match(p.name)).slice(0, 30).map(p => ({
       name: p.name, hint: p.role + ' · ' + (p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned')), action: () => player(p.id),
@@ -202,7 +201,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
   const current=parentPage(tab)
   const names=new Map(pages)
   const groups:[string,Page[]][]=Object.entries(mainMenu).map(([group,keys])=>[group,keys.filter(id=>names.has(id)).map(id=>[id,labels[id]??names.get(id)!])])
-  const links=[current,...related[current]??[]].filter(id=>names.has(id))
+  const links=pageLinks(current).filter(id=>names.has(id))
   const offers = inbox(l).length;
   const unread=messages(l).filter(m=>!m.read).length
   function fold(group: string) {
@@ -211,6 +210,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
     setFolded(next);
   }
   const go = (id: HubTab) => {
+    if(id==='expansion' && l.phase==='draft') id='home';
     if (id === tab && section && folded.includes(section)) fold(section);
     setPopup(null);
     navigate(id);
@@ -313,11 +313,11 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
             {group === 'Players' && closed && offers > 0 && <b className="trade-count">{offers}</b>}
           </button>}
           <div hidden={closed} id={region}>
-            {items.map(([id,label]) => <button key={id} title={label} aria-label={label} aria-current={current === id ? 'page' : undefined}
+            {items.map(([id,label]) => <button key={id} data-page={id} title={label} aria-label={label} aria-current={current === id ? 'page' : undefined}
               onClick={() => go(id)}>
               {id === 'home' && <Icon name="home"/>}<span>{label}</span>
               {id==='inbox'&&unread>0&&<b className="trade-count">{unread}</b>}
-              {id === 'trades' && offers > 0 && <b className="trade-count">{offers}</b>}
+              {id === 'proposals' && offers > 0 && <b className="trade-count">{offers}</b>}
             </button>)}
           </div>
         </div>;

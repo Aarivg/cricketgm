@@ -133,6 +133,7 @@ function Calendar({view,page,go,game,onPlayer}:Props) {
         <button className="btn btn-line" onClick={()=>go('transactions')}>Transactions</button>
       </div>
     </section>
+    <p>Other drafts · <button className="linkish" onClick={()=>go(l.phase==='draft'?'home':'expansion')}>Expansion Draft</button> · <button className="linkish" onClick={()=>go('fantasy')}>Fantasy Draft</button></p>
     <AuctionArchive l={l} onPlayer={onPlayer}/>
   </>;
   const events=page==='expansion'?rows.filter(r=>r.teams.length):rows;
@@ -208,9 +209,10 @@ export function OfficeTools(props:Props) {
       <p>{link('exportStats','Export stats')} creates a spreadsheet of performances. Only the JSON file can restore a career.</p>
     </>;
     case 'manual':return <>
+      <section><h2>Drafts</h2><p>Use Players → {link('auction','Draft')} for the IPL auction. Schedule new franchises in {link('expansion','Expansion Draft')}. To redraft contracted players, open {link('fantasy','Fantasy Draft')} after the auction and before the opening match. Review the preview and {link('backup','export a backup')} before replacing rosters.</p></section>
       <section><h2>Build your squad</h2><p>Start in the {link('auction','auction hub')}. Add targets to your {link('shortlist','watch list')} and check {link('teams','rival budgets')} before bidding. Review your {link('contracts','contracts')} ahead of the offseason.</p></section>
       <section><h2>Review an auction</h2><p>Open the {link('auction','auction hub')} after starting the season. Choose a year to see grades, bargains and unsold players. The eligible club count reflects the last time each player came up for bidding.</p></section>
-      <section><h2>Run a match</h2><p>Use {link('fixtures','Schedule')} to scout the opposition. During the season, pick your XI, batting order and substitutes in Squad and XI. Open Play to simulate a match or watch the next match ball by ball.</p></section>
+      <section><h2>Run a match</h2><p>Use {link('fixtures','Schedule')} to scout the opposition. During the season, pick your XI, batting order and substitutes under Team → Roster → Playing XI. Open Play to simulate a match or watch the next match ball by ball.</p></section>
       <section><h2>Improve the team</h2><p>{link('compare','Compare players')} and track {link('injuries','injuries')}. During the regular season, shop players on the {link('block','trading block')} or review {link('proposals','incoming offers')} before they expire.</p></section>
       <section><h2>Keep your progress</h2><p>{link('saves','Save and import')} explains backups. Use {link('shortcuts','keyboard shortcuts')} to get around the league.</p></section>
     </>;

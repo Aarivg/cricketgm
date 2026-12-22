@@ -203,6 +203,7 @@ minimum?:number;penalty?:number;
   source?: string;
 };
 export type Affiliate = {
+  autoPass?:boolean;
   staff?: Record<string, string>;
   rehab?: Record<string, number>;
   rivals?: {

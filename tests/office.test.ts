@@ -1,7 +1,16 @@
 import { it, expect } from 'vitest';
 import { newLeague, runAuction } from './dynasty-helpers.ts';
 import { finishAuction, playMatch, simulate } from '../shared/dynasty/league.ts';
-import { configure, dutyKeys, takeOver, manage, delegated, autoCaptain } from '../shared/dynasty/office.ts';
+import {
+  loanPlan,
+  setLoanHelp,
+  configure,
+  dutyKeys,
+  takeOver,
+  manage,
+  delegated,
+  autoCaptain,
+} from '../shared/dynasty/office.ts';
 import {
   chooseClub,
   matchWindow,
@@ -50,6 +59,17 @@ it('resolves competing affiliate bids and includes compensation only on a rival 
     ),
   });
   const r = pendingRight(offered)!;
+  const auto = matchWindow({ ...offered, rights: {}, affiliate: { ...offered.affiliate!, autoPass: true } });
+  expect(pendingRight(auto)).toBeUndefined();
+  expect(auto.players[r.p!.id]?.contract?.teamId).toBe(r.rival);
+  expect(auto.affiliate!.reserve).toBeGreaterThan(600);
+  const ownBid = matchWindow({
+    ...offered,
+    affiliate: { ...offered.affiliate!, autoPass: true },
+    rights: { [r.id]: { ask: r.salary, bid: 10, round: 1, year: l.season } },
+  });
+  expect(pendingRight(ownBid)?.id).toBe(r.id);
+
   expect(r.offers.length).toBe(3);
   const passed = passRight(offered, r.id);
   expect(passed.affiliate!.reserve).toBeGreaterThan(600);
@@ -61,4 +81,20 @@ it('resolves competing affiliate bids and includes compensation only on a rival 
 it('stops at a matchday boundary', () => {
   const result = [...simulate(l, 'day')].at(-1)!;
   expect(new Set(result.fixtures.filter((f) => f.result).map((f) => f.date)).size).toBe(1);
+});
+it('automates one free reserve loan without changing other preferences or choosing protected players', () => {
+  const ready = setLoanHelp(l, true);
+  expect(dutyKeys.filter((k) => delegated(ready, k))).toEqual(['affiliate']);
+  const plan = loanPlan(ready)!;
+  expect(plan.player.age).toBeLessThanOrEqual(23);
+  const first = manage(ready);
+  expect(first.players[plan.player.id]!.onLoan).toBe(true);
+  expect(first.career.budget).toEqual(l.career.budget);
+  expect(manage(first).affiliate!.moves).toHaveLength(1);
+  expect(loanPlan({ ...ready, protectedPlayers: [plan.player.id] })?.player.id).not.toBe(plan.player.id);
+  expect(manage(setLoanHelp(ready, false)).affiliate!.moves).toHaveLength(0);
+  const loaded = openSave(
+    JSON.parse(JSON.stringify({ ...first, affiliate: { ...first.affiliate!, autoPass: true } })),
+  );
+  expect(loaded.ok && loaded.league.affiliate?.autoPass).toBe(true);
 });

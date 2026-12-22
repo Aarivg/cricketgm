@@ -456,8 +456,8 @@ export function matchWindow(l: League): League {
       .sort((x, y) => y.amount - x.amount)
       .slice(0, 3);
     const best = offers[0];
-    if (best)
-      return {
+    if (best) {
+      const offered: League = {
         ...l,
         negotiationLog: conversation(l, p.name, offers.map((o) => o.team + ' ₹' + o.amount + 'L').join(' · ')),
         rights: {
@@ -472,6 +472,9 @@ export function matchWindow(l: League): League {
           },
         },
       };
+      // Existing offers still require an answer. The preference applies to new bids only.
+      return a.autoPass && !row.bid ? passRight(offered,row.member.id) : offered;
+    }
   }
   return l;
 }

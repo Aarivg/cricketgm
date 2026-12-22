@@ -152,30 +152,17 @@ export function manage(source: League): League {
         }
     });
     if (delegated(l, 'affiliate')) {
-      const date = nextUserFixture(l)?.date;
       const players = squad();
-      const hurt = players.find((p) => p.injury && !p.onLoan);
-      if (hurt) {
-        const q = players.find((p) => p.onLoan && p.role === hurt.role);
+      const injuries = players.filter((p) => p.injury && !p.onLoan);
+      if (injuries.length) {
+        const q = players.find((p) => p.onLoan && injuries.some((hurt) => p.role === hurt.role));
         if (q)
           run('affiliate', () => [recall(l, q.id), 'Recalled ' + q.name + ' for injury cover'], 'recall' + q.id);
-      } else if (date && completed <= 2 && !done.has('affiliate') && !players.some((p) => p.onLoan)) {
-        const xi = projectedXI(l, me, date, players).ids;
-        const p = players
-          .filter(
-            (p) =>
-              p.age <= 23 &&
-              !xi.includes(p.id) &&
-              !l.teams[me]!.lineup?.includes(p.id) &&
-              !l.teams[me]!.subs?.includes(p.id) &&
-              !p.seasons.some((s) => s.season === year && s.m),
-          )
-          .sort((a, b) => b.potential - a.potential)[0];
-        if (p)
-          run('affiliate', () => [
-            loan(l, p.id, p.bowl > p.bat ? 'Death' : 'Open'),
-            'Sent ' + p.name + ' on loan',
-          ]);
+      } else if (completed <= 2 && !players.some((p) => p.onLoan)) {
+        run('affiliate', () => {
+          const plan = loanPlan(l);
+          if (plan) return [plan.next, 'Sent ' + plan.player.name + ' on loan'];
+        });
       }
     }
     if (delegated(l, 'recovery'))
@@ -204,4 +191,42 @@ export function autoCaptain(l: League, ids: string[]) {
     (a, b) => attributes(l.players[b]!).leadership - attributes(l.players[a]!).leadership,
   )[0];
   return id ? { id, style: 'Adaptive' } : undefined;
+}
+
+// The dashboard and the assistant use the same checks. Trial loans are immutable.
+export function loanPlan(l: League) {
+  const me = l.userTeam,
+    date = nextUserFixture(l)?.date;
+  if (!date || l.phase !== 'season' || l.affiliate?.owner !== me) return;
+  const players = squadOf(l, me);
+  const team = l.teams[me]!;
+  const protect = new Set([
+    ...projectedXI(l, me, date, players).ids,
+    ...(team.lineup ?? []),
+    ...(team.subs ?? []),
+    l.skipper?.id,
+    ...(l.protectedPlayers ?? []),
+    ...(l.inquiries ?? []).filter((q) => q.status === 'pending').flatMap((q) => q.give),
+  ]);
+  const options = players
+    .filter(
+      (p) =>
+        p.age <= 23 &&
+        !p.onLoan &&
+        !p.injury &&
+        !protect.has(p.id) &&
+        !p.seasons.some((s) => s.season === l.season && s.m),
+    )
+    .sort((a, b) => b.potential - a.potential || a.age - b.age);
+  for (const player of options) {
+    try {
+      return { player, next: loan(l, player.id, player.bowl > player.bat ? 'Death' : 'Open') };
+    } catch (e) {
+      if (!(e instanceof RuleError)) throw e;
+    }
+  }
+}
+export function setLoanHelp(l: League, enabled: boolean) {
+  const manual = (l.office?.manual ?? dutyKeys).filter((key) => key !== 'affiliate');
+  return configure(l, enabled ? manual : [...manual, 'affiliate']);
 }

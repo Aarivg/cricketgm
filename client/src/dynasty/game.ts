@@ -1,5 +1,6 @@
+import {commitFantasy} from '../../../shared/dynasty/fantasy.ts'
 import {advanceCircuit} from '../../../shared/dynasty/affiliate.ts'
-import {configure,dutyKeys,takeOver,type Duty} from '../../../shared/dynasty/office.ts'
+import {setLoanHelp,configure,dutyKeys,takeOver,type Duty} from '../../../shared/dynasty/office.ts'
 import {passRight,pendingRight} from '../../../shared/dynasty/affiliate.ts'
 import {jersey} from '../../../shared/dynasty/jerseys.ts';
 import {tiers} from '../../../shared/dynasty/commissioner.ts';
@@ -103,6 +104,7 @@ export class DynastyGame {
   settled = () => this.queue;
   private conflicted = (): boolean => this.view.save.state === 'conflict';
 
+  fantasy=(choices:string[])=>this.apply(l=>commitFantasy(l,choices))
   advanceCircuit=(days:number)=>this.apply(l=>advanceCircuit(l,days))
   management=(manual:string[])=>this.apply(l=>configure(l,manual))
   pass=(id:string)=>this.apply(l=>passRight(l,id))
@@ -222,7 +224,13 @@ export class DynastyGame {
   matchLimit = (id: string, amount: number) => !this.view.live && this.apply(l => setMatchLimit(l, id, amount));
   toss = (choice: Career['toss']) => this.manual('captain',l => chooseToss(l, choice));
   academy = () => this.apply(upgradeAcademy);
-  affiliate=(index:number,club:string)=>this.apply(l=>chooseClub(l,index,club));
+  affiliate=(index:number,club:string,help?:boolean)=>this.apply(l=>{
+    const next=chooseClub(l,index,club);
+    return help===undefined?next:setLoanHelp(next,help)
+  });
+  loanHelp=(enabled:boolean)=>this.apply(l=>setLoanHelp(l,enabled))
+  autoPass=(enabled:boolean)=>this.apply(l=>l.affiliate?.owner===l.userTeam?{...l,revision:l.revision+1,affiliate:{...l.affiliate,autoPass:enabled}}:l)
+  quickLoan=(id:string)=>this.apply(l=>loan(l,id))
   loan=(id:string,duty="Auto",guaranteed=false,minimum=0)=>this.manual('affiliate',l=>loan(l,id,duty,guaranteed,minimum));
   recall=(id:string)=>this.apply(l=>recall(l,id));
   promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
