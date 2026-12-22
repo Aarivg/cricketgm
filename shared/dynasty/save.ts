@@ -104,6 +104,7 @@ const rights = z.object({
   options: z.record(z.string(), z.object({ teamId, limit: money, capped: z.boolean().optional(), quota: money.optional() })),
 }).optional();
 const player = z.object({
+ load:z.object({date:z.string(),stress:num.min(0).max(100)}).optional(),
  positions:z.array(int.min(0)).length(3).optional(),
  training:z.object({focus:z.enum(['Balanced','Batting','Bowling','Fitness','Fielding','Weakness']),fitness:int.min(0).max(8),fielding:int.min(0).max(8)}).optional(),
  partner:teamId.optional(),

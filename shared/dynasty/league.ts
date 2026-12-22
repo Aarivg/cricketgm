@@ -1,3 +1,7 @@
+function tired(p:DPlayer,date:string){
+const days=p.load?Math.max(0,(Date.parse(date)-Date.parse(p.load.date))/86400000):0;
+return Math.max(0,(p.load?.stress??0)-(days||0)*(5+attributes(p).fitness/12))
+}
 import {circuitIntake,loanLine} from './affiliate.ts'
 import {archiveClass} from './archive.ts';
 import {curve,chaseImpact} from './wins.ts';
@@ -327,7 +331,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
       + (pressure ? (a.composure - 70) / 6 : 0) + (a.fitness - 70) / 22
       + ((s.teamId !== f.home || (f.stage === 'F' && playoffPlaces(l) === 6)) ? (a.adaptability - 70) / 18 : 0)
       + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
-    boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7 + (s.teamId===l.userTeam?0:rivalBonus(l,s.teamId,'Analytics')*.25);
+    boost[p.id] = -Math.max(0,tired(p,f.date)-30)/15 + (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7 + (s.teamId===l.userTeam?0:rivalBonus(l,s.teamId,'Analytics')*.25);
   }
   const events=feed??[];
   const start=events.length;
@@ -408,7 +412,7 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
       const slot=m.innings.find(inn=>inn.teamId===side.teamId)?.bat.findIndex(b=>b.id===p.id&&b.b>0)??-1;
       const positions=[...p.positions??[0,0,0]];
       if(slot>=0){const band=slot<3?0:slot<5?1:2;positions[band]=positions[band]!+1}
-      players[p.id] = { ...p,positions, profile, form: Math.round(form * 100) / 100 + 0, // + 0 turns -0 into 0, which JSON cannot keep
+      players[p.id] = { ...p,load:{date:f.date,stress:Math.min(100,tired(p,f.date)+12+(s.bowlBalls-prev.bowlBalls)*.65+(s.balls-prev.balls)*.25)},positions, profile, form: Math.round(form * 100) / 100 + 0, // + 0 turns -0 into 0, which JSON cannot keep
         seasons: i >= 0 ? p.seasons.map((x, k) => (k === i ? s : x)) : [...p.seasons, s] };
     }
   }
@@ -431,7 +435,7 @@ function injure(l: League, players: Record<string, DPlayer>, sides: { teamId: Te
   }
   for (const side of sides) for (const p of [...side.xi].sort((a, b) => (a.id < b.id ? -1 : 1))) {
     const pace = p.bowlStyle === 'pace' && isBowlerRole(p.role);
-    const chance = r.perMatch * (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
+    const chance = r.perMatch * (1+Math.max(0,tired(p,f.date)-30)/100) * (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
     const roll = rnd(), kindRoll = rnd(), lenRoll = rnd(), nameRoll = rnd();
     if (roll >= chance*(side.teamId===l.userTeam ? 1-.08*((l.career.departments?.Medical??0)+staffing(l,'Medical')):1-.08*rivalBonus(l,side.teamId,'Medical'))) continue;
     const kind = kindRoll < r.longShare ? 'long' : 'short';
@@ -654,7 +658,9 @@ function retires(old: DPlayer, p: DPlayer, l: League, season: number): boolean {
   const band = [...l.rules.retirement.byAge].reverse().find((b) => p.age >= b.minAge);
   if (!band) return false;
   const played = old.seasons.find((x) => x.season === season - 1)?.m ?? 0;
-  const chance = band.chance + (played < 4 ? l.rules.retirement.unusedBonus : 0) - (overall(p) >= 82 ? band.chance * 0.4 : 0);
+  const wear=p.profile.injuries.filter(i=>i.kind==='long').length;
+  const exit=l.rules.ipl&&band.chance<1?Math.min(.16,wear*.04)+(p.nationalEnd&&played>=8?-.05:0)+(played>=12&&p.form>0?-.04:0):0;
+  const chance = exit+band.chance + (played < 4 ? l.rules.retirement.unusedBonus : 0) - (overall(p) >= 82 ? band.chance * 0.4 : 0);
   return roll(`${l.seed}|${season}|retire|${p.id}`) < chance;
 }
 

@@ -54,6 +54,7 @@ export interface Career {
 }
 
 export interface DPlayer {
+  load?:{date:string,stress:number};
   positions?:number[];
   training?:{focus:string,fitness:number,fielding:number};
   partner?:string;

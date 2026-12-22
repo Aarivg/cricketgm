@@ -1,3 +1,4 @@
+import {motivations} from '../../../shared/dynasty/morale.ts';
 import { worldSource } from '../../../shared/dynasty/worldPlayers.ts';
 import { clubSeason, salaryAt } from '../../../shared/dynasty/clubStats.ts';
 import { raceBounds, raceStatus, clinchScenario } from '../../../shared/dynasty/race.ts';
@@ -18,8 +19,8 @@ export function PlayerInsights({p}:{p:DPlayer}) {
   return <>
     <h3>{archetype(p)} · {capped(p) ? 'Capped' : 'Uncapped'}</h3>
     {source && <p className="muted">Squad source · <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>. Age, role, cap status, auction entry, price and performance are game estimates.</p>}
-    {p.positions&&<p>Innings by role · Top {p.positions[0]} · Middle {p.positions[1]} · Finish {p.positions[2]}</p>}<details className="adv"><summary>Full attribute report</summary>
-      <div className="skill-grid">{Object.entries(attributes(p)).map(([key,n]) => <div key={key}>
+    {p.load&&<p>Workload after {p.load.date} · {Math.round(p.load.stress)}/100</p>}{p.positions&&<p>Innings by role · Top {p.positions[0]} · Middle {p.positions[1]} · Finish {p.positions[2]}</p>}<details className="adv"><summary>Full attribute report</summary>
+      <div className="skill-grid">{Object.entries({...attributes(p),...motivations(p)}).map(([key,n]) => <div key={key}>
         <span>{key[0]!.toUpperCase()+key.slice(1)}</span><strong>{n||'—'}</strong><meter min={0} max={100} value={n} aria-label={key}/>
       </div>)}</div>
     </details>
