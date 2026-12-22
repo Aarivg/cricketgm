@@ -235,3 +235,7 @@ You see the reasons after each sale, in the auction summary, and for retentions 
 - Every save is checked when opened or imported: squad and purse limits, no duplicate or overlapping players, scorecards that add up, ages that match the season.
 - The league and its live auction are written together in one transaction. A finished auction is applied once, in the same write that clears it.
 - If the same dynasty is open in two tabs, the one that is behind stops and asks you to reload.
+
+### Historical data
+
+Historical appearances, names and domestic aggregates are adapted from [Cricsheet scorecards and register](https://cricsheet.org/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Contract prices, names and biographical details were matched by identifier to the [IPL auction dataset](https://github.com/iplt20players/ipl-auction-dataset) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Roles and ratings are modeled from career production. Missing ages and prices are estimates. Historical replay is a season simulator with a separate save and alternate auction outcomes.

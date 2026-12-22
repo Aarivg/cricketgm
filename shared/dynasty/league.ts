@@ -592,7 +592,7 @@ export function beginOffseason(l: League): League {
     log('newcomer',p,null,null);
   }
 
-  const career = { ...l.career, staff:{}, departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
+  const career = { ...l.career, playoffEscrow:0,staff:{}, departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
   const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup, maxOverseas: season>=2029?6:5 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   n.teams = appointCoaches(n);

@@ -36,6 +36,7 @@ export interface Profile {
   injuries: Omit<Injury, 'left'>[];
 }
 export interface Career {
+  playoffEscrow?:number;
   staff?:Record<string,string>;
   departments?:Record<string,number>;
   clubs?: Record<string,{budget:number;academy:number;fans:number}>;
@@ -196,6 +197,7 @@ export interface League {
   /** Career shortlist, independent of the current auction's bidding alerts. */
   shortlist?: string[];
   gmNotes?: { season: number; text: string }[];
+  protectedPlayers?: string[];
   savedTrades?: (TradeOffer & { season: number })[];
   history: SeasonRecord[];
   transactions: Transaction[];

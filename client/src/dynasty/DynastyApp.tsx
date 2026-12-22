@@ -1,3 +1,4 @@
+import { EraMode } from './EraMode.tsx';
 import { WORLD_OPENING } from '../../../shared/dynasty/worldPlayers.ts';
 import { LivePlayoff } from './LivePlayoff.tsx';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -118,6 +119,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
         </div>
       </section>
       {(error ?? problem) && <p className="dock-hint" role="alert">{error ?? problem}</p>}
+      <EraMode />
       <ul className="slots">
         {slots?.map((s) => (
           <li key={s.id} style={teamStyle(s.userTeam)}>

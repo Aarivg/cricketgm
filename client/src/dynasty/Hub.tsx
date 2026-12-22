@@ -1,3 +1,5 @@
+import { Commissioner } from './Commissioner.tsx';
+import { ThreeWay } from './ThreeWay.tsx';
 import { RecordBook } from './RecordBook.tsx';
 import { Frivolities } from './Frivolities.tsx';
 import { AuctionClasses } from './AuctionClasses.tsx';
@@ -74,6 +76,8 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'auctionClasses': return <AuctionClasses l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'frivolities': return <Frivolities l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'recordBook': return <RecordBook l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'threeWay': return <ThreeWay l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'commissioner': return <Commissioner l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'audit': return <Audit l={l} onPlayer={p.onPlayer}/>;
       case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':

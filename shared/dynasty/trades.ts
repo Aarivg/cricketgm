@@ -167,7 +167,7 @@ export function findTrade(l: League, kind: DealType): TradeOffer | null {
   const squad = squadOf(l,l.userTeam);
   const { min, max } = l.rules.squad;
   if ((kind === 'Buy' && squad.length >= max) || (kind === 'Sell' && squad.length <= min)) return null;
-  const ours = squad.filter(eligible).sort((a,b) => overall(a)-overall(b));
+  const ours = squad.filter(p=>eligible(p)&&!l.protectedPlayers?.includes(p.id)).sort((a,b) => overall(a)-overall(b));
   for (const partner of Object.keys(l.teams)) {
     if (partner === l.userTeam || !tradeOpen(l,partner)) continue;
     const other = squadOf(l,partner);
@@ -200,4 +200,39 @@ export function cashBids(l: League, give: string[]): TradeOffer[] {
     const bid = {partner,give,get:[],cash:terms.counter};
     return reviewTrade(l,bid).issue ? [] : [bid];
   }).sort((a,b) => a.cash-b.cash);
+}
+
+/** A circular exchange posts one ledger entry per player so wages follow
+ * appearances and no intermediate roster needs a spare squad slot. */
+export function cycle(l:League,ids:string[],bonus=0,force=false):League{
+ const season=l.season,date=nextFixture(l)?.date;
+ const players={...l.players},teams={...l.teams},transactions=[...l.transactions],trades=[...l.trades??[]];
+ const group=ids.map(id=>players[id]!);
+ const clubs=group.map(p=>p?.contract?.teamId??'');
+ if(!date||ids.length!==(force?2:3)||!clubs.every(id=>tradeOpen(l,id))||clubs[0]!==l.userTeam||new Set(clubs).size!==clubs.length||![0,50].includes(bonus)) throw new RuleError('Select one contracted player from each club.');
+ if(group.some(p=>moved(l,p.id)||!isAvailable(p,date)))throw new RuleError('Players must be available and not traded this season.');
+ const fees=group.map((p,i)=>{
+  const incoming=group[(i+ids.length-1)%ids.length]!,club=clubs[i]!;
+  const checked=side(l,club,[p],[incoming]);
+  teams[club]=checked.team;
+  if(force)return 0;
+  const margin=tradeValue(l,p)-tradeValue(l,incoming);
+  if(i===0&&margin>Math.max(100,.2*tradeValue(l,p)))throw new RuleError('Your return is too low. Ask for a stronger player.');
+  if(!i)return 0;
+  return Math.max(0,Math.ceil(Math.max(minimumReturn(l,[p],[incoming]),margin*.98+(incoming.contract!.salary-p.contract!.salary)*.15)));
+ });
+ const cash=fees.reduce((a,b)=>a+b,bonus);
+ if(cash>l.career.budget)throw new RuleError('The other clubs need ₹'+cash+' lakh. Improve your package.');
+ group.forEach((p,i)=>{
+  const from=clubs[i]!,to=clubs[(i+1)%ids.length]!,c=p.contract!;
+  const schedule=games(l,from);
+  const earned={[p.id]:Math.round(c.salary*schedule.filter(f=>f.result).length/schedule.length)};
+  const receiving=to===l.userTeam;
+  const partner=receiving?from:to;
+  trades.push({club:receiving?to:from,partner,season,date,earned,give:receiving?[]:[p.id],get:receiving?[p.id]:[],cash:receiving?fees[i]!:i===0?fees[1]!:0,reason:force?'Commissioner swap':'Three-team exchange'});
+  players[p.id]={...p,contract:{...c,teamId:to,via:'transfer',since:season}};
+  transactions.push({type:'transferred',playerId:p.id,teamId:to,season,amount:c.salary,note:'From '+from+' · '+date});
+ });
+ return {...l,revision:l.revision+1,players,teams,trades,transactions,inquiries:l.inquiries?.map(q=>q.status==='pending'?{...q,status:'withdrawn' as const}:q),
+ career:{...l.career,budget:l.career.budget-cash,spent:l.career.spent+cash,playoffEscrow:(l.career.playoffEscrow??0)+bonus,tradeBlock:l.career.tradeBlock?.filter(id=>!ids.includes(id))}};
 }

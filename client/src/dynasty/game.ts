@@ -1,3 +1,5 @@
+import {editPlayer,editRules,switchClub} from '../../../shared/dynasty/commissioner.ts';
+import {cycle} from '../../../shared/dynasty/trades.ts';
 import {extendDeal} from '../../../shared/dynasty/management.ts';
 import { invest,hire } from '../../../shared/dynasty/management.ts';
 import { enterOffseason } from '../../../shared/dynasty/jobs.ts';
@@ -165,8 +167,13 @@ export class DynastyGame {
     return true;
   }
   expansion = (year: number | null) => this.apply(l => planExpansion(l,year));
-  updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades'>) =>
+  updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades' | 'protectedPlayers'>) =>
     this.apply(l => ({ ...l, ...changes, revision:l.revision+1 }));
+  editPlayer=(id:string,fields:Record<string,number>)=>this.apply(l=>editPlayer(l,id,fields));
+  editRules=(budget:number,growth:number,risk:number)=>this.apply(l=>editRules(l,budget,growth,risk));
+  switchClub=(id:string)=>this.apply(l=>switchClub(l,id));
+  forceSwap=(out:string,incoming:string)=>this.apply(l=>cycle(l,[out,incoming],0,true));
+  threeWay=(ids:string[],bonus:number)=>this.apply(l=>cycle(l,ids,bonus));
   extendDeal=(id:string)=>this.apply(l=>extendDeal(l,id));
   bidLimit=(id:string,n:number)=>this.apply(l=>{
     const bidLimits={...l.bidLimits};

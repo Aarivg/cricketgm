@@ -156,6 +156,14 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
       <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>
         {name}{name === 'Inbox' && responses.length > 0 && <b className="trade-count">{responses.length}</b>}
       </button>)}</div>
+    {page === 'Build trade' && open && <details>
+      <summary style={{cursor:'pointer'}}>Untouchable players</summary>
+      <p>Exclude these players from new incoming proposals and suggested trades. You can still offer them manually.</p>
+      <div className="row" style={{flexWrap:'wrap'}}>{squadOf(l,l.userTeam).map(p=>{
+        const ids=l.protectedPlayers??[], checked=ids.includes(p.id);
+        return <label key={p.id}><input type="checkbox" checked={checked} onChange={()=>game.updateOffice({protectedPlayers:checked?ids.filter(id=>id!==p.id):[...ids,p.id]})}/> {p.name}</label>
+      })}</div>
+    </details>}
     {page === 'Build trade' && <div className="trade-bar deal-tools">
       {open ? <>
         <strong>Find a deal</strong>

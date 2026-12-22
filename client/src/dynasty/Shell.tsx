@@ -50,6 +50,7 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    threeWay: 'Three-team trade',
     auctionClasses: 'Auction classes',
     bidBoard: 'Auction board',
     youthWatch: 'Youth scouting',
@@ -65,6 +66,7 @@ const navigation = {
     leagueStats: 'League stats', injuries: 'Injuries', records: 'Statistical feats', awards: 'Award races',
   },
   Tools: {
+    commissioner: 'God mode',
     achievements: 'Achievements', auto: 'Auto play', backup: 'Export league', exportStats: 'Export stats',
     expansion: 'Expansion draft', events: 'Scheduled events', settings: 'League settings', preferences: 'Display settings',
     cleanup: 'Manage data',

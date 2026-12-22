@@ -139,6 +139,7 @@ const leagueSchema = z.object({
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
   career: z.object({
+    playoffEscrow:money.optional(),
     staff:z.record(z.string(),z.string()).optional(),
     departments:z.record(z.string(),int.min(0).max(3)).optional(),
     clubs:z.record(teamId,z.object({budget:money,academy:int.min(0).max(3),fans:int.min(0).max(100)})).optional(),
@@ -175,6 +176,7 @@ const leagueSchema = z.object({
   }).nullable(),
   agedFor: int, developed: int, decisions: z.object({ retain: z.array(z.string()), release: z.array(z.string()) }),
   gmNotes: z.array(z.object({ season: int, text: z.string().max(2000) })).max(200).optional(),
+  protectedPlayers: z.array(z.string()).optional(),
   savedTrades: z.array(tradeOffer.extend({ season: int })).max(100).optional(),
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()), shortlist: z.array(z.string()).optional(),
   history: z.array(z.object({

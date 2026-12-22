@@ -170,6 +170,7 @@ export function tradeMarket(played: League, f: Fixture): League {
   let next = l;
   if (personal && !inbox(l).length && !l.inquiries?.some(q => round - q.round < 3)) {
     for (const { offer, reason, limit } of candidates(l,round,total,true)) {
+      if (offer.give.some(id=>l.protectedPlayers?.includes(id))) continue;
       if (!fits(l,offer.partner,offer.get,offer.give)) continue;
       const review = reviewTrade(l,offer);
       if (!review.ok) continue;
