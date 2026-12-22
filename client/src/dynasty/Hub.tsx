@@ -1,3 +1,9 @@
+import { Spectator } from './Spectator.tsx';
+import { ScoutSearch } from './ScoutSearch.tsx';
+import { OrgRanks } from './OrgRanks.tsx';
+import { GlobalRanks } from './GlobalRanks.tsx';
+import { ClubGreats } from './ClubGreats.tsx';
+import { WorldRecords } from './WorldRecords.tsx';
 import { DuelReport } from './DuelReport.tsx';
 import { Constitution } from './Constitution.tsx';
 import { Accounts } from './Accounts.tsx';
@@ -72,6 +78,12 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       return <p>The {l.season} schedule, standings and playoff bracket open after squads are finalized. <button className="linkish" onClick={() => setTab('home')}>Return to {l.phase}</button></p>;
     }
     switch (tab) {
+      case 'spectator': return <Spectator l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'scoutSearch': return <ScoutSearch l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'orgRanks': return <OrgRanks l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'globalRanks': return <GlobalRanks l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'clubGreats': return <ClubGreats l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'worldRecords': return <WorldRecords l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'duelReport': return <DuelReport l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'constitution': return <Constitution l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'accounts': return <Accounts l={l} game={p.game} onPlayer={p.onPlayer}/>;

@@ -1,3 +1,5 @@
+import {seasonAwards} from '../../../shared/dynasty/career.ts';
+import {tour} from '../../../shared/dynasty/tours.ts';
 import {Odds} from './Odds.tsx'
 import { useState } from 'react';
 import { archiveMatch } from '../../../shared/dynasty/rivalry.ts';
@@ -98,6 +100,9 @@ function Seasons({page,l,onTeam}:Props) {
   if (page==='achievements') {
     const first = (test:(h:League['history'][number])=>boolean)=>l.history.find(test)?.season;
     const badges = [
+      ['Win with an U21 regular',first(h=>h.champion===(h.user.team??mine)&&Object.values(l.players).some(p=>p.age-((p.retired??l.season)-h.season)<21&&p.seasons.some(s=>s.season===h.season&&s.teamId===h.champion&&s.m>=6)))],
+      ['Develop an MVP',first(h=>seasonAwards(l,h.season).mvp?.p.seasons.some(s=>s.season===h.season&&s.teamId===(h.user.team??mine))??false)],
+      ['Win the affiliate double',first(h=>!!l.affiliate&&h.season>=l.affiliate.joined&&h.champion===l.affiliate.owner&&h.champion===(h.user.team??mine)&&tour(l.affiliate.index,l.seed,h.season,1,l.affiliate).champion===l.affiliate.club)],
       ['Top of the table',first(h=>h.user.rank===1)],
       ['Reach a final',first(h=>h.champion===(h.user.team??mine) || h.runnerUp===(h.user.team??mine))],
       ['Lift the trophy',first(h=>h.champion===(h.user.team??mine))],

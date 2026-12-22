@@ -4,7 +4,15 @@ import { sellerPrice, thirdClubOptions, tradeGrade } from '../../../shared/dynas
 import { tradeList, requestsMove } from '../../../shared/dynasty/career.ts';
 import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
-import { academyPrice, agentTerms, finances, hallOfFame, seasonAwards, windowPlayers } from '../../../shared/dynasty/career.ts';
+import {
+  academyPrice,
+  agentTerms,
+  finances,
+  ballot,
+  hallOfFame,
+  seasonAwards,
+  windowPlayers,
+} from '../../../shared/dynasty/career.ts';
 import { leaders } from '../../../shared/dynasty/league.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
 import { nextMegaAfter } from '../../../shared/dynasty/rules.ts';
@@ -185,7 +193,7 @@ export function Awards({ l, year, onPlayer }: Props & { year: number }) {
 
 export function Hall({ l, onPlayer }: Props) {
   if (!l.history.length) return null;
-  return <section><h2>Hall of Fame</h2>
+  return <section><h2>Hall of Fame</h2><p>Annual ballot after retirement · 75% to enter · international performances count</p>{ballot(l).map(x=><p key={x.p.id}><PName p={x.p} onOpen={onPlayer}/> · {x.votes}% · {x.votes>=75?'Class of ':'Ballot '}{x.year}</p>)}<h3>Career points</h3>
     <p className="muted">Top ten across completed seasons. Each run earns one point, each wicket 22, and each cap or player of the season award 200.</p>
     <div className="scroll"><table className="stats card"><thead><tr><th>Player</th><th>Runs</th><th>Wkts</th><th>Honours</th><th>Points</th></tr></thead>
       <tbody>{hallOfFame(l).map(x => <tr key={x.p.id}><td><PName p={x.p} onOpen={onPlayer} /></td><td>{x.runs}</td><td>{x.wickets}</td><td>{x.honours}</td><td><strong>{x.points}</strong></td></tr>)}</tbody>

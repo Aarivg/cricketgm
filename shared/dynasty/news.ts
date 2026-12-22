@@ -11,6 +11,39 @@ export interface Story {
 
 export function newsroom(l: League, mine=false): Story[] {
   const stories:Story[] = [];
+  const a = l.affiliate;
+  if (a && (!mine || a.owner === l.userTeam)) {
+    for (const m of a.moves
+      .filter((m) => m.season === l.season)
+      .slice(-2)
+      .reverse())
+      stories.push({
+        tag: 'Affiliate',
+        player: m.id,
+        title: m.name + ' · ' + (m.end !== undefined ? 'Recalled' : m.kind),
+        detail: a.owner + ' / ' + a.club + ' · ' + (m.duty ?? 'Senior squad'),
+      });
+    if (a.joined === l.season)
+      stories.push({
+        tag: 'Ownership',
+        title: a.owner + ' acquire ' + a.club,
+        detail: 'Development loans and promotion rights are open.',
+      });
+  }
+  for (const h of (l.hirings ?? [])
+    .filter((h) => h.season === l.season && (!mine || h.team === l.userTeam))
+    .slice(-2))
+    stories.push({ tag: 'Staff', title: h.team + ' hire ' + h.name, detail: h.role + ' through ' + h.until });
+  const rumor = Object.values(l.players).find(
+    (p) => p.mood?.request && p.contract && (!mine || p.contract.teamId === l.userTeam),
+  );
+  if (rumor)
+    stories.push({
+      tag: 'Rumour',
+      title: rumor.name + ' could seek a move',
+      player: rumor.id,
+      detail: 'Playing time is a concern at ' + rumor.contract!.teamId + '. No agreement announced.',
+    });
   const trades = (l.trades ?? []).filter(t => t.season === l.season && (!mine || t.club === l.userTeam));
   const reported = new Set(trades.flatMap(t => [...t.give,...t.get]));
   for (const t of trades.slice(-3).reverse()) {

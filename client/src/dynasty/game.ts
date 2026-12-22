@@ -1,3 +1,4 @@
+import {observeYear} from '../../../shared/dynasty/spectator.ts';
 import {invest as fundClub,chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
 import {editPlayer,editRules,switchClub} from '../../../shared/dynasty/commissioner.ts';
 import {cycle} from '../../../shared/dynasty/trades.ts';
@@ -215,6 +216,16 @@ export class DynastyGame {
   policy=(spots:4|6|8,overseas:number,growth:number,cycle:number)=>this.apply(l=>l.phase!=='offseason'||l.rules.format?l:{...l,revision:l.revision+1,rules:{...l.rules,policy:{spots,overseas},lineup:{...l.rules.lineup,maxOverseas:overseas},purse:{...l.rules.purse,growthPerSeasonLakh:growth},auctionCycle:{...l.rules.auctionCycle,megaEverySeasons:cycle}}});
   spell=(id:string,spell:string)=>this.apply(l=>l.players[id]?.contract?.teamId===l.userTeam?{...l,revision:l.revision+1,players:{...l.players,[id]:{...l.players[id]!,spell}}}:l);
   weather=(rain:boolean)=>this.apply(l=>l.phase==='offseason'?{...l,revision:l.revision+1,rules:{...l.rules,rain}}:l);
+  async observe(years:number){
+if(this.view.busy||this.view.live||this.view.broadcast||this.conflicted())return;
+this.stopping=false;this.set({busy:true,message:null});
+try{for(let i=0;i<years;i++){
+await new Promise(resolve=>setTimeout(resolve,40))
+const l=this.view.league;
+if(this.closed||this.stopping||this.conflicted()||l.phase==='recap'&&l.season>=l.rules.finalSeason)break;
+this.set({league:observeYear(l)});await this.saveLeague()
+}}catch(e){this.say((e as Error).message,'bad')}finally{this.set({busy:false})}
+}
   hire=(role:string,name:string,years=1,pay?:number)=>this.apply(l=>hire(l,role,name,years,pay));
   invest=(id:string)=>this.apply(l=>invest(l,id));
   scout = (id: string) => this.apply(l => scout(l, id));

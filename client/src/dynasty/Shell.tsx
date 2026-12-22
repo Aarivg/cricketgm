@@ -37,6 +37,8 @@ export function Brand() {
 
 const navigation = {
   League: {
+    orgRanks: "Organization rankings",
+    globalRanks: "World rankings",
     movementLog: "Movement log",
     reputation: 'Franchise prestige',
     worldLeagues: 'World leagues',
@@ -45,6 +47,7 @@ const navigation = {
   },
   Affiliate: {network:'Affiliate dashboard'},
   Team: {
+    clubGreats: "Franchise legends",
     accounts: "Club accounts",
     trainingPlans: "Training plans",
     payroll: 'Future payroll',
@@ -54,6 +57,7 @@ const navigation = {
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    scoutSearch: "Scouting searches",
     pathways: "Domestic pathways",
     threeWay: 'Three-team trade',
     auctionClasses: 'Auction classes',
@@ -63,6 +67,7 @@ const navigation = {
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',
   },
   Stats: {
+    worldRecords: "World records",
     duelReport: "Head to head",
     growthCurves: "Age comparisons",
     recordBook: 'Record book',
@@ -73,6 +78,7 @@ const navigation = {
     leagueStats: 'League stats', injuries: 'Injuries', records: 'Statistical feats', awards: 'Award races',
   },
   Tools: {
+    spectator: "Spectator mode",
     constitution: "League rules",
     commissioner: 'God mode',
     achievements: 'Achievements', auto: 'Auto play', backup: 'Export league', exportStats: 'Export stats',
@@ -84,7 +90,15 @@ const navigation = {
 type Group = keyof typeof navigation;
 export type HubTab = 'home' | { [K in Group]: keyof typeof navigation[K] }[Group];
 type Page = [HubTab, string];
-const groupIcons = { Affiliate:'squad', League:'playoffs', Team:'squad', Players:'players', Stats:'stats', Tools:'table', Help:'news' } as const;
+const groupIcons = {
+  Affiliate: 'squad',
+  League: 'playoffs',
+  Team: 'squad',
+  Players: 'players',
+  Stats: 'stats',
+  Tools: 'table',
+  Help: 'news',
+} as const;
 const foldKey = 'cricketgm.foldedSections';
 
 function sections(l: League, complete: boolean): [string, Page[]][] {
