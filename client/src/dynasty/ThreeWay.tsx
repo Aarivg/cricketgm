@@ -8,6 +8,7 @@ import { overall } from '../../../shared/dynasty/lineup.ts';
 
 export function ThreeWay(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
+  const [share, S] = useState(0);
   const [ids, set] = useState(['', '', '']),
     [bonus, add] = useState(0);
   const others = Object.keys(l.teams).filter((t) => t !== l.userTeam);
@@ -16,7 +17,7 @@ export function ThreeWay(props: { l: League; game: DynastyGame; onPlayer: (id: s
   let note = '',
     cost = 0;
   try {
-    cost = l.career.budget - cycle(l, ids, bonus).career.budget;
+    cost = l.career.budget - cycle(l, ids, bonus, false, share).career.budget;
   } catch (e) {
     note = (e as Error).message;
   }
@@ -27,6 +28,17 @@ export function ThreeWay(props: { l: League; game: DynastyGame; onPlayer: (id: s
         Each club sends one player to the next row. The last player joins your club. Fees cover salary differences
         and shortfalls in player value. AI clubs require legal squads and sufficient compensation.
       </p>
+      <label>
+        Keep paying{' '}
+        <select value={share} onChange={(e) => S(+e.target.value)}>
+          {[0, 25, 50].map((n) => (
+            <option key={n} value={n}>
+              {n}%
+            </option>
+          ))}
+        </select>{' '}
+        of outgoing unpaid salary
+      </label>
       {clubs.map((club, i) => (
         <div key={i} className="gm-filters">
           <select
@@ -64,7 +76,7 @@ export function ThreeWay(props: { l: League; game: DynastyGame; onPlayer: (id: s
         Include ₹50 lakh playoff bonus for the selling team. Reserved now and refunded if you miss the playoffs.
       </label>
       <p>{note || 'Total cash required · ' + formatCr(cost)}</p>
-      <button className="btn btn-main" disabled={!!note} onClick={() => props.game.threeWay(ids, bonus)}>
+      <button className="btn btn-main" disabled={!!note} onClick={() => props.game.threeWay(ids, bonus, share)}>
         Confirm three-team trade
       </button>
     </section>

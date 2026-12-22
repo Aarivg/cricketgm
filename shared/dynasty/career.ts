@@ -92,12 +92,14 @@ export function agentTerms(l: League, p: DPlayer) {
   const staying=mood?.team===l.userTeam;
   const trait=personality(p);
   const premium=trait==='Loyal'&&staying?-.06:trait==='Money motivated'?.12:trait==='Winner'&&!l.history.at(-1)?.playoffs.some(f=>[f.home,f.away].includes(l.userTeam))?.07:trait==='Big market'?(50-l.career.fans)/600:0;
-  const adjustment=(50-reputation(l,l.userTeam).score)/700+premium+(staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0);
+  const demand=trait==='Leader'?'Leadership role':trait==='Ambitious'?'Regular XI':trait==='Winner'?'Playoff contention':trait==='Money motivated'?'Top salary':'Continuity';
+  const rolePremium=staying&&mood&&demand==='Regular XI'&&mood.played<mood.games*.7?.08:demand==='Leadership role'&&p.age<27?.04:0;
+  const adjustment=rolePremium+(50-reputation(l,l.userTeam).score)/700+premium+(staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0);
   const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1) * (1+adjustment);
   const ask = Math.max(p.contract?.salary ?? 0, Math.ceil(value / 10) * 10);
   const fee = p.contract ? Math.ceil(ask * (requestsMove(l,p) ? .24 : .42)) : 0;
   const prior = l.career.offers[p.id] ?? 0;
   const floor = Math.max(p.contract?.salary ?? 0, Math.ceil(ask * (p.age < 26 ? 0.94 : 0.84)));
   const counter = prior ? Math.max(floor, Math.ceil((prior + ask) / 2)) : ask;
-  return { ask, fee, prior, floor, counter, adjustment };
+  return { ask, fee, prior, floor, counter, adjustment,demand };
 }

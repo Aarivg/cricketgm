@@ -174,7 +174,7 @@ export class DynastyGame {
   editRules=(budget:number,growth:number,risk:number)=>this.apply(l=>editRules(l,budget,growth,risk));
   switchClub=(id:string)=>this.apply(l=>switchClub(l,id));
   forceSwap=(out:string,incoming:string)=>this.apply(l=>cycle(l,[out,incoming],0,true));
-  threeWay=(ids:string[],bonus:number)=>this.apply(l=>cycle(l,ids,bonus));
+  threeWay=(ids:string[],bonus:number,share=0)=>this.apply(l=>cycle(l,ids,bonus,false,share));
   extendDeal=(id:string)=>this.apply(l=>extendDeal(l,id));
   bidLimit=(id:string,n:number)=>this.apply(l=>{
     const bidLimits={...l.bidLimits};

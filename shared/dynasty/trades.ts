@@ -41,9 +41,18 @@ function value(l: League, p: DPlayer, depth: DPlayer[], youth: boolean) {
 }
 
 // A small cash adjustment is fine when another valuable player comes back.
+export function tradeStatus(p:DPlayer){
+if(p.mood?.request)return 'Available';
+if(overall(p)>=86&&p.age<=31)return 'Cornerstone';
+if(p.age<=23&&overall(p)>=72)return 'Prospect';
+return p.age>=33?'Available':'Rotation'
+}
 function minimumReturn(l: League, leaving: DPlayer[], arriving: DPlayer[]) {
   if (!leaving.some(starFloor)) return -Infinity;
-  const floor = leaving.reduce((n,p) => n + (starFloor(p) || tradeValue(l,p)),0);
+  const floor = leaving.reduce(
+    (n, p) => n + Math.max(starFloor(p) || 0, tradeValue(l, p) * (tradeStatus(p) === 'Cornerstone' ? 1.12 : 1)),
+    0,
+  );
   return floor - arriving.reduce((n,p) => n + tradeValue(l,p),0);
 }
 
@@ -89,7 +98,15 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
     const credit=retained+Math.floor(bonus*(offer.clause==='title'?.07:offer.clause==='appearances'?.5:.35));
     const funds = tradeBudget(l,partner);
     const mode=direction(l,partner).mode;
-    const price = (group: DPlayer[]) => group.reduce((n,p) => n + timelineFit(mode,p,l.season)*value(l,p,theirs.depth,theirs.team.style === 'youth'),0);
+    const price = (group: DPlayer[]) =>
+      group.reduce(
+        (n, p) =>
+          n +
+          (tradeStatus(p) === 'Prospect' && mode === 'Rebuild' ? 1.1 : tradeStatus(p) === 'Available' ? 0.96 : 1) *
+            timelineFit(mode, p, l.season) *
+            value(l, p, theirs.depth, theirs.team.style === 'youth'),
+        0,
+      );
     const ask = price(incoming), bid = price(out);
     // Rivals accept a close swap. Otherwise they quote the difference with a negotiating margin.
     const even = ask > 0 && bid > 0 && Math.abs(ask-bid) <= ask * .10;
@@ -216,13 +233,23 @@ export function cashBids(l: League, give: string[]): TradeOffer[] {
 
 /** A circular exchange posts one ledger entry per player so wages follow
  * appearances and no intermediate roster needs a spare squad slot. */
-export function cycle(l:League,ids:string[],bonus=0,force=false):League{
+export function cycle(l:League,ids:string[],bonus=0,force=false,share=0):League{
  const season=l.season,date=nextFixture(l)?.date;
  const players={...l.players},teams={...l.teams},transactions=[...l.transactions],trades=[...l.trades??[]];
  const group=ids.map(id=>players[id]!);
  const clubs=group.map(p=>p?.contract?.teamId??'');
- if(!date||ids.length!==(force?2:3)||!clubs.every(id=>tradeOpen(l,id))||clubs[0]!==l.userTeam||new Set(clubs).size!==clubs.length||![0,50].includes(bonus)) throw new RuleError('Select one contracted player from each club.');
+ if (
+   !date ||
+   ids.length !== (force ? 2 : 3) ||
+   !clubs.every((id) => tradeOpen(l, id)) ||
+   clubs[0] !== l.userTeam ||
+   new Set(clubs).size !== clubs.length ||
+   ![0, 25, 50].includes(share) ||
+   ![0, 50].includes(bonus)
+ )
+   throw new RuleError('Select one contracted player from each club.');
  if(group.some(p=>moved(l,p.id)||!isAvailable(p,date)))throw new RuleError('Players must be available and not traded this season.');
+ const subsidy=Math.round(unpaid(l,group[0]!)*share/100);
  const fees=group.map((p,i)=>{
   const incoming=group[(i+ids.length-1)%ids.length]!,club=clubs[i]!;
   const checked=side(l,club,[p],[incoming]);
@@ -231,7 +258,15 @@ export function cycle(l:League,ids:string[],bonus=0,force=false):League{
   const margin=tradeValue(l,p)-tradeValue(l,incoming);
   if(i===0&&margin>Math.max(100,.2*tradeValue(l,p)))throw new RuleError('Your return is too low. Ask for a stronger player.');
   if(!i)return 0;
-  return Math.max(0,Math.ceil(Math.max(minimumReturn(l,[p],[incoming]),margin*.98+(incoming.contract!.salary-p.contract!.salary)*.15)));
+  return Math.max(
+    0,
+    Math.ceil(
+      Math.max(
+        minimumReturn(l, [p], [incoming]),
+        margin * 0.98 + (incoming.contract!.salary - p.contract!.salary) * 0.15,
+      ) - (i === 1 ? subsidy : 0),
+    ),
+  );
  });
  const cash=fees.reduce((a,b)=>a+b,bonus);
  if(cash>l.career.budget)throw new RuleError('The other clubs need ₹'+cash+' lakh. Improve your package.');
@@ -239,9 +274,21 @@ export function cycle(l:League,ids:string[],bonus=0,force=false):League{
   const from=clubs[i]!,to=clubs[(i+1)%ids.length]!,c=p.contract!;
   const schedule=games(l,from);
   const earned={[p.id]:Math.round(c.salary*schedule.filter(f=>f.result).length/schedule.length)};
+  if(i===0)earned[p.id]!+=subsidy;
   const receiving=to===l.userTeam;
   const partner=receiving?from:to;
-  trades.push({club:receiving?to:from,partner,season,date,earned,give:receiving?[]:[p.id],get:receiving?[p.id]:[],cash:receiving?fees[i]!:i===0?fees[1]!:0,reason:force?'Commissioner swap':'Three-team exchange'});
+  trades.push({
+    share: i === 0 ? share : 0,
+    club: receiving ? to : from,
+    partner,
+    season,
+    date,
+    earned,
+    give: receiving ? [] : [p.id],
+    get: receiving ? [p.id] : [],
+    cash: receiving ? fees[i]! : i === 0 ? fees[1]! : 0,
+    reason: force ? 'Commissioner swap' : 'Three-team exchange',
+  });
   players[p.id]={...p,contract:{...c,teamId:to,via:'transfer',since:season}};
   transactions.push({type:'transferred',playerId:p.id,teamId:to,season,amount:c.salary,note:'From '+from+' · '+date});
  });

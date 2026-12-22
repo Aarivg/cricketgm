@@ -154,7 +154,9 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       const style = r.styles[l.teams[teamId]!.style];
       if (r.ipl) {
         const {form,upside} = report(p);
-        x = (p.partner===teamId?2:0)+scoutingRange(l,p,teamId).estimate + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
+        const window=l.history.length?direction(l,teamId).mode:'Compete';
+        const adjustment=window==='Rebuild'?(p.age<=24?1.6:p.age>31?-2:0):window==='Contend'&&p.age>=25&&p.age<=32?.8:0;
+        x = adjustment+(p.partner===teamId?2:0)+scoutingRange(l,p,teamId).estimate + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
           + clamp(p.form*r.match.formWeight*style.form,-.6,.6);
       } else {
         const { worth } = taste(p, style, r);

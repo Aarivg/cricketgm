@@ -37,6 +37,7 @@ export function Brand() {
 
 const navigation = {
   League: {
+    movementLog: "Movement log",
     reputation: 'Franchise prestige',
     worldLeagues: 'World leagues',
     table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
