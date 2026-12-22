@@ -1,3 +1,4 @@
+import { scarcityPremium, scoutingEdge, upgrade } from './auctionMarket.ts';
 import { direction,timelineFit } from './direction.ts';
 /** How AI owners value players, decide who to keep, and explain themselves. Same rules and money as the user. */
 import { circuitForm } from './development.ts';
@@ -102,6 +103,15 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   /** Overseas players still to come, best first, and how many overseas places rival owners have for them. */
   let overseasLeft: string[] = [];
   let slots = 0;
+  const priorityRating = r.ipl ? Math.min(75,r.pricing.qualityRating) : r.pricing.qualityRating;
+  // Prefer a full season and recent output within an OVR band.
+  function overseasScore(p:DPlayer) {
+    return rated.get(p.id)! + (r.ipl ? clamp(report(p).form*.2 + report(p).upside*.1 - (p.availableAfter ? .4 : 0),-.49,.49) : 0);
+  }
+  function protectsPlace(v:View,p:DPlayer) {
+    return r.ipl && !p.overseas && v.places<=v.osLeft && tight===1 &&
+      overseasLeft.some(id=>rated.get(id)!>=priorityRating && l.players[id]!.basePrice<=v.purse && rated.get(id)!>rated.get(p.id)!);
+  }
   let tight = 0;
   /** Stars still to come that each owner is saving for. */
   let waiting = new Map<TeamId, DPlayer[]>();
@@ -123,6 +133,12 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   const cache = new Map<TeamId, Valuation>();
   const plans = new Map<TeamId, Plan>();
   // Fixed for the whole auction: how each owner sees each player, its timing, and how its options are spread over the sets.
+  const reports = new Map<string,ReturnType<typeof scoutingEdge>>();
+  function report(p:DPlayer) {
+    let result=reports.get(p.id);
+    if (!result) reports.set(p.id,result=scoutingEdge(l,p));
+    return result;
+  }
   const eye = new Map<TeamId, Map<string, number>>();
   const paces = new Map<TeamId, Pace>();
   let setAt: number[] = [];
@@ -135,8 +151,14 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     let x = m.get(p.id);
     if (x === undefined) {
       const style = r.styles[l.teams[teamId]!.style];
-      const { worth } = taste(p, style, r);
-      x = 60 + 25 * Math.pow(Math.max(0, worth / style.spend - 30) / 900, 1 / 2.3); // back from value to the rating scale
+      if (r.ipl) {
+        const {form,upside} = report(p);
+        x = rated.get(p.id)! + form*style.form + upside*(style.youth>.02 ? 1.25 : .75)
+          + clamp(p.form*r.match.formWeight*style.form,-.6,.6);
+      } else {
+        const { worth } = taste(p, style, r);
+        x = 60 + 25 * Math.pow(Math.max(0, worth / style.spend - 30) / 900, 1 / 2.3); // back from value to the rating scale
+      }
       if (p.domestic?.length) x += circuitForm(p.domestic) * (style.youth > 0 ? 1.4 : .7);
       m.set(p.id, x);
     }
@@ -175,10 +197,10 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     // and the same after a reload part-way through.
     if (!richAtOpen.size) atOpening(s);
     // Overseas places are the scarcest thing in the room, so owners count them against the good players still to come.
-    const os = left.filter((p) => p.overseas).sort((a, b) => rated.get(b.id)! - rated.get(a.id)! || (a.id < b.id ? -1 : 1));
+    const os = left.filter((p) => p.overseas).sort((a, b) => overseasScore(b) - overseasScore(a) || (a.id < b.id ? -1 : 1));
     overseasLeft = os.map((p) => p.id);
     slots = 0;
-    const wanted = os.filter((p) => rated.get(p.id)! >= r.pricing.qualityRating), good = wanted.length;
+    const wanted = os.filter((p) => rated.get(p.id)! >= priorityRating), good = wanted.length;
     // A place only counts with the money to open the bidding behind it.
     const dearest = Math.max(r.squad.minFillCostLakh, 1, ...wanted.map((p) => p.basePrice));
     for (const [id, v] of views) if (!human(id)) slots += Math.max(0, Math.min(v.osLeft, v.places, Math.floor(v.purse / dearest)));
@@ -255,7 +277,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     }
     if (r.ipl) for (const [id,v] of room) {
       const policy = strategies.get(id)!;
-      const priority = (p:DPlayer) => overall(p) * Math.sqrt(policy.fit(p)) + Math.max(0, STARTERS[p.role] - v.squad.filter(q => q.role === p.role).length) * 2;
+      const priority = (p:DPlayer) => seen(id,p) * Math.sqrt(policy.fit(p)) + Math.max(0, STARTERS[p.role] - v.squad.filter(q => q.role === p.role).length) * 2;
       const ranked = pool.filter(p => (!p.overseas || v.osLeft) && v.purse >= hold(p))
         .map(player => ({player, score:priority(player)})).sort((a,b) => b.score - a.score);
       const top = ranked[0]?.player;
@@ -319,8 +341,11 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     if (!pace) paces.set(teamId, (pace = paceOf(r, l.teams[teamId]!.style, s.limits.maxSquad - squad0.length, `${s.seed}|${teamId}`)));
     const progress = progressOf(s, teamId);
     const held = clamp((pace.to - progress) / (pace.to - pace.from), 0, 1); // 1 early, falling to 0 late
-    const holdSpots = Math.max(0, Math.min(Math.ceil(pace.spots * held), v.places)) + 0;
-    const holdPurse = Math.round(l.teams[teamId]!.purse * pace.purse * held);
+    // Stop reserving for future sets once the useful supply dries up.
+    const runway = r.ipl ? Math.min(held,1-progress) : held;
+    const holdSpots = Math.max(0, Math.min(Math.ceil(pace.spots * runway), v.places));
+    const budget = r.ipl ? v.purse : l.teams[teamId]!.purse;
+    const holdPurse = Math.round(budget * pace.purse * runway);
 
     // Shortlist: the best fits still to come, with room for a few misses. Places held back do not earn names.
     const ranked = left.map((q) => ({ q, f: fit(teamId, q, v.squad, v.osLeft) })).filter((x) => x.f > 0)
@@ -358,18 +383,30 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const hit = cache.get(teamId);
     if (hit) return hit;
     let v = value(s, teamId);
-    if (!v.limit && rated.get(s.lot.playerId)! >= r.pricing.qualityRating) v = support(s, teamId) ?? secondLook(s, teamId) ?? v;
+    if (r.ipl && s.lot.setId!==RECALL_SET) {
+      const discount = bargain(s,teamId);
+      if (discount && discount.limit>v.limit) v=discount;
+    }
+    if (!v.limit && rated.get(s.lot.playerId)! >= priorityRating && !protectsPlace(views.get(teamId)!,l.players[s.lot.playerId]!)) v = support(s, teamId) ?? secondLook(s, teamId) ?? v;
     // Star-focused franchises protect the budget for their first choice until that lot closes.
     const primary = firstChoice.get(teamId);
     const target = primary && s.lot.index > primary.index && s.history[primary.index]?.teamId !== teamId ? backup.get(teamId) : primary;
     if (r.ipl && target && s.lot.index === target.index && v.limit) {
-      v = { limit: Math.floor(v.limit * 1.08), why: [primary === target ? 'primary target' : 'backup target',...v.why] };
+      const room = views.get(teamId)!;
+      const ceiling = v.limit>r.pricing.ceilingLakh ? v.limit : r.pricing.ceilingLakh;
+      v = { limit: Math.floor(Math.min(ceiling,room.purse-fillReserve(s,room),v.limit * 1.08)), why: [primary === target ? 'primary target' : 'backup target',...v.why] };
     }
     if (target && s.lot.index < target.index) {
       const room = views.get(teamId)!;
       const reserve = Math.max(0, s.limits.minSquad - room.squad.length - 2) * r.squad.minFillCostLakh;
-      const ceiling = Math.max(0, Math.floor(room.purse - reserve - hold(target.player)));
-      if (v.limit > ceiling) v = { limit: ceiling, why: [`saving for ${target.player.name}`] };
+      const current = l.players[s.lot.playerId]!;
+      const feasible = room.places>1 && (!target.player.overseas || room.osLeft>Number(current.overseas))
+        && room.purse-reserve>=target.player.basePrice+s.lot.basePrice;
+      // A missed first choice frees cash. Backup targets can still use up to
+      // half of the current discretionary purse, provided both players fit.
+      const saved = r.ipl ? Math.min(hold(target.player),(room.purse-reserve)*(primary===target ? .65 : .5)) : hold(target.player);
+      const ceiling = Math.max(0, Math.floor(room.purse - reserve - saved));
+      if ((!r.ipl || feasible) && v.limit > ceiling) v = { limit: ceiling, why: [`saving for ${target.player.name}`] };
     }
     const right = s.rights?.options[s.lot.playerId];
     if (right?.teamId === teamId && canMatch(s,s.lot.playerId) && right.limit >= v.limit) {
@@ -380,6 +417,33 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     return v;
   };
   return Object.assign(read, { plan });
+
+  // A discounted bid is worth making even when another club has opened.
+  // Keep it below a normal offer and protect funds for the minimum squad.
+  function bargain(s:AuctionState,teamId:TeamId):Valuation|null {
+    const lot=s.lot!, p=l.players[lot.playerId]!, v=views.get(teamId)!;
+    const ovr=rated.get(p.id)!;
+    if (ovr<r.pricing.recallBuyFrom || !v.places || protectsPlace(v,p)) return null;
+    if (p.overseas && (!v.osLeft || overseasLeft.indexOf(p.id)>=slots)) return null;
+    const useful = squadNeeds(v.squad,p,q=>rated.get(q.id)!);
+    if (ovr>=75) {
+      const fit=strategies.get(teamId)!.fit(p);
+      // Several owners may independently stretch for an XI player. The
+      // actual price is still discovered by bids, with no forced runner-up.
+      const specialist = useful && (fit>=1 || plan(s,teamId).shortlist.includes(p.id));
+      const conviction = specialist ? .95 : useful ? .75 : .48;
+      const premium = conviction * fit * (.9+.2*roll(`${s.seed}|pursuit|${teamId}|${p.id}`));
+      const bid = marketPrice(ovr,mid!,r)*premium*(p.availableAfter ? .78 : 1);
+      const budget = v.purse*Math.min(1,Math.max(.4+(ovr-75)*.06,1.6/v.places));
+      const limit=Math.floor(Math.min(bid,budget,r.pricing.ceilingLakh,v.purse-Math.max(fillReserve(s,v),openReserve(v,p))));
+      if (limit>=lot.basePrice) return {limit,why:[specialist ? 'priority signing' : 'competition for proven quality']};
+    }
+    if (!useful) return null;
+    const fraction=.45+.2*roll(`${s.seed}|value|${teamId}|${p.id}`);
+    const offer=marketPrice(ovr,mid!,r)*fraction*(p.availableAfter ? .78 : 1);
+    const limit=Math.floor(Math.min(offer,r.pricing.ceilingLakh,v.purse-Math.max(fillReserve(s,v),openReserve(v,p))));
+    return limit>=lot.basePrice ? {limit,why:['value below the going rate']} : null;
+  }
 
   /**
    * A good player nobody wants is a mistake, not a verdict. If no rival owner would open the bidding, the three he helps most
@@ -392,7 +456,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const spare = (id: TeamId) => { const v = views.get(id)!; return p.overseas ? (v.osLeft > (waiting.get(id)?.length ?? 0) ? 1 : 0) : v.places > v.osLeft ? 1 : 0; };
     const able = rivals.filter((id) => {
       const v = views.get(id)!;
-      return v.places > 0 && !(p.overseas && v.osLeft <= 0) && v.purse - Math.max(fillReserve(s, v), openReserve(v, p)) >= lot.basePrice;
+      return !protectsPlace(v,p) && v.places > 0 && !(p.overseas && v.osLeft <= 0) && v.purse - Math.max(fillReserve(s, v), openReserve(v, p)) >= lot.basePrice;
     }).map((id) => ({ id, f: fit(id, p, views.get(id)!.squad, views.get(id)!.osLeft) })).sort((a, b) => spare(b.id) - spare(a.id) || b.f - a.f || (a.id < b.id ? -1 : 1));
     if (!able.slice(0, 3).some((x) => x.id === teamId)) return null;
     const v = views.get(teamId)!;
@@ -400,12 +464,21 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     return { limit: Math.floor(Math.min(Math.max(lot.basePrice, offer), v.purse - Math.max(fillReserve(s, v), openReserve(v, p)))), why: ['too good to let go unsold'] };
   }
   /**
-   * The accelerated round: nothing is left to wait for, so any owner with a need, a place and the money bids, a little over base price.
-   * Several owners bidding for one player push him up a step or two, never far.
+   * Reprice accelerated lots against remaining needs. Classic leagues
+   * retain the original base-price uplift.
    */
   function recallOffer(s: AuctionState, teamId: TeamId, p: DPlayer, v: View): Valuation {
     const lot = s.lot!, g = r.pricing, ovr = rated.get(p.id)!;
-    if (ovr < g.recallBuyFrom || !squadNeeds(v.squad, p, (q) => rated.get(q.id)!)) return { limit: 0, why: ['no need for him'] };
+    const needed=squadNeeds(v.squad,p,q=>rated.get(q.id)!);
+    if (r.ipl && ovr>=g.recallBuyFrom && (needed || ovr>=75)) {
+      const gap=v.squad.filter(q=>q.role===p.role).length<STARTERS[p.role];
+      const urgency=gap ? 1.1 : needed ? .8 : .55;
+      const estimate=marketPrice(ovr,mid!,r)*urgency*strategies.get(teamId)!.fit(p);
+      const bid=estimate*(.85+.3*roll(`${s.seed}|recall|${teamId}|${p.id}`))*(p.availableAfter ? .78 : 1);
+      const limit=Math.floor(Math.min(g.ceilingLakh,v.purse-fillReserve(s,v),Math.max(lot.basePrice,bid)));
+      return limit>=lot.basePrice ? {limit,why:[gap ? 'last chance to fill a starting role' : 'accelerated round value']} : {limit:0,why:['not enough money left']};
+    }
+    if (ovr < g.recallBuyFrom || !needed) return { limit: 0, why: ['no need for him'] };
     const room = v.purse - fillReserve(s, v);
     if (room < lot.basePrice) return { limit: 0, why: ['not enough money left'] };
     const lift = g.recallLift * clamp((ovr - g.recallBuyFrom + 1) / 6, 0.3, 1) * (0.6 + 0.4 * roll(`${s.seed}|${teamId}|${p.id}|again`));
@@ -431,7 +504,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
   /** While overseas places are scarce, each one a team still holds needs enough money behind it to open the bidding. */
   function openReserve(v: View, p: DPlayer): number {
     if (tight < 1) return 0;
-    const dearest = overseasLeft.reduce((n, id) => (id !== p.id && rated.get(id)! >= r.pricing.qualityRating ? Math.max(n, l.players[id]!.basePrice) : n), 0);
+    const dearest = overseasLeft.reduce((n, id) => (id !== p.id && rated.get(id)! >= priorityRating ? Math.max(n, l.players[id]!.basePrice) : n), 0);
     return Math.max(0, Math.min(v.osLeft, v.places) - (p.overseas ? 1 : 0)) * dearest;
   }
 
@@ -441,7 +514,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const style = r.styles[l.teams[teamId]!.style];
     const v = views.get(teamId)!;
     if (v.places <= 0 || (p.overseas && v.osLeft <= 0)) return { limit: 0, why: [] };
-    const { why } = taste(p, style, r);
+    const why:string[] = r.ipl ? [] : taste(p, style, r).why;
     const ovr = rated.get(p.id)!, back = lot.setId === RECALL_SET;
     if (back) return recallOffer(s, teamId, p, v);
     const same = v.squad.filter((q) => q.role === p.role).map((q) => rated.get(q.id)!).sort((a, b) => b - a);
@@ -456,24 +529,32 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const need = Math.max(0, s.limits.minSquad - v.squad.length);
     const usable = left.length / Math.max(1, Object.keys(s.teams).length * 3);
     const must = need > 0 && need >= usable; // running out of lots to reach a legal squad
-    const listed = pl.shortlist.includes(p.id);
+    const improvement = r.ipl && ovr>=g.recallBuyFrom ? upgrade(ovr,same,STARTERS[p.role],g.depthUpgrade) : null;
+    const listed = pl.shortlist.includes(p.id) || !!improvement;
+    if (improvement==='depth') why.push('upgrades the bench');
+    if (improvement==='starter' && bar) why.push('upgrades the XI');
     const rare = star || (listed && ovr >= bar + 3 && (pl.bestForGap || pl.rank <= Math.max(1, Math.round(v.places * 0.35))));
     // Places for good overseas players still to come are spoken for while there are barely enough to go round.
     const osHeld = p.overseas ? 0 : Math.min(v.osLeft, Math.round(v.osLeft * tight));
     const free = v.places - Math.max(ovr >= g.qualityRating ? 0 : osHeld, pl.holdSpots);
-    if (!must) {
+    const priorityImport = r.ipl && p.overseas && ovr>=priorityRating && overseasLeft.indexOf(p.id)<slots;
+    if (!must && !priorityImport) {
       if (p.overseas && overseasLeft.indexOf(p.id) >= slots) return { limit: 0, why: ['overseas places are for better players still to come'] };
       if (p.overseas && !star && !pl.lastOption && v.osLeft <= (waiting.get(teamId)?.length ?? 0)) return { limit: 0, why: [`keeping an overseas place for ${waiting.get(teamId)![0]!.name}`] };
-      if (!p.overseas && !pl.lastOption && tight === 1 && v.osLeft > 0 && v.places <= v.osLeft) return { limit: 0, why: ['last places are for overseas players still to come'] };
+      if (r.ipl ? protectsPlace(v,p) : !p.overseas && !pl.lastOption && tight === 1 && v.osLeft > 0 && v.places <= v.osLeft) return { limit: 0, why: ['last places are for overseas players still to come'] };
       if (back ? !pl.rank : !listed && !star && !pl.lastOption) return { limit: 0, why: [pl.rank ? 'better fits still to come' : 'already covered'] };
       // Places are only worth saving for better fits still to come: one of the best fits left for the places it has is bought now.
-      if (free <= 0 && !rare && !pl.lastOption && pl.rank > v.places) return { limit: 0, why: ['saving places for later sets'] };
+      if (free <= 0 && !rare && improvement!=='starter' && !pl.lastOption && pl.rank > v.places) return { limit: 0, why: ['saving places for later sets'] };
     }
 
+    if (priorityImport) why.push('one of the best overseas options left');
     // Start from the room's price for his rating. An owner's own eye can move that rating a little, never a lot.
     const eyes = ovr + clamp(seen(teamId, p) - ovr, -1.5, 1.5);
     let k = heat * style.spend / Math.sqrt(style.thrift);
     if (r.ipl) {
+      const {form,upside} = report(p);
+      if (form>.6) why.push('strong last season');
+      if (upside>.75) why.push('projected growth');
       const policy = strategies.get(teamId)!;
       const fit = policy.fit(p);
       k *= fit * (p.availableAfter ? .78 : 1);
@@ -486,10 +567,16 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     else if (gap === 1) k *= 1.05;
     else if (gap === 0) k *= 0.94;
     else k *= 0.8;
+    if (improvement==='depth') k *= .84;
     if (ovr > bar + 2) { k *= 1.1; why.push(bar ? `better than a current starter (${bar})` : 'would start'); } else if (ovr < bar - 1) k *= 0.85;
 
     // Scarcity: how many as good as him, in his role, could this team still get?
     const rivals = left.filter((q) => q !== p && q.role === p.role && rated.get(q.id)! >= ovr - 1 && (!q.overseas || v.osLeft > 0)).length;
+    if (r.ipl && gap>0) {
+      const demand = [...views.values()].filter(w => w.places && (!p.overseas || w.osLeft>0)
+        && w.purse>=lot.basePrice && w.squad.filter(q=>q.role===p.role).length<IDEAL[p.role]).length;
+      k *= scarcityPremium(demand,rivals);
+    }
     if (rivals === 0) { k *= g.lastOfKind; why.unshift(`last good ${ROLE_LABEL[p.role].toLowerCase()} left`); }
     else if (rivals <= 2) { k *= 1 + (g.lastOfKind - 1) * (rivals === 1 ? 0.6 : 0.3); why.push(`few similar ${ROLE_PLURAL[p.role].toLowerCase()} left`); }
     else if (rivals > 6) k *= 0.92;
@@ -522,6 +609,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       next += hold(q); placesAfter--; if (q.overseas) osAfter--;
     }
     next *= star ? g.starOnStar : 1;
+    if (r.ipl) next = Math.min(next,v.purse*.65*(1-pl.progress));
     // A star it has been saving for may take most of the purse; otherwise one player takes at most a share of it.
     const saved = planned.get(p.id)?.has(teamId) ?? false;
     const share = Math.max(style.maxShare + g.starShare * shine, 1.4 / Math.max(1, v.places), saved ? g.savedShare : 0);
