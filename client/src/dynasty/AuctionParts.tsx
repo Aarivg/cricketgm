@@ -1,3 +1,5 @@
+import { nation } from '../../../shared/dynasty/international.ts';
+import { worldSource,worldYouth } from '../../../shared/dynasty/worldPlayers.ts';
 import { AuctionReview } from './AuctionReview.tsx';
 import { auctionReport } from '../../../shared/dynasty/auctionReport.ts';
 import { strategy } from '../../../shared/dynasty/market.ts';
@@ -45,10 +47,15 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
   const [q, setQ] = useState('');
   const [shortlisted, setShortlisted] = useState(false);
   const [debut,setDebut] = useState(false);
+  const [country,setCountry]=useState('');
+  const [worldOnly,setWorldOnly]=useState(false);
   const [circuit,setCircuit] = useState(false);
   const [show, setShow] = useState(40);
   const pool = useMemo(() => plan.setup.order.map((o) => ({ o, p: l.players[o.playerId]! })).sort((a, b) => overall(b.p) - overall(a.p)), [plan, l.players]);
-  const list = (circuit ? pool.filter(x => x.p.domestic?.length).sort((a,b) => circuitForm(b.p.domestic!) - circuitForm(a.p.domestic!)) : pool).filter(({ p }) => (!shortlisted || l.shortlist?.includes(p.id)) && (!debut || p.joined===l.season) && (role === 'ALL' || p.role === role) && p.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const additions=pool.filter(({p})=>worldSource(p.id));
+  const countries=[...new Set(pool.map(({p})=>nation(p)).filter((c):c is string=>!!c))].sort();
+  const list = (circuit ? pool.filter(x => x.p.domestic?.length).sort((a,b) => circuitForm(b.p.domestic!) - circuitForm(a.p.domestic!)) : pool).filter(({ p }) =>
+    (!country || nation(p)===country) && (!worldOnly || worldSource(p.id)) && (!shortlisted || l.shortlist?.includes(p.id)) && (!debut || p.joined===l.season) && (role === 'ALL' || p.role === role) && p.name.toLowerCase().includes(q.trim().toLowerCase()));
   const watch = new Set(l.watch);
   const { limits, rights } = plan.setup;
   const eligible = Object.entries(rights?.options ?? {}).filter(([, option]) => option.teamId === l.userTeam);
@@ -58,7 +65,7 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
     <div className="dyn-page">
       <h1>{l.season} {plan.kind === 'mega' ? 'mega auction' : 'mini-auction'}</h1>
       <p className="lede">{l.season === 2027
-        ? <>The real pool, purses and retentions from your data file. From the first bid on, everything is your own alternate history. <Src kind="real" /></>
+        ? <>Opening purses and retentions come from the 2027 file. {additions.length>0 && <>The pool includes {additions.length} extra real cricketers with simulated entries and base prices.</>}</>
         : <>{plan.kind === 'mega' ? 'Almost everyone is back in the pool.' : 'Released, expired and unsigned players, plus this year’s new names.'} <Src kind="sim" /></>}</p>
       <div className="pre auction-prep">
         <section>
@@ -88,19 +95,25 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
           {l.notes.length > 0 && <><h2>What rivals did</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><Paddle id={n.teamId} size="s" /><span><strong>{l.rules.styles[l.teams[n.teamId]!.style].label}</strong> {n.text}</span></li>)}</ul></>}
         </section>
         <section>
-          <h2>Pool <span className="count">{pool.length}</span></h2>
+          <h2>Pool <span className="count">{list.length===pool.length?pool.length:list.length+' / '+pool.length}</span></h2>
           <p className="muted">Star the players you want. In the room you can skip straight to your next target.</p>
           <div className="filters">
             <label className="field"><span>Find a player</span><input value={q} onChange={(e) => { setQ(e.target.value); setShow(40); }} /></label>
             <label className="field"><span>Role</span><select value={role} onChange={(e) => { setRole(e.target.value as Role | 'ALL'); setShow(40); }}><option value="ALL">All roles</option>{ROLES.map((r) => <option key={r} value={r}>{ROLE_PLURAL[r]}</option>)}</select></label>
+            <label className="field"><span>Country</span><select value={country} onChange={e=>{setCountry(e.target.value);setShow(40);}}>
+              <option value="">All countries</option>
+              {countries.map(c=><option key={c}>{c}</option>)}
+            </select></label>
+            {!!additions.length && <label className="check"><input type="checkbox" checked={worldOnly} onChange={e=>{setWorldOnly(e.target.checked);setShow(40);}}/>
+              <span>World additions ({additions.length})<small>Show only the expanded pool</small></span></label>}
           </div>
           {!!l.shortlist?.length && <label className="check"><input type="checkbox" checked={shortlisted} onChange={e=>setShortlisted(e.target.checked)}/><span>Career shortlist only<small>Star a player here to target him in this auction.</small></span></label>}
-          {l.season > 2027 && <label className="check"><input type="checkbox" checked={debut} onChange={e=>setDebut(e.target.checked)} /><span>First auction only<small>{pool.filter(x=>x.p.joined===l.season).length} new names, including {pool.filter(x=>x.p.joined===l.season && x.p.id.startsWith('youth-')).length} from published U19 squads</small></span></label>}
+          {l.season > 2027 && <label className="check"><input type="checkbox" checked={debut} onChange={e=>setDebut(e.target.checked)} /><span>First auction only<small>{pool.filter(x=>x.p.joined===l.season).length} new names, including {pool.filter(x=>x.p.joined===l.season && (x.p.id.startsWith('youth-') || worldYouth(x.p.id))).length} from published U19 squads</small></span></label>}
           {l.season > 2027 && <label className="check"><input type="checkbox" checked={circuit} onChange={e=>setCircuit(e.target.checked)} /><span>Domestic scouting board<small>Rank by simulated domestic form. Open a name for competition stats.</small></span></label>}
           <p className="muted">Nominate an unsold player for first recall in the accelerated round.</p>
           <ul className="rows auction-list">
             {list.slice(0, show).map(({ o, p }) => (
-              <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age} · {archetype(p)} · {plan.setNames[o.setId]}{p.availableAfter && `, out until after ${niceDate(p.availableAfter)}`}</small></span><span className="r-price">{formatCr(o.basePrice)}</span>
+              <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{nation(p)??(p.overseas ? 'Overseas' : 'India')} · {ROLE_LABEL[p.role]}, {p.age} · {archetype(p)} · {plan.setNames[o.setId]}{p.availableAfter && `, out until after ${niceDate(p.availableAfter)}`}</small></span><span className="r-price">{formatCr(o.basePrice)}</span>
                 <button className="btn btn-line recall-btn" aria-label={'Nominate ' + p.name + ' for recall'} disabled={plan.setup.recall?.[0] === p.id} onClick={() => game.nominate(p.id)}>{plan.setup.recall?.[0] === p.id ? 'First' : 'Recall'}</button>
                 <button className="star star-s" aria-pressed={watch.has(p.id)} aria-label={`Target ${p.name}`} onClick={() => game.toggleWatch(p.id)}>{watch.has(p.id) ? '★' : '☆'}</button></li>
             ))}

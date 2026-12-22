@@ -1,3 +1,4 @@
+import { worldSource } from '../../../shared/dynasty/worldPlayers.ts';
 import { clubSeason, salaryAt } from '../../../shared/dynasty/clubStats.ts';
 import { raceBounds, raceStatus, clinchScenario } from '../../../shared/dynasty/race.ts';
 import { playoffPlaces } from '../../../shared/dynasty/season.ts';
@@ -13,10 +14,10 @@ import { PName } from './parts.tsx';
 
 interface Props { l:League; onPlayer:(id:string)=>void }
 export function PlayerInsights({p}:{p:DPlayer}) {
-  const source = YOUTH.find(x => x.id === p.id)?.source;
+  const source = worldSource(p.id) ?? YOUTH.find(x => x.id === p.id)?.source;
   return <>
     <h3>{archetype(p)} · {capped(p) ? 'Capped' : 'Uncapped'}</h3>
-    {source && <p className="muted">Squad source · <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>. Age, role, cap status and performance are simulated.</p>}
+    {source && <p className="muted">Squad source · <a href={source.url} target="_blank" rel="noreferrer">{source.name}</a>. Age, role, cap status, auction entry, price and performance are game estimates.</p>}
     <details className="adv"><summary>Full attribute report</summary>
       <div className="skill-grid">{Object.entries(attributes(p)).map(([key,n]) => <div key={key}>
         <span>{key[0]!.toUpperCase()+key.slice(1)}</span><strong>{n||'—'}</strong><meter min={0} max={100} value={n} aria-label={key}/>

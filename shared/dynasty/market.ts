@@ -1,3 +1,4 @@
+import { worldInternational } from './worldPlayers.ts';
 import { direction, timelineFit } from './direction.ts';
 import { clubLines } from './clubStats.ts';
 import { roll } from '../rng.ts';
@@ -10,7 +11,7 @@ import type { League, DPlayer } from './types.ts';
 const status = new Map(SOURCE.auctionPlayers.map(p => [p.id,p.capStatus]));
 export function capped(p: DPlayer) {
   const supplied = status.get(p.id);
-  if (supplied === 'capped' || p.international?.length) return true;
+  if (supplied === 'capped' || p.international?.length || worldInternational(p.id)) return true;
   // International selection after the snapshot is simulated. Once selected, a player stays capped.
   return (!supplied && p.origin === 'retained-2027' && (p.overseas || (p.ratings[0]?.[1] ?? overall(p)) >= 77))
     || p.nationalEnd !== undefined

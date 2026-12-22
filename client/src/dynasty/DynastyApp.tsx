@@ -1,3 +1,4 @@
+import { WORLD_OPENING } from '../../../shared/dynasty/worldPlayers.ts';
 import { LivePlayoff } from './LivePlayoff.tsx';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { formatCr } from '../../../shared/money.ts';
@@ -19,7 +20,7 @@ import { Hub } from './Hub.tsx';
 import { Brand, Shell, type HubTab } from './Shell.tsx';
 import './gm.css';
 import { Offseason, Recap } from './Offseason.tsx';
-import { PlayerDialog, Scorecard, Src, teamName } from './parts.tsx';
+import { PlayerDialog, Scorecard, teamName } from './parts.tsx';
 
 const MAX_SLOTS = 8;
 const PHASE: Record<string, string> = { auction: 'auction', season: 'regular season', playoffs: 'playoffs', recap: 'season finished', offseason: 'offseason decisions', draft: 'expansion draft' };
@@ -131,7 +132,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
       <p className="muted">Leagues autosave in this browser. Use Menu inside your league to export a backup.</p>
       {!full && <section>
         <h2>Start with a franchise</h2>
-        <p className="muted">2027 IPL mini-auction · {SOURCE.auctionPlayers.length} players in the pool · Play through {DEFAULT_RULES.finalSeason}</p>
+        <p className="muted">2027 IPL mini-auction · {SOURCE.auctionPlayers.length+WORLD_OPENING} players in the pool · Play through {DEFAULT_RULES.finalSeason}</p>
         <div className="gm-choose">{[0, 5].map(start => <div key={start}>
           {SOURCE.teams.slice(start,start+5).map(t => <button key={t.id} onClick={() => onNew(t.id)}>
             <Paddle id={t.id} size="s" />
@@ -158,7 +159,7 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
     <div className="gm-start"><div className="dyn-page with-dock new-dynasty">
       <header className="bar flush"><Brand /><button className="btn btn-quiet" onClick={onBack}>Back</button></header>
       <h1>New league</h1>
-      <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length} in the pool, and each side’s real opening purse. You decide the winning bids. <Src kind="real" /></p>
+      <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length+(rules.ipl?WORLD_OPENING:0)} in the pool, and each side’s real opening purse. {rules.ipl && <>Includes {WORLD_OPENING} additional real players with simulated auction entries.</>}</p>
       <h2 id="dyn-pick">Pick your franchise</h2>
       <div className="team-grid" role="radiogroup" aria-labelledby="dyn-pick">
         {SOURCE.teams.map((t) => {
@@ -178,7 +179,7 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
         <label className="field"><span>Seed</span><input value={seed} maxLength={40} onChange={(e) => setSeed(e.target.value)} /></label></div>
       <p className="muted">The same seed and the same decisions always give the same results.</p>
       <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two clubs join at each of the first two mega auctions. With 12 teams, the playoffs grow from four spots to six. Change future drafts under Tools → Expansion draft.</small></span></label>
-      <details className="adv"><summary>House rules after 2027</summary>
+      <details className="adv"><summary>House rules</summary>
         <p className="muted">These are game settings, not predictions of official rules. 2027 always uses the file’s own limits.</p>
         <label className="check"><input type="checkbox" checked={rules.ipl} onChange={e => setRules({ ...rules, ipl: e.target.checked })}/><span>IPL auction format<small>Role sets, overseas availability and six combined keeps and matches. Up to five capped (₹18/14/11/18/14 Cr) and two uncapped (₹4 Cr each). Overrides custom retention slots and prices below.</small></span></label>
         <div className="rules-grid">

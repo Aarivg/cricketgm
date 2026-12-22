@@ -5,7 +5,7 @@ import { completeTrade, declineOffer } from '../../../shared/dynasty/trades.ts';
 import { createAuction, pause, toPublic } from '../../../shared/engine.ts';
 import { AuctionRunner } from '../../../shared/runner.ts';
 import {
-  RuleError, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, toggleShortlist, simulate, type SimMode,
+  RuleError, prepareOpening, finishAuction, lockDecisions, nextFixture, playMatch, setDecisions, setLineup, setSubs, setWatch, toggleShortlist, simulate, type SimMode,
   draftDone, draftNext, finishDraft,
 } from '../../../shared/dynasty/league.ts';
 import { IDEAL, explainWin, ownerValuation, squadOf } from '../../../shared/dynasty/owners.ts';
@@ -45,9 +45,12 @@ export class DynastyGame {
 
   constructor(league: League, live: AuctionState | null, isNew: boolean) {
     this.lastRevision = isNew ? null : league.revision;
+    const prepared=live ? league : prepareOpening(league);
+    const upgraded=prepared!==league;
+    if (upgraded) league={...prepared,revision:league.revision+1};
     this.view = { league, live, broadcast: null, auction: null, busy: false, message: null, save: { state: 'saved', text: 'Saved' } };
     if (live) { this.startRunner(live); }
-    if (isNew) this.saveLeague();
+    if (isNew || upgraded) this.saveLeague();
   }
   subscribe = (fn: () => void) => { this.listeners.add(fn); return () => { this.listeners.delete(fn); }; };
   getView = () => this.view;

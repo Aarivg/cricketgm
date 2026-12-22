@@ -202,7 +202,7 @@ export function leagueProblems(l: League): string[] {
   const out: string[] = [];
   const r = l.rules;
   out.push(...rulesProblems(r));
-  if (r.lineup.maxOverseas !== (l.season >= 2028 ? 5 : 4)) out.push('The overseas XI limit does not match the season.');
+  if (r.lineup.maxOverseas !== (l.season>=2029 ? 6 : l.season >= 2028 ? 5 : 4)) out.push('The overseas XI limit does not match the season.');
   if (!TEAM_IDS.every((id) => id in l.teams)) out.push('The ten original franchises are not all present.');
   // Expansion waves join whole and in order.
   const joined = teamIds(l).slice(TEAM_IDS.length).sort().join();
@@ -311,6 +311,11 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
   const parsed = leagueSchema.safeParse(data);
   if (!parsed.success) { const i = parsed.error.issues[0]!; return bad(`The save is damaged at ${i.path.join('.') || 'the top level'}: ${i.message}`); }
   const league = parsed.data as League;
+  if(league.season>=2029){
+    league.rules.lineup.maxOverseas=6;
+    league.rules.squad.maxOverseas=10;
+    if(league.auction) league.auction.setup.limits.maxOverseas=10;
+  }
   const problems = leagueProblems(league);
   if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
   return { ok: true, league, upgraded: from !== target };
@@ -354,6 +359,7 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
     if (!s.lot || s.lot.status !== 'open' || !option || !bid || !canMatch(s,s.lot.playerId) || s.phase !== 'live' || bid.teamId === option.teamId ||
       (s.rtm === 'raise' ? bid.teamId : option.teamId) !== l.userTeam || !s.rights?.cards[option.teamId]) return null;
   }
+  s.limits.maxOverseas=setup.limits.maxOverseas;
   const again = s.order.slice(setup.order.length).map((o) => o.playerId);
   const unsold = new Set(s.history.filter((h) => h.status === 'unsold').map((h) => h.playerId));
   if (again.length > (setup.limits.maxRecall ?? 0) || new Set(again).size !== again.length || !again.every((id) => unsold.has(id)) || !again.every((id) => setup.recall?.includes(id))) return null;

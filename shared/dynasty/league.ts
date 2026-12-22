@@ -1,3 +1,4 @@
+import { domesticPool,worldIntake, worldSource } from './worldPlayers.ts';
 import { auctionReport } from './auctionReport.ts';
 import { preseason } from './preview.ts';
 import { direction } from './direction.ts';
@@ -55,7 +56,56 @@ export function createLeague(o: { id: string; name: string; seed: string; userTe
     fixtures: [], auction: null, draft: null, agedFor: 2027, developed: 2026, decisions: { retain: [], release: [] }, notes: [], watch: [], history: [], records: {},
     transactions: Object.values(players).filter((p) => p.contract).map((p) => ({ season: 2027, type: 'opening', playerId: p.id, teamId: p.contract!.teamId, amount: p.contract!.salary })),
   };
-  return { ...l, auction: planFor(l, 'mini', order, setNames) };
+  if (rules.ipl) return worldOpening(l,order,setNames);
+  return { ...l, auction:planFor(l,'mini',order,setNames) };
+}
+
+/** Only before the auction starts. Keep the original 2027 lots in order
+ * and interleave extra role sets after the corresponding published sets. */
+export function prepareOpening(l:League):League {
+  if (!l.rules.ipl || l.season!==2027 || !l.auction) return l;
+  return worldOpening(l,l.auction.setup.order,l.auction.setNames);
+}
+
+function worldOpening(l:League,original:LotEntry[],labels:Record<string,string>):League {
+  const extra=worldIntake(2027,Object.values(l.players),l.seed);
+  if (!extra.length) return l;
+  const players={...l.players};
+  for (const p of extra) players[p.id]=p;
+  const setNames={...labels};
+  const codes={BAT:'BA',AR:'AL',WK:'WK',PACE:'FA',SPIN:'SP'};
+  const sets=new Map<string,DPlayer[]>();
+  for (const p of extra.sort((a,b)=>overall(b)-overall(a))) {
+    const after=(p.overseas?'':'U')+codes[p.role]+'1';
+    const group=sets.get(after)??[];
+    group.push(p);
+    sets.set(after,group);
+  }
+  const order:LotEntry[]=[];
+  for (const [i,lot] of original.entries()) {
+    order.push(lot);
+    if (original[i+1]?.setId===lot.setId) continue;
+    const group=sets.get(lot.setId);
+    if (!group) continue;
+    for (const [j,p] of group.entries()) {
+      const setId='WORLD-'+lot.setId+'-'+Math.floor(j/7);
+      setNames[setId]=(p.overseas?'World':'Domestic')+' · '+p.role+' '+(1+Math.floor(j/7));
+      order.push({playerId:p.id,setId,basePrice:p.basePrice,overseas:p.overseas});
+    }
+    sets.delete(lot.setId);
+  }
+  // A legacy save may have a different set structure.
+  for (const group of sets.values()) for (const p of group) {
+    setNames.WORLD='Additional players';
+    order.push({playerId:p.id,setId:'WORLD',basePrice:p.basePrice,overseas:p.overseas});
+  }
+  const auction=planFor({...l,players},'mini',order,setNames);
+  // Preserve the manager's first recall nomination when upgrading a save.
+  const first=l.auction?.setup.recall?.[0];
+  if (first && first!==planFor(l,'mini',original,labels).setup.recall?.[0]) {
+    auction.setup.recall=[first,...auction.setup.recall!.filter(id=>id!==first)];
+  }
+  return {...l,players,auction};
 }
 
 export const RECALL_NAME = 'Accelerated round: unsold players';
@@ -530,10 +580,16 @@ export function beginOffseason(l: League): League {
     else if (!mega && p.contract && p.contract.until < season) { log('expired', p, team, p.contract.salary); p.contract = null; }
     players[p.id] = p;
   }
-  for (const p of newcomersFor(season, l.rules.newcomers.perSeason, Object.values(players), l.seed, l.rules.newcomers.indianPerSeason)) { players[p.id] = { ...p, domestic: domestic({ ...p, age: p.age - 1 }, season - 1, l.seed) }; log('newcomer', p, null, null); }
+  const known=Object.values(players);
+  const intake=newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
+  if (l.rules.ipl) intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
+  for (const p of intake) {
+    players[p.id]={...p,domestic:domestic({...p,age:p.age-1},season-1,l.seed)};
+    log('newcomer',p,null,null);
+  }
 
   const career = { ...l.career, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
-  const n = next(l, { rules: { ...l.rules, lineup: { ...l.rules.lineup, maxOverseas: 5 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup, maxOverseas: season>=2029?6:5 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   n.teams = appointCoaches(n);
   return !mega && n.rules.ipl ? rivalSwaps(n) : n;
@@ -764,7 +820,7 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
   for (const p of pool) {
     const chance = l.rules.ipl && p.overseas && p.joined < l.season ? roll(l.seed+'|availability|'+l.season+p.id) : 1;
     const availableAfter = chance < .035 ? l.season+'-12-31' : chance < .15 ? l.season+'-04-10' : null;
-    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? 30 : basePriceFor(overall(p)), availableAfter };
+    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id) ? p.basePrice : 30) : basePriceFor(overall(p)), availableAfter };
   }
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));

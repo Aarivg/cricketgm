@@ -42,7 +42,8 @@ The sidebar groups pages under **League**, **Team**, **Players**, **Stats**, **T
 | 2027 teams, 181 retained players and salaries, opening purses, 296-player pool, base prices, roles, May availability dates | **Supplied 2027 data:** `data/ipl-2027-auction-data.json` |
 | Ratings, ages, bowling styles, potential, form | **Game only.** 321 known players have an estimate written for this game in `data/dynasty-estimates-2027.v1.json`. The other 156 get a role-based start from their base price plus a fixed per-player roll. None of these are official ratings. |
 | Every bid, squad, fixture, score, stat, retirement and transfer | **Simulated.** Alternate history, not a forecast. |
-| New players from 2028 on | 152 names from the December 2025 auction list, 63 more Indian cricketers and 162 additional U19 squad members. The game simulates entry years, ratings, cap status where missing, roles for youth players and approximate ages. |
+| World additions in the IPL format | 170 more real players from 22 sides. The 2027 auction includes 63 extra names for a total of 359. Another 107 enter between 2028 and 2035. See `data/world-cricketers.v1.json` for the squad sources. Ages are approximate. Ratings, roles, availability, cap status, prices and entry years are simulated. |
+| Other new players from 2028 on | 152 names from the December 2025 auction list, 63 more Indian cricketers and 162 additional U19 squad members. The game simulates entry years, ratings, cap status where missing, roles for youth players and approximate ages. |
 | Expansion franchises | **Fictional.** Guwahati Monsoon, Indore Arrows, Ranchi Cascades and Vizag Mariners are made up for this game. |
 | Rules after 2027 | **House rules.** Not official IPL regulations. |
 
@@ -99,7 +100,7 @@ Team pages track rivalries. Finals, close scores, balanced records and regulars 
 
 ### Your XI
 
-Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas in 2027 or five from 2028. The order is your batting order. Auto pick weighs the opposing attack, pitch, fitness and opportunities for prospects. During the match the captain can promote a batter for the matchup or required rate. Saving your own order keeps it fixed, subject to Impact Player substitutions.
+Eleven different players from your squad, at least one wicketkeeper, at least five bowling options (all-rounders, pace, spin) and at most four overseas in 2027 or five in 2028 and six from 2029. The order is your batting order. Auto pick weighs the opposing attack, pitch, fitness and opportunities for prospects. During the match the captain can promote a batter for the matchup or required rate. Saving your own order keeps it fixed, subject to Impact Player substitutions.
 
 **Impact Player.** Each side also names up to five substitutes, picked automatically from the best bench bowlers and batters unless you name your own (the **Sub** button on the bench). At the innings break each side may make one swap: the side that batted first brings on a bowler for a specialist batter who has done his job, and the chasing side brings on a batter for the bowler who bats worst, slotting him into the order below the top three. A swap is only made if it helps, and never puts more than the season’s overseas limit on the field. The player who comes on gets the match in his stats; the one who went off keeps his.
 
@@ -145,6 +146,8 @@ Circuit tracks unsigned real players. Simulated appearances in the Ranji Trophy,
 
 ## More Indian players
 
+The IPL preset introduces 30 additional domestic players per season from 2028 through 2037. These 300 identities and scorecard aggregates come from [Cricsheet](https://cricsheet.org/downloads/) and its [register](https://cricsheet.org/register/). The adapted data in `data/domestic-results.json` is attributed to Cricsheet under [Open Data Commons Attribution License](https://cricsheet.org/licensing/). Ages, roles, registrations and ratings are estimated.
+
 `data/real-indian-additions.v1.json` adds 63 real Indian cricketers who are in neither the 2027 file nor the December 2025 list. Twenty come from the IPL 2025 mega auction list (ages as given there, November 2024). The rest are capped or domestic regulars from public record, with approximate birth years. Up to eight join each season from 2028 to 2035, on top of the 19 from the 2025 list, oldest first. Ratings come from reserve price and a seeded roll, as for other newcomers. `npm run data:validate` checks all three newcomer files: nobody twice, nobody already in the game, believable ages and prices, and a source for every addition.
 
 ## Players over time
@@ -172,7 +175,7 @@ The New league screen starts with ten teams and the IPL auction format. Turn off
 
 | Rule | Default |
 | --- | --- |
-| Squad | 18 to 25 players, at most 8 overseas |
+| Squad | 18 to 25 players, 8 overseas through 2028, then 10 |
 | Minimum squad | A bid must leave ₹0.30 Cr for each place still needed to reach 18. Any shortfall after the auction is filled at base price. If a full squad can't field a lawful XI, one surplus player is swapped out. |
 | Mega auctions | 2028, then every three seasons (2031, 2034, 2037) |
 | Mega retention | Six combined retentions and matches. Up to five capped retentions at ₹18, 14, 11, 18 and 14 Cr in rating order. Up to two uncapped retentions at ₹4 Cr each. |
@@ -219,7 +222,7 @@ The numbers are under `pacing` in `data/dynasty-rules.v1.json`. `npm run data:pa
 
 When no rival wants a player, the clock drops to a few seconds. If you bid, it returns to normal. Players you starred always get the full clock.
 
-The IPL preset follows the published set codes in the opening file. Later auctions begin with marquee names, then capped and uncapped role sets. Some returning overseas players withdraw or arrive late. A franchise can nominate unsold players for accelerated recall, subject to a feasible squad place and budget. The custom format keeps the rating tiers in `shared/order.ts`.
+The IPL preset keeps the original lot order and interleaves extra sets by role. Use **World additions** and **Country** in auction preparation to find the extra players. Player pages link to the squad announcements. Existing careers keep any auction already in progress. Missed entrants can join at the next offseason through age 37. Classic auctions keep the original pool. Later auctions begin with marquee names, then capped and uncapped role sets. Some returning overseas players withdraw or arrive late. A franchise can nominate unsold players for accelerated recall, subject to a feasible squad place and budget. The custom format keeps the rating tiers in `shared/order.ts`.
 
 Owners measure how far through an auction they are by sets called or by how much of the help they could get has gone, whichever is further. With the best players first, the second moves fast, so owners stop holding places once nothing better is coming. How bold the room is, how rich each owner is, and which stars each owner plans for are all worked out from the auction as it opened, so a reload part-way through changes nothing.
 
