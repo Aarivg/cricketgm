@@ -6,7 +6,7 @@ import { RuleError, purseEffect } from './league.ts';
 import { academyPrice, agentTerms, scoutPrice, windowPlayers, tradeList } from './career.ts';
 import { ratingValue, squadOf } from './owners.ts';
 import { overall } from './lineup.ts';
-import { DEFAULT_RULES, isMegaSeason, nextMegaAfter, rulesProblems } from './rules.ts';
+import { capFor, DEFAULT_RULES, isMegaSeason, nextMegaAfter, rulesProblems } from './rules.ts';
 import type { Career, League, DPlayer, Transaction } from './types.ts';
 
 function update(l: League, changes: Partial<Career>, cost = 0): League {
@@ -221,4 +221,13 @@ export function hire(l:League,role:string,name:string){
  const candidate=candidates(l,role).find(c=>c.name===name);
  if(!candidate||!Object.hasOwn(staffRoles,role)||l.phase!=='season'||staff[role]||Object.values(staff).includes(name))throw new RuleError('Unavailable staff member.');
  return update(l,{staff:{...staff,[role]:name}},candidate.cost);
+}
+
+export function extendDeal(l:League,id:string){
+ const p=l.players[id],year=l.season+1;
+ if(!p?.contract||l.phase!=='season'||p.contract.teamId!==l.userTeam||p.contract.until!==l.season||year>=nextMegaAfter(l.rules,l.season)||year>l.rules.finalSeason)throw new RuleError('Extension unavailable.');
+ if(agentTerms(l,p).floor>p.contract.salary)throw new RuleError('The agent declined a flat salary. Negotiate in the offseason.');
+ const committed=squadOf(l,l.userTeam).reduce((sum,q)=>sum+(q.contract!.until>=year?q.contract!.salary:0),0);
+ if(committed+p.contract.salary>capFor(l.rules,year))throw new RuleError('Insufficient future room.');
+ return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,contract:{...p.contract,until:year}}},transactions:[...l.transactions,{season:l.season,teamId:l.userTeam,playerId:id,type:'renewed',amount:p.contract.salary,note:'Extended through '+year}]};
 }

@@ -1,3 +1,4 @@
+import {extendDeal} from '../../../shared/dynasty/management.ts';
 import { invest,hire } from '../../../shared/dynasty/management.ts';
 import { enterOffseason } from '../../../shared/dynasty/jobs.ts';
 import { signFreeAgent } from '../../../shared/dynasty/freeAgents.ts';
@@ -144,6 +145,11 @@ export class DynastyGame {
       bid: (amount) => {
         const lot = this.runner?.state.lot;
         if (!lot) return;
+        const max=this.view.league.bidLimits?.[lot.playerId];
+        if(max && amount>max){
+          this.set({auction:this.auctionView(this.runner!.state,{id:Date.now(),text:'Above your auction board limit of ₹'+max+' lakh.',tone:'bad'})});
+          return;
+        }
         const o = this.runner!.bid({ teamId: me, lotId: lot.id, amount, requestId: randomId() });
         if (!o.ok) this.set({ auction: this.auctionView(this.runner!.state, { id: Date.now(), text: o.message, tone: 'bad' }) });
       },
@@ -161,6 +167,14 @@ export class DynastyGame {
   expansion = (year: number | null) => this.apply(l => planExpansion(l,year));
   updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades'>) =>
     this.apply(l => ({ ...l, ...changes, revision:l.revision+1 }));
+  extendDeal=(id:string)=>this.apply(l=>extendDeal(l,id));
+  bidLimit=(id:string,n:number)=>this.apply(l=>{
+    const bidLimits={...l.bidLimits};
+    const lot=l.auction?.setup.order.find(o=>o.playerId===id);
+    if(!lot||!Number.isSafeInteger(n)||n<0)throw new RuleError('Invalid bid limit.');
+    if(n)bidLimits[id]=Math.max(lot.basePrice,n);else delete bidLimits[id];
+    return {...l,bidLimits,revision:l.revision+1,watch:n?[...new Set([...l.watch,id])]:l.watch};
+  });
   shortlist = (id: string) => this.apply(l => toggleShortlist(l, id));
   toggleWatch(id: string): void {
     const w = this.view.league.watch;

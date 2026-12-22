@@ -1,3 +1,6 @@
+import { BidBoard } from './BidBoard.tsx';
+import { Reputation } from './Reputation.tsx';
+import { Payroll } from './Payroll.tsx';
 import { Staff } from './Staff.tsx';
 import { Departments } from './Departments.tsx';
 import { YouthWatch } from './YouthWatch.tsx';
@@ -60,6 +63,9 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'youthWatch': return <YouthWatch l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'departments': return <Departments l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'staff': return <Staff l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'payroll': return <Payroll l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'reputation': return <Reputation l={l} game={p.game} onPlayer={p.onPlayer}/>;
+      case 'bidBoard': return <BidBoard l={l} game={p.game} onPlayer={p.onPlayer}/>;
       case 'audit': return <Audit l={l} onPlayer={p.onPlayer}/>;
       case 'finder': return <Finder key={l.season+':'+l.revision} l={l} tradeFor={tradeFor} onPlayer={p.onPlayer}/>;
       case 'trades':

@@ -157,6 +157,7 @@ const leagueSchema = z.object({
       injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
     }).nullable(),
   })),
+  bidLimits:z.record(z.string(),money).optional(),
   auctionReports: z.array(z.object({
     season:int,
     grades:z.array(z.object({team:teamId,grade:z.enum(['A','B','C','D','F','—']),spent:money,budget:money,buys:int,needs:int,value:z.number().int()})),

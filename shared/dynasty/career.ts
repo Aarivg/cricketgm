@@ -1,3 +1,4 @@
+import { reputation } from './reputation.ts';
 import { happiness, personality } from './morale.ts';
 import { salaryAt } from './clubStats.ts';
 import { rivalryIncome } from './rivalry.ts';
@@ -86,7 +87,7 @@ export function agentTerms(l: League, p: DPlayer) {
   const staying=mood?.team===l.userTeam;
   const trait=personality(p);
   const premium=trait==='Loyal'&&staying?-.06:trait==='Money motivated'?.12:trait==='Winner'&&!l.history.at(-1)?.playoffs.some(f=>[f.home,f.away].includes(l.userTeam))?.07:trait==='Big market'?(50-l.career.fans)/600:0;
-  const adjustment=premium+(staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0);
+  const adjustment=(50-reputation(l,l.userTeam).score)/700+premium+(staying && mood ? Math.min(.2,Math.max(-.07,(55-mood.score)/200)) : 0);
   const value = ratingValue(overall(p)) * (p.age < 26 ? 1.12 : 1) * (1+adjustment);
   const ask = Math.max(p.contract?.salary ?? 0, Math.ceil(value / 10) * 10);
   const fee = p.contract ? Math.ceil(ask * (requestsMove(l,p) ? .24 : .42)) : 0;

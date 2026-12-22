@@ -37,17 +37,20 @@ export function Brand() {
 
 const navigation = {
   League: {
+    reputation: 'Franchise prestige',
     worldLeagues: 'World leagues',
     table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
     power: 'Power rankings', preview: 'Season predictions', plans: 'Team strategies', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
   Team: {
+    payroll: 'Future payroll',
     staff: 'Staff market',
     departments: 'Department budgets',
     roster: 'Roster', squad: 'Squad and XI', fixtures: 'Schedule', club: 'Finances', contracts: 'Contracts',
     franchise: 'Team history', gm: 'GM history',
   },
   Players: {
+    bidBoard: 'Auction board',
     youthWatch: 'Youth scouting',
     unsigned: 'Free agents', trades: 'Trade', finder: 'Trade finder', block: 'Trading block', proposals: 'Trade proposals', saved: 'Saved trades', audit: 'Trade analysis',
     auction: 'Auction hub', circuit: 'Domestic circuit', compare: 'Compare players', shortlist: 'Watch list', hall: 'Hall of Fame',

@@ -1,3 +1,4 @@
+import { circuitForm } from './development.ts';
 import { bonus as staffing } from './staff.ts';
 import { personality } from './morale.ts';
 import { domesticPool,worldIntake, worldSource } from './worldPlayers.ts';
@@ -183,7 +184,7 @@ export function finishAuction(l: League, s: AuctionState): League {
   }
   const fixtures = makeSchedule(teamIds(l), l.season, l.seed, l.rules);
   const auctionReports=[...(l.auctionReports??[]),auctionReport(l,s)];
-  const ready=fillSquads(next(l, { players, teams, transactions, auctionReports, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
+  const ready=fillSquads(next(l, { players, teams, transactions, bidLimits:{}, auctionReports, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
   return {...ready,previews:[...(ready.previews??[]),preseason(ready)]};
 }
 
@@ -822,8 +823,12 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
   const pool = active(l).filter(p => !p.contract && p.origin !== 'prospect');
   for (const p of pool) {
     const chance = l.rules.ipl && p.overseas && p.joined < l.season ? roll(l.seed+'|availability|'+l.season+p.id) : 1;
-    const availableAfter = chance < .035 ? l.season+'-12-31' : chance < .15 ? l.season+'-04-10' : null;
-    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id) ? p.basePrice : 30) : basePriceFor(overall(p)), availableAfter };
+    const form=circuitForm(p.domestic??[]);
+    const competing=p.overseas&&p.unsigned>=2 ? .10 : 0;
+    const withdrawal=.035+competing+(p.age>=35?.06:0)-Math.max(0,form)*.02;
+    const availableAfter = chance < withdrawal ? l.season+'-12-31' : chance < withdrawal+.115 ? l.season+'-04-10' : null;
+    const reserve=overall(p)+(l.rules.ipl ? Math.round(2*form)-Math.min(5,p.unsigned*2):0);
+    l.players[p.id] = { ...p, basePrice: p.joined === l.season ? (worldSource(p.id) ? p.basePrice : 30) : basePriceFor(reserve), availableAfter };
   }
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
