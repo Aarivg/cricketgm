@@ -158,7 +158,7 @@ function Season({ game, view, onPlayer, onMatch, onTeam, go }: P & { go: (tab: H
   const link = (id: HubTab, label: string) => <button className="linkish" onClick={() => go(id)}>{label} →</button>;
   return (
     <>
-      <div className="gm-record">
+      <div className="gm-record" style={l.rules.format?{borderLeft:'5px solid '+l.rules.format.color,paddingLeft:10}:undefined}>
         <div><h1>{teamName(me)}</h1><span>{l.season} · {mine.played ? ordinal(mine.rank) + ' in the league' : 'League opener'}</span></div>
         <div><small>Record</small><b>{mine.wins}–{mine.losses}</b></div>
         <div><small>Points</small><b>{mine.points}</b></div>
@@ -421,10 +421,11 @@ function Table({ view, onTeam, onMatch }: P) {
   return (
     <section>
       <h2>{l.season} table <Src kind="sim" /></h2>
+      {!!l.rules.format?.upper.length&&<p>Top division · places 1–{l.rules.format.upper.length}. At season end {rows[l.rules.format.upper.length-1]?.teamId} and {rows[l.rules.format.upper.length]?.teamId} would switch divisions on current standings.</p>}
       <div className="gm-scroll"><MiniTable l={l} rows={rows} me={l.userTeam} cut={playoffPlaces(l)} onTeam={onTeam} /></div>
       <Odds l={l}/>
       <Bracket l={l} rows={rows} onMatch={onMatch}/>
-      <p className="muted">{playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
+      <p className="muted">{playoffPlaces(l)===8?'Top eight qualify for single-elimination quarterfinals.':playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td>{r.teamId}</td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
       <h2>Team overalls <Src kind="sim" /></h2>
       <StrengthBoard st={leagueStrengths(l)} me={l.userTeam} onTeam={onTeam} />
@@ -505,17 +506,17 @@ export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
   const r = l.rules;
   return (
     <>
-      <p className="muted">These are this game's rules after 2027, not official IPL regulations.</p>
+      <p className="muted">These are this game's league rules, not official IPL regulations.</p>
       <dl className="kv">
         <div><dt>Squad</dt><dd>{r.squad.min} to {r.squad.max} players, {r.squad.maxOverseas} overseas at most</dd></div>
         <div><dt>Mega auctions</dt><dd>{r.auctionCycle.firstMegaSeason}, then every {r.auctionCycle.megaEverySeasons} seasons</dd></div>
-        <div><dt>Overseas starters</dt><dd>Four in 2027, five in 2028, six from 2029</dd></div>
+        <div><dt>Overseas starters</dt><dd>{r.format?.kind==='history'?'Four starters':'Four in 2027, five in 2028, six from 2029'}</dd></div>
         <div><dt>Retention</dt><dd>Up to {r.retention.maxPlayers}{r.ipl ? ' including RTMs · five capped and two uncapped maximum' : r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>{r.retention.rightToMatch ? 'Each unused retention grants one card for a released player at the mega auction.' : 'Off'}</dd></div>
-        <div><dt>Impact Player</dt><dd>XI plus up to {r.lineup.subs} substitutes; one swap a side at the innings break</dd></div>
+        <div><dt>Impact Player</dt><dd>{r.lineup.subs?'XI plus up to '+r.lineup.subs+' substitutes with one swap per side':'No impact substitutions'}</dd></div>
         <div><dt>Injuries</dt><dd>Short ones miss {r.injuries.short[0]} to {r.injuries.short[1]} matches, long ones {r.injuries.long[0]} to {r.injuries.long[1]}. All heal by the next season.</dd></div>
-        <div><dt>Purse</dt><dd>{formatCr(r.purse.capLakh2028)} in 2028, rising {formatCr(r.purse.growthPerSeasonLakh)} a season</dd></div>
+        <div><dt>Purse</dt><dd>{formatCr(r.purse.capLakh2028)} in {r.format?.start??2028}, rising {formatCr(r.purse.growthPerSeasonLakh)} a season</dd></div>
         <div><dt>Auction deals</dt><dd>Mega: {r.contracts.mega.seasons} seasons, or {r.contracts.mega.cheapSeasons} under {formatCr(r.contracts.mega.cheapBelowLakh)}. Mini: {r.contracts.mini.seasons}, or {r.contracts.mini.cheapSeasons}. All end by the next mega auction.</dd></div>
         <div><dt>Seed</dt><dd><code>{l.seed}</code></dd></div>
       </dl>

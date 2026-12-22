@@ -20,7 +20,12 @@ export function finances(l: League) {
   const cap = !l.rules.format && l.season === 2027 ? 13000 : capFor(l.rules, l.season);
   const gates = rivalryIncome(l);
   const revenue = (l.career.departments?.Marketing??0)*(5*played.length+10*wins)+sales + gates + cap - 1600 + wins * 170 + (playoffs ? 450 : 0) + l.career.fans * 8;
-  const profit = revenue - payroll - l.career.spent + (playoffs ? 0 : l.career.playoffEscrow??0);
+  const refunds=(l.trades??[]).filter(t=>t.season===l.season&&t.club===l.userTeam&&t.bonus).reduce((n,t)=>{
+    const triggered=t.clause==='title'?played.some(f=>f.stage==='F'&&f.result?.winner===l.userTeam):t.clause==='playoffs'?playoffs:
+      (l.players[t.get[0]!]!.seasons.find(s=>s.season===l.season)?.stints??l.players[t.get[0]!]!.seasons).some(s=>s.season===l.season&&s.teamId===l.userTeam&&s.m>=5);
+    return n+(triggered?0:t.bonus!);
+  },0);
+  const profit = revenue - payroll - l.career.spent + refunds + (playoffs ? 0 : l.career.playoffEscrow??0);
   const bonus = (playoffs ? 300 : 0) + (profit > 0 ? 200 : 0);
   return { fans: l.career.fans, payroll, gates, sales, revenue, profit, playoffs, bonus };
 }

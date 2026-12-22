@@ -1,3 +1,4 @@
+import {tourLines,tours} from './tours.ts'
 import { seasonProgress } from './season.ts';
 import { hash, mulberry32, roll } from '../rng.ts';
 import type { DynastyRules } from './rules.ts';
@@ -60,15 +61,16 @@ export function careerDrift(p: DPlayer, year: number, seed: string) {
 }
 
 export interface DomesticLine { event: string; games: number; runs: number; wickets: number; rate: number; economy: number }
-export const foreignEvents=['BBL','SA20','The Hundred','CPL','ILT20','MLC','Bangladesh Premier League','Nepal Premier League'];
+export const foreignEvents=tours;
 export const competitions = ['Ranji Trophy','Vijay Hazare Trophy','Syed Mushtaq Ali Trophy','U19','State T20',...foreignEvents,'First class'];
 // Simulate each appearance in order, so a mid-season report is a prefix of the final card.
 export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, totalRounds = 1): DomesticLine[] {
   if (p.origin === 'prospect' || p.retired || !rounds) return [];
   const rnd = mulberry32(hash(seed + '|circuit|' + year + '|' + p.id));
-  const events = p.overseas ? [foreignEvents[Math.floor(roll(seed+'|league|'+year+p.id)*foreignEvents.length)]!,'First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
+  const events = p.overseas ? ['First class'] : ['Syed Mushtaq Ali Trophy','Vijay Hazare Trophy','Ranji Trophy','State T20'];
   if (p.age <= 19) events.unshift('U19');
-  return events.flatMap(event => {
+  const recorded=year>=2027&&p.overseas?tourLines(p.name,seed,year,rounds/totalRounds):[];
+  return [...recorded,...events.flatMap(event => {
     const long = event === 'Ranji Trophy' || event === 'First class';
     const factor = long ? .42 : event === 'Vijay Hazare Trophy' || event === 'U19' ? .68 : 1;
     const scheduled = 4 + Math.floor(rnd() * 5);
@@ -87,7 +89,7 @@ export function domestic(p: DPlayer, year: number, seed: string, rounds = 1, tot
     }
     return { event, games, runs, wickets, rate:Math.round(100*runs/balls),
       economy:bowl ? +(conceded/(games*overs)).toFixed(2) : 0 };
-  });
+  })];
 }
 export function circuitReport(l: League, p: DPlayer) {
   if (p.contract || (l.phase !== 'season' && l.phase !== 'playoffs')) return p;

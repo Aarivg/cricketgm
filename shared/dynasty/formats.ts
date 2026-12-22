@@ -26,6 +26,7 @@ export function historical(id: string, year: number, user: string): League {
     ...l.rules,
     ipl: true,
     finalSeason: 2026,
+    lineup:{...l.rules.lineup,subs:year<2023?0:5},
     format: { kind: 'history', start: year, clubs: ids, upper: [], spots: 4, rounds: 2, color: '#2266bb' },
     squad: { ...l.rules.squad, min: 15, max: 19 },
     purse: { capLakh2028: cap, growthPerSeasonLakh: 350 },

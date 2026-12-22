@@ -93,7 +93,7 @@ const int = z.number().int(), money = int.nonnegative(), num = z.number();
 const teamId = franchiseId;
 const role = z.enum(['BAT', 'WK', 'AR', 'PACE', 'SPIN']);
 const stand = z.object({ pair: z.tuple([z.string(),z.string()]), runs: money, teamId }).optional();
-const clubStats = z.object({ wpa:z.number().optional(),clutchWpa:z.number().optional(), salary: money.optional(), catches: money.optional(),
+const clubStats = z.object({ firstWpa:num.optional(),wpa:z.number().optional(),clutchWpa:z.number().optional(), salary: money.optional(), catches: money.optional(),
   splits: z.record(z.string(),z.tuple([money,money,money,money,money])).optional(), season: int, teamId, m: int, inn: int, runs: int, balls: int, outs: int, hs: int, fours: int, sixes: int, bowlBalls: int, conceded: int, wkts: int, bestW: int, bestR: int });
 const stats = clubStats.extend({ stints: z.array(clubStats).optional() });
 const gradeChange = z.object({ from:num, to:num, development:num, coaching:num });
@@ -134,13 +134,16 @@ const leader = z.object({ playerId: z.string(), teamId, value: int }).nullable()
 const record = z.object({ value: int, text: z.string(), playerId: z.string().nullable(), teamId, season: int }).optional();
 
 const tradeOffer = z.object({
+  share:int.min(-50).max(50).optional(),bonus:money.max(300).optional(),clause:z.enum(['playoffs','title','appearances']).optional(),
   partner: teamId, cash: int, give: z.array(z.string()).max(2), get: z.array(z.string()).max(2),
 });
 const leagueSchema = z.object({
+  hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
   career: z.object({
     playoffEscrow:money.optional(),
+    staffDeals:z.record(z.string(),z.object({until:int,pay:money})).optional(),
     staff:z.record(z.string(),z.string()).optional(),
     departments:z.record(z.string(),int.min(0).max(3)).optional(),
     clubs:z.record(teamId,z.object({budget:money,academy:int.min(0).max(3),fans:int.min(0).max(100)})).optional(),
@@ -154,7 +157,7 @@ const leagueSchema = z.object({
   teams: z.record(z.string(), z.object({ id: teamId, coach: z.string().optional(), style: z.enum(['win-now', 'youth', 'value', 'stars']), purse: money, lineup: z.array(z.string()).nullable(), subs: z.array(z.string()).nullable() })),
   fixtures: z.array(z.object({
     id: z.string(), stage: z.string(), round: int, date: z.iso.date(), home: teamId, away: teamId,
-    result: z.object({ innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
+    result: z.object({ odds:z.array(num.min(0).max(100)).optional(), innings: z.tuple([innings, innings]), winner: teamId, margin: z.string(), superOver: z.object({ runs: z.tuple([int, int]), note: z.string() }).nullable(), best: z.string(), recap: z.string().optional(), conditions: z.string(),
       impact: z.array(z.object({ teamId, in: z.string(), out: z.string(), innings: z.union([z.literal(1), z.literal(2)]) })).optional(),
       injuries: z.array(z.object({ id: z.string(), teamId, what: z.string(), kind: z.enum(['short', 'long']), matches: int })).optional(),
     }).nullable(),
@@ -182,7 +185,7 @@ const leagueSchema = z.object({
   notes: z.array(z.object({ teamId, text: z.string() })), watch: z.array(z.string()), shortlist: z.array(z.string()).optional(),
   history: z.array(z.object({
     payroll: z.record(z.string(),z.tuple([teamId,money])).optional(),
-    matches: z.array(z.object({id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,
+    matches: z.array(z.object({odds:z.array(num.min(0).max(100)).optional(),first:teamId.optional(),id:z.string(), date:z.iso.date(), stage:z.string(), home:teamId, away:teamId,
       winner:teamId, margin:z.string(), best:z.string(), close:z.boolean(), superOver:z.boolean(), score:z.string()})).optional(),
     stand, games: z.array(z.tuple([teamId,teamId,teamId])).optional(),
     season: int, champion: teamId, runnerUp: teamId, table: z.array(row).min(8).max(20),

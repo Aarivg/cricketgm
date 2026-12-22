@@ -52,60 +52,59 @@ export function EraMode({ full, launch }: Launch) {
         Historical replay & custom leagues {e && ' · ' + e.user + ' ' + e.year}
       </summary>
       <p>
-        Alternate history through 2026 · Separate browser autosave. Start with actual season appearances. Original
-        franchises stay in your league. Players carry over when active the following year. Bid on new and returning
-        players before simulating each season. Contracts carry over at the agreed price. Short historical squads
-        borrow unsold players or surplus reserves for the season.
+        Choose a dynasty for live matches, auctions, detailed stats and separate save slots. Quick replays simulate
+        whole seasons and share one browser save.
       </p>
       {warning}
-      {!e ? (
-        <>
-          <div className="row">
-            <select
-              aria-label="Starting season"
-              value={year}
-              onChange={(a) => {
-                Y(+a.target.value);
-                C('');
-              }}
-            >
-              {starts.map((y) => (
-                <option key={y}>{y}</option>
-              ))}
-            </select>
-            <select aria-label="Franchise" value={club || teams[0]} onChange={(a) => C(a.target.value)}>
-              {teams.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-            <button
-              className="btn btn-main"
-              onClick={() => save(begin(year, club || teams[0]!, String(Date.now())))}
-            >
-              Start replay
-            </button>
-          </div>
-          <p>
-            Full dynasty uses normal save slots, auctions and live matches. Opening squads use recorded appearances
-            with roster and salary adjustments. Original clubs remain and careers can diverge through 2026.
-          </p>
-          <button
-            className="btn btn-main"
-            disabled={full}
-            onClick={() => {
-              try {
-                launch(historical(randomId(), year, club || teams[0]!));
-              } catch (err) {
-                W(String(err));
-              }
+      <>
+        <div className="row">
+          <select
+            aria-label="Starting season"
+            value={year}
+            onChange={(a) => {
+              Y(+a.target.value);
+              C('');
             }}
           >
-            Start historical dynasty
+            {starts.map((y) => (
+              <option key={y}>{y}</option>
+            ))}
+          </select>
+          <select aria-label="Franchise" value={club || teams[0]} onChange={(a) => C(a.target.value)}>
+            {teams.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
+          </select>
+          <button
+            className="btn btn-line"
+            disabled={!!e}
+            onClick={() => save(begin(year, club || teams[0]!, String(Date.now())))}
+          >
+            Quick replay
           </button>
-          <Studio save={save} full={full} launch={launch} />
-        </>
-      ) : (
+        </div>
+        <p>
+          Full dynasty uses normal save slots, auctions and live matches. Opening squads use recorded appearances
+          with roster and salary adjustments. Original clubs remain and careers can diverge through 2026.
+        </p>
+        <button
+          className="btn btn-main"
+          disabled={full}
+          onClick={() => {
+            try {
+              launch(historical(randomId(), year, club || teams[0]!));
+            } catch (err) {
+              W(String(err));
+            }
+          }}
+        >
+          Start historical dynasty
+        </button>
+        <Studio occupied={!!e} save={save} full={full} launch={launch} />
+      </>
+      {e && (
         <>
+          <h3>Saved quick replay</h3>
           <h3 style={{ borderLeft: '5px solid ' + (e.custom?.color ?? '#1269ca'), paddingLeft: 8 }}>
             {e.user} · {e.year} · ₹{remaining(e, e.user).toFixed(0)}L available
           </h3>
@@ -214,7 +213,7 @@ export function EraMode({ full, launch }: Launch) {
   );
 }
 
-function Studio({ save, full, launch }: Launch & { save: (e: Era) => void }) {
+function Studio({ save, full, launch, occupied }: Launch & { occupied: boolean; save: (e: Era) => void }) {
   const [error, report] = useState('');
   const [text, N] = useState(clubs(2026).join(', ')),
     [cap, C] = useState(12000),
@@ -243,8 +242,8 @@ function Studio({ save, full, launch }: Launch & { save: (e: Era) => void }) {
       <summary style={{ cursor: 'pointer', margin: '12px 0' }}>Create custom league · 2027</summary>
       <p>
         Enter 8–20 distinct team names, separated by commas. You manage the first. Keep your top domestic players,
-        then draft an XI in alternating order each year. Bid for depth from the remaining pool of real players.
-        This simulation ends in 2036.
+        then draft an XI in alternating order each year in quick replay. Bid for depth from the remaining pool.
+        Quick replay ends in 2036. Full custom dynasties run through 2039.
       </p>
       <textarea
         aria-label="Club names"
@@ -299,12 +298,12 @@ function Studio({ save, full, launch }: Launch & { save: (e: Era) => void }) {
         </label>
         <button
           className="btn btn-main"
-          disabled={!valid}
+          disabled={!valid || occupied}
           onClick={() =>
             save(customLeague({ teams, cap, rounds, spots, color, tiers, expand, retain }, String(Date.now())))
           }
         >
-          Start custom league
+          Quick custom replay
         </button>
         <button
           className="btn btn-main"

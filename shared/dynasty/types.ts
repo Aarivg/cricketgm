@@ -17,7 +17,7 @@ export interface SeasonStats extends ClubStats {
   stints?: ClubStats[];
 }
 export interface ClubStats {
-  wpa?: number; clutchWpa?: number;
+  firstWpa?:number; wpa?: number; clutchWpa?: number;
   splits?: Splits; catches?: number; salary?: number;
   season: number; teamId: TeamId;
   m: number; inn: number; runs: number; balls: number; outs: number; hs: number; fours: number; sixes: number;
@@ -39,6 +39,7 @@ export interface Profile {
 export interface Career {
   playoffEscrow?:number;
   staff?:Record<string,string>;
+  staffDeals?:Record<string,{until:number,pay:number}>;
   departments?:Record<string,number>;
   clubs?: Record<string,{budget:number;academy:number;fans:number}>;
   academy: number;
@@ -97,6 +98,7 @@ export interface Innings {
   bat: BatLine[]; bowl: BowlLine[];
 }
 export interface MatchResult {
+  odds?:number[];
   innings: [Innings, Innings]; winner: TeamId; margin: string;
   superOver: { runs: [number, number]; note: string } | null;
   recap?: string;
@@ -148,6 +150,9 @@ export interface ExpansionDraft { teams: TeamId[]; order: TeamId[]; pool: { play
 export interface OwnerNote { teamId: TeamId; text: string }
 
 export interface TradeOffer {
+  share?:number;
+  clause?:'playoffs'|'title'|'appearances';
+  bonus?:number;
   partner: TeamId;
   give: string[];
   get: string[];
@@ -173,6 +178,7 @@ export interface SeasonTrade extends TradeOffer {
 }
 
 export interface League {
+  hirings?:{season:number,team:string,name:string,role:string,pay:number,until:number}[];
   bidLimits?:Record<string,number>;
   auctionReports?: import('./auctionReport.ts').AuctionReport[];
   previews?: import('./preview.ts').Preview[];

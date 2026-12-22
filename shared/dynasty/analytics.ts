@@ -16,6 +16,7 @@ export function forecasts(l:League,sample=500) {
   const open = l.fixtures.filter(f => !f.result && f.stage==='league');
   const played = l.fixtures.filter(f => f.result && f.stage!=='league');
   const places = playoffPlaces(l);
+  const upper=new Set(l.rules.format?.upper);
   const ratings:Record<string,number>={};
   const absences:Record<string,number[]>={};
   for(const {teamId:id} of rows){
@@ -37,7 +38,7 @@ export function forecasts(l:League,sample=500) {
     for(const r of rows) form[r.teamId]=ratings[r.teamId]!+(rnd()+rnd()-1)*3;
     for (const f of games) extra[win(f.a,f.b,f.home)]!++;
     const order = rows.map(r => ({ id:r.teamId, wins:r.wins+extra[r.teamId]!, tie:r.nrr+(rnd()-.5)*Math.min(1,open.length/10) }));
-    if (open.length) order.sort((a,b)=>b.wins-a.wins || b.tie-a.tie);
+    if (open.length) order.sort((a,b)=>Number(upper.has(b.id))-Number(upper.has(a.id))||b.wins-a.wins || b.tie-a.tie);
     for (const [rank,{id}] of order.entries()) {
       const stat = totals[id]!, n = extra[id]!;
       stat.ranks+=rank+1;stat.wins.push(order[rank]!.wins);
@@ -48,6 +49,13 @@ export function forecasts(l:League,sample=500) {
       stat.byWins.set(n,line);
     }
     const [a,b,c,d] = order.map(x=>x.id) as [string,string,string,string];
+    if(places===8){
+      const q=[0,1,2,3].map(i=>played[i]?.result?.winner??win(order[i]!.id,order[7-i]!.id,1));
+      const first=played[4]?.result?.winner??win(q[0]!,q[3]!,1);
+      const second=played[5]?.result?.winner??win(q[1]!,q[2]!,1);
+      totals[played[6]?.result?.winner??win(first,second)]!.title++;
+      continue;
+    }
     if (places === 6) {
       const seeds = order.map(x => x.id);
       const wc = [played[0]?.result?.winner ?? win(c,seeds[5]!,1), played[1]?.result?.winner ?? win(d,seeds[4]!,1)]

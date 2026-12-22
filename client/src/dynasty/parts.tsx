@@ -1,3 +1,4 @@
+import {Odds} from './Odds.tsx'
 import { Timeline } from './Timeline.tsx';
 import { scoutingRange as scoutBand } from '../../../shared/dynasty/potential.ts';
 import { happiness, moodText, personality } from '../../../shared/dynasty/morale.ts';
@@ -157,7 +158,7 @@ export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: (
   return (
     <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
       <p><strong>{teamName(m.winner)} won {m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
-      {m.recap && <p className="scout-note">{m.recap}</p>}
+      <Odds points={m.odds} team={m.innings[0].teamId}/>{m.recap && <p className="scout-note">{m.recap}</p>}
       {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
       {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}
       {m.innings.map((i) => (

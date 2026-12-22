@@ -1,3 +1,4 @@
+import {Odds} from './Odds.tsx'
 import { useState } from 'react';
 import { archiveMatch } from '../../../shared/dynasty/rivalry.ts';
 import { leaders, nextFixture, table } from '../../../shared/dynasty/league.ts';
@@ -67,6 +68,7 @@ function Log({l,onMatch,onTeam,onPlayer,year}:Props & {year:number}) {
         <div><button className="linkish" onClick={()=>onTeam(m.winner)}>{teamName(m.winner)}</button> won {m.superOver ? 'in a Super Over' : 'by '+m.margin}</div>
       </div>
       <div>Player of the match<br/><PName p={l.players[m.best]!} onOpen={onPlayer}/></div>
+      {!current&&m.odds&&<details><summary>Win probability</summary><Odds points={m.odds} team={m.first}/></details>}
       {current && <button className="btn btn-line" onClick={()=>onMatch(l.fixtures.find(f=>f.id===m.id)!)}>Scorecard</button>}
     </div>)}
   </>;

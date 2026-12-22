@@ -1,3 +1,5 @@
+import {curve} from '../../../shared/dynasty/wins.ts'
+import {Odds} from './Odds.tsx'
 import { useEffect, useRef, useState } from 'react';
 import { advance, ballLabel, overIndex, type Broadcast, type Jump } from '../../../shared/dynasty/playback.ts';
 import type { LiveBall } from '../../../shared/dynasty/match.ts';
@@ -200,7 +202,7 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
           <h2>Opening pair</h2><p>{l.players[feed[0]!.batter!.id]!.name} and {l.players[feed[0]!.partner!.id]!.name} open for {batting}.</p>
           <p>{l.players[feed[0]!.bowler!.id]!.name} has the new ball for {fielding}.</p>
         </section>}
-        <RunChart shown={shown} max={l.rules.season.maxOvers*6}/>
+        <Odds points={curve(shown,l.rules.season.maxOvers*6)} team={shown[0]?.teamId}/><RunChart shown={shown} max={l.rules.season.maxOvers*6}/>
         {(inn > 1 || change) && !!result.impact?.length && <section className="live-panel live-impact">
           <h2>Impact players</h2>
           {result.impact.map(s => <p key={s.teamId}>{s.teamId} · {l.players[s.in]!.name} replaces {l.players[s.out]!.name}</p>)}

@@ -20,6 +20,8 @@ function Terms({ l, offer, club = l.userTeam }: { l: League; offer: TradeOffer; 
   return <dl className="kv">
     <div><dt>{mine ? 'You send' : club + ' send'}</dt><dd>{names(offer.give, offer.cash)}</dd></div>
     <div><dt>{mine ? 'You get' : offer.partner + ' send'}</dt><dd>{names(offer.get, -offer.cash)}</dd></div>
+    {!!offer.share&&<div><dt>Salary retained</dt><dd>{offer.share>0?club:offer.partner} pays {Math.abs(offer.share)}% of remaining wages</dd></div>}
+    {!!offer.bonus&&<div><dt>Conditional fee</dt><dd>{formatCr(offer.bonus)} · {offer.clause==='appearances'?'5 appearances by first arrival':offer.clause}</dd></div>}
   </dl>;
 }
 
@@ -148,7 +150,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
   }
   const reset = review.ok && review.ours.reset;
   const drafts = l.savedTrades ?? [];
-  const saved = drafts.some(d => d.season === l.season && d.partner === partner && d.cash === cash &&
+  const saved = drafts.some(d => d.season === l.season && d.partner === partner && d.cash === cash && d.share===draft.share && d.clause===draft.clause && d.bonus===draft.bonus &&
     d.give.length === give.length && d.get.length === get.length && d.give.every(id => give.includes(id)) && d.get.every(id => get.includes(id)));
   const markets = !get.length ? cashBids(l,give) : [];
   return <div className="trade-room">
@@ -229,6 +231,20 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
           <Terms l={l} offer={offer} />
           {!!(give.length + get.length) && <Estimate l={l} offer={offer}/>}
           <div className="filters">
+            <label className="field">Remaining wages retained by sender
+              <select value={draft.share??0} onChange={e=>setDraft({...draft,share:+e.target.value})}>
+                <option value={0}>None</option>
+                {[10,25,50].flatMap(p=>[<option key={p} value={p}>You pay {p}%</option>,<option key={-p} value={-p}>{partner} pays {p}%</option>])}
+              </select>
+            </label>
+            <label className="field">Bonus if your club reaches
+              <select value={draft.clause??'playoffs'} onChange={e=>setDraft({...draft,clause:e.target.value as TradeOffer['clause']})}>
+                <option value="playoffs">Playoffs</option><option value="title">Championship win</option><option value="appearances">5 games by first arrival</option>
+              </select>
+            </label>
+            <label className="field">Bonus held until season end (₹L)
+              <input type="number" value={draft.bonus??0} min={0} max={300} onChange={e=>setDraft({...draft,clause:draft.clause??'playoffs',bonus:+e.target.value})}/>
+            </label>
             <label className="field">Cash
               <select value={receive ? 'receive' : 'pay'} onChange={e => setReceive(e.target.value === 'receive')}>
                 <option value="pay">Pay</option><option value="receive">Receive</option>
@@ -253,7 +269,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
           <div className="trade-bar">
             <button className="btn btn-main" disabled={!!issue || view.busy} onClick={() => setConfirm(true)}>Review trade</button>
             <button className="btn btn-line" disabled={view.busy || !valid || !(give.length + get.length) || saved || drafts.length >= 100}
-              onClick={() => game.updateOffice({ savedTrades:[{ season:l.season, partner, cash, give, get }, ...drafts] })}>
+              onClick={() => game.updateOffice({ savedTrades:[{ ...offer,season:l.season }, ...drafts] })}>
               {saved ? 'Saved' : drafts.length >= 100 ? 'Drafts full' : 'Save trade'}
             </button>
             <button className="btn btn-line" onClick={() => change({ partner, give: [], get: [] })}>Clear</button>
@@ -264,7 +280,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
         <div className="trade-room">
           <Terms l={l} offer={offer} />
           {!!(give.length + get.length) && <Estimate l={l} offer={offer}/>}
-          <strong>Club cash after trade · {formatCr(l.career.budget - cash)}</strong>
+          <strong>Club cash after trade · {formatCr(l.career.budget - cash-(draft.bonus??0))}</strong>
           {reset && <span className="trade-error">A starter is leaving. Your XI and substitutes will return to automatic selection.</span>}
           <p>This trade takes effect immediately. These players cannot move again this regular season.</p>
           <button className="btn btn-main" disabled={!!issue || view.busy} onClick={() => {

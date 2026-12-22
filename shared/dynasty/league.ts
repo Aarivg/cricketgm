@@ -1,7 +1,7 @@
 import {archiveClass} from './archive.ts';
-import {chaseImpact} from './wins.ts';
+import {curve,chaseImpact} from './wins.ts';
 import { circuitForm } from './development.ts';
-import { bonus as staffing } from './staff.ts';
+import { recruit,rivalBonus,bonus as staffing } from './staff.ts';
 import { personality } from './morale.ts';
 import { domesticPool,worldIntake, worldSource } from './worldPlayers.ts';
 import { auctionReport } from './auctionReport.ts';
@@ -306,6 +306,7 @@ export function setLineup(l: League, ids: string[] | null): League {
 
 /** Plays exactly one match, the next on the list, and everything that follows from it. */
 export function playMatch(l: League, feed?: LiveBall[]): League {
+  if(!l.fixtures[0]?.result)l=recruit(l);
   if (l.phase !== 'season' && l.phase !== 'playoffs') throw new RuleError('There is no match to play.');
   const f = nextFixture(l);
   if (!f) throw new RuleError('There is no match to play.');
@@ -325,7 +326,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
       + (pressure ? (a.composure - 70) / 6 : 0) + (a.fitness - 70) / 22
       + ((s.teamId !== f.home || (f.stage === 'F' && playoffPlaces(l) === 6)) ? (a.adaptability - 70) / 18 : 0)
       + (Math.max(...s.xi.map(q => attributes(q).leadership)) - 85) / 10;
-    boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7;
+    boost[p.id] = (pressure && clutch ? form * 0.3 + 1 : form - (pressure ? 2 : 0)) - recovery * 1.7 + (s.teamId===l.userTeam?0:rivalBonus(l,s.teamId,'Analytics')*.25);
   }
   const events=feed??[];
   const start=events.length;
@@ -335,7 +336,9 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   // Everyone who took the field, the Impact Player included.
   const cameOn = new Set((result.impact ?? []).map((x) => x.in));
   const played = [home, away].map((s) => ({ teamId: s.teamId, xi: [...s.xi, ...(s.subs ?? []).filter((p) => cameOn.has(p.id))] }));
-  updatePlayers(l, players, played, result, f, chaseImpact(start?events.slice(start):events));
+  const deliveries=start?events.slice(start):events,limit=l.rules.season.maxOvers*6;
+  result.odds=curve(deliveries,limit);
+  updatePlayers(l, players, played, result, f, chaseImpact(deliveries,limit));
   for (const inn of result.innings) { delete inn.practice; delete inn.analysis; delete inn.catches; }
   result.recap = matchRecap(result, players);
   const fixtures = l.fixtures.map((x) => (x === f ? { ...f, result } : x));
@@ -388,7 +391,7 @@ function updatePlayers(l: League, players: Record<string, DPlayer>, sides: { tea
       const prev = p.seasons[i] ?? emptyStats(l.season, side.teamId);
       const addImpact=(line:SeasonStats)=>{
         const row=changes.get(p.id);
-        if(row){line.wpa=(line.wpa??0)+row.wpa;line.clutchWpa=(line.clutchWpa??0)+row.clutch}
+        if(row){line.firstWpa=(line.firstWpa??0)+row.first;line.wpa=(line.wpa??0)+row.wpa;line.clutchWpa=(line.clutchWpa??0)+row.clutch}
         return line;
       };
       const s = addImpact(appearance(prev, side.teamId, p, m, f));
@@ -426,7 +429,7 @@ function injure(l: League, players: Record<string, DPlayer>, sides: { teamId: Te
     const pace = p.bowlStyle === 'pace' && isBowlerRole(p.role);
     const chance = r.perMatch * (r.perMatch >= 1 ? 1 : 1 + (72 - attributes(p).resilience) / 54) * (pace ? r.paceFactor : 1) * (p.age >= 33 ? 1.3 : 1);
     const roll = rnd(), kindRoll = rnd(), lenRoll = rnd(), nameRoll = rnd();
-    if (roll >= chance*(side.teamId===l.userTeam ? 1-.08*((l.career.departments?.Medical??0)+staffing(l,'Medical')):1)) continue;
+    if (roll >= chance*(side.teamId===l.userTeam ? 1-.08*((l.career.departments?.Medical??0)+staffing(l,'Medical')):1-.08*rivalBonus(l,side.teamId,'Medical'))) continue;
     const kind = kindRoll < r.longShare ? 'long' : 'short';
     const [lo, hi] = r[kind];
     const matches = lo + Math.floor(lenRoll * (hi - lo + 1));
@@ -603,8 +606,8 @@ export function beginOffseason(l: League): League {
     log('newcomer',p,null,null);
   }
 
-  const career = { ...l.career, playoffEscrow:0,staff:{}, departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
-  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup, maxOverseas: season>=2029?6:season>=2028?5:4 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
+  const career = { ...l.career, playoffEscrow:0,staff:Object.fromEntries(Object.entries(l.career.staff??{}).filter(([role])=>(l.career.staffDeals?.[role]?.until??0)>=season)), departments:{}, scouts: [], tradeBlock: [], offers: {}, agreements: {}, spent: 0 };
+  const n = next(l, { rules: { ...l.rules, squad:{...l.rules.squad,maxOverseas:season>=2029?10:8}, lineup: { ...l.rules.lineup,subs:l.rules.format?.kind==="history"?(season<2023?0:5):l.rules.lineup.subs, maxOverseas: season>=2029?6:season>=2028?5:4 } }, career, inquiries: [], season, agedFor: season, phase: 'offseason', players, transactions, fixtures: [], decisions: { retain: [], release: [] }, notes: [], watch: [] });
   for (const id of teamIds(l)) n.teams = { ...n.teams, [id]: { ...n.teams[id]!, lineup: null, subs: null } };
   const fmt=n.rules.format;
   if(fmt?.upper.length){
@@ -633,7 +636,7 @@ export function developSeason(l: League): League {
     if (p.retired !== null) continue;
     const level = p.contract?.teamId === l.userTeam ? l.career.academy : l.career.clubs?.[p.contract?.teamId??""]?.academy ?? 0;
     const report = { ...p, domestic: p.contract ? [] : domestic(p, l.season, l.seed) };
-    const x = progress(report, l.season, l.seed, norms, l.rules, level+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:0), prior);
+    const x = progress(report, l.season, l.seed, norms, l.rules, level+(personality(p)==='Professional'?.4:0)+(p.contract?.teamId===l.userTeam?((l.career.departments?.Coaching??0)+staffing(l,'Coaching'))*.4:p.contract?rivalBonus(l,p.contract.teamId,'Coaching')*.4:0), prior);
     players[p.id] = { ...report, ...(report.domestic.length?{circuitHistory:{...p.circuitHistory,[l.season]:report.domestic}}:{}), profile: x.profile, bat: x.bat, bowl: x.bowl, progress: [...p.progress, x.change] };
   }
   return { ...l, players:internationalSeason({...l,players}), developed: l.season };
@@ -664,7 +667,7 @@ export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): 
     if (keep.length > r.retention.maxPlayers) problems.push(`You can retain ${r.retention.maxPlayers} players at most.`);
     let international = 0;
     kept = keep.map((p, i) => {
-      const slab = r.ipl ? (capped(p) ? slabs[international++] : 400) : r.retention.costsLakh[i];
+      const slab = r.ipl ? (capped(p) ? (r.format?r.retention.costsLakh:slabs)[international++] : r.format?Math.round(400*r.purse.capLakh2028/13000):400) : r.retention.costsLakh[i];
       return { playerId: p.id, cost: Math.max(slab ?? 0, l.career.agreements?.[p.id] ?? 0) };
     });
     if (r.ipl && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
@@ -705,7 +708,7 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
     const thrift = r.styles[l.teams[teamId]!.style].thrift;
     let best = 0, bestNet = 0, net = 0, spent = 0;
     pick.forEach((x, i) => {
-      const cost = r.ipl ? (capped(x.p) ? slabs[pick.slice(0,i).filter(y => capped(y.p)).length]! : 400) : r.retention.costsLakh[i]!;
+      const cost = r.ipl ? (capped(x.p) ? (r.format?r.retention.costsLakh:slabs)[pick.slice(0,i).filter(y => capped(y.p)).length]! : r.format?Math.round(400*r.purse.capLakh2028/13000):400) : r.retention.costsLakh[i]!;
       spent += cost; net += x.score - cost * thrift;
       if (net > bestNet && capFor(r, l.season) - spent >= r.squad.min * r.squad.minFillCostLakh) { best = i + 1; bestNet = net; }
     });

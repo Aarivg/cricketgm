@@ -82,6 +82,11 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
     });
     const out = players(give,club), incoming = players(get,partner);
     const ours = side(l,club,out,incoming), theirs = side(l,partner,incoming,out);
+    const share=offer.share??0,bonus=offer.bonus??0;
+    if(!Number.isInteger(share)||Math.abs(share)>50||(share>0&&!out.length)||(share<0&&!incoming.length))throw new RuleError('Choose players for salary sharing.');
+    if(!Number.isInteger(bonus)||bonus<0||bonus>300||(bonus&&(!incoming.length||!offer.clause)))throw new RuleError('Choose a player to receive and a valid bonus.');
+    const retained=(share>0?out:incoming).reduce((n,p)=>n+Math.round(unpaid(l,p)*share/100),0);
+    const credit=retained+Math.floor(bonus*(offer.clause==='title'?.07:offer.clause==='appearances'?.5:.35));
     const funds = tradeBudget(l,partner);
     const mode=direction(l,partner).mode;
     const price = (group: DPlayer[]) => group.reduce((n,p) => n + timelineFit(mode,p,l.season)*value(l,p,theirs.depth,theirs.team.style === 'youth'),0);
@@ -93,10 +98,10 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
     const pending = club === l.userTeam && inbox(l).find(q => samePackage(q,offer));
     const minimum = minimumReturn(l,incoming,out);
     const maximum = -minimumReturn(l,out,incoming);
-    const counter = Math.max(-funds,minimum,pending ? pending.limit : quote);
+    const counter = Math.max(-funds,minimum,Math.round((pending ? pending.limit : quote)-credit));
     if (maximum < -funds) throw new RuleError(partner + ' cannot cover the star price. Ask for a player in return.');
     if (!get.length && !funds) throw new RuleError(partner + ' has no cash left. Try a swap.');
-    const issue = cash > tradeBudget(l,club) ? 'Your club cannot afford this fee.' :
+    const issue = cash+bonus > tradeBudget(l,club) ? 'Your club cannot afford this fee.' :
       cash > maximum ? 'Too little in return for a star. Request more cash or a stronger player.' :
       cash < minimum ? 'A star needs better terms. Add cash or a stronger player.' :
       cash < -funds || (club === l.userTeam && cash < counter) ? partner + ' wants different terms.' :
@@ -109,6 +114,10 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
   }
 }
 
+function unpaid(l:League,p:DPlayer){
+ const schedule=games(l,p.contract!.teamId);
+ return p.contract!.salary-Math.round(p.contract!.salary*schedule.filter(f=>f.result).length/schedule.length);
+}
 export function reviewTrade(l: League, offer: TradeOffer) {
   return evaluate(l,offer,l.userTeam);
 }
@@ -130,12 +139,15 @@ function settle(l: League, club: string, offer: TradeOffer, reason?: string): Le
   if (!deal.ok || deal.issue) throw new RuleError(deal.issue);
   const { partner, cash, give, get } = offer;
   const { season, userTeam } = l;
+  const bonus=offer.bonus??0;
   const players = { ...l.players }, transactions = [...l.transactions];
   const earned: Record<string,number> = {};
   for (const p of [...deal.out,...deal.incoming]) {
     const c = p.contract!, teamId = c.teamId === club ? partner : club;
     const schedule = games(l,c.teamId);
     earned[p.id] = Math.round(c.salary * schedule.filter(f => f.result).length / schedule.length);
+    const share=offer.share??0;
+    if(share>0?give.includes(p.id):get.includes(p.id))earned[p.id]!+=Math.round(unpaid(l,p)*Math.abs(share)/100);
     players[p.id] = { ...p, contract: { ...c, teamId, since: season, via: 'transfer' } };
     transactions.push({ season, teamId, playerId: p.id, type: 'transferred', amount: c.salary, note: 'From ' + c.teamId + ' · ' + deal.date });
   }
@@ -148,9 +160,9 @@ function settle(l: League, club: string, offer: TradeOffer, reason?: string): Le
           (club === userTeam && q.cash > l.career.budget - cash)) return { ...q, status: 'withdrawn' };
       return q;
     }),
-    career: club !== userTeam ? l.career : { ...l.career, budget: l.career.budget - cash, spent: l.career.spent + Math.max(0,cash),
+    career: club !== userTeam ? l.career : { ...l.career, budget: l.career.budget - cash-bonus, spent: l.career.spent + Math.max(0,cash)+bonus,
       tradeBlock: l.career.tradeBlock?.filter(id => !give.includes(id)) },
-    trades: [...(l.trades ?? []), { club, partner, give: [...give], get: [...get], cash, season, date: deal.date, earned, reason }] };
+    trades: [...(l.trades ?? []), {share:offer.share,bonus:offer.bonus,clause:offer.clause, club, partner, give: [...give], get: [...get], cash, season, date: deal.date, earned, reason }] };
   // Even a separate purchase may use the cap or squad slot needed by an open offer.
   if (club === userTeam && inbox(result).length) {
     result.inquiries = result.inquiries!.map(q => q.status === 'pending' && reviewTrade(result,q).issue

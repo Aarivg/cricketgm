@@ -1,3 +1,4 @@
+import {Tour} from './Tour.tsx'
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
@@ -19,5 +20,6 @@ export function WorldLeagues(props:{l:League;game:DynastyGame;onPlayer:(id:strin
  return <section><h2>World leagues</h2><p>Unsigned overseas players compete on the circuit. Simulated appearances build form and influence auction bids. Rankings value a wicket at 20 runs.</p>
  <div className="gm-filters"><select aria-label="Competition" value={event} onChange={e=>pick(e.target.value)}>{foreignEvents.map(x=><option key={x}>{x}</option>)}</select>
  <select aria-label="Year" value={year} onChange={e=>set(+e.target.value)}>{[l.season,...l.history.map(x=>x.season).filter(x=>x!==l.season)].map(x=><option key={x}>{x}</option>)}</select></div>
+ {year<2027?<p>Overseas scorecard coverage begins with the 2027 career.</p>:<Tour fixed key={event+year} event={event} year={year} seed={l.seed} fraction={year===l.season?completed/Math.max(1,total):1}/>}
  <Grid headers={['Player','Country','Games','Runs','SR','W','Econ']} rows={rows.map(x=>[<PName p={x.p} onOpen={props.onPlayer}/>,x.p.country,x.games,x.runs,x.rate,x.wickets,x.economy||'—'])}/></section>;
 }

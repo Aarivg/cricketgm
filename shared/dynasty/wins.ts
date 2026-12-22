@@ -2,6 +2,7 @@ import type { LiveBall } from './match.ts';
 import type { ClubStats } from './types.ts';
 export function wins(lines: ClubStats[]) {
   let wpa = 0,
+    first = 0,
     clutch = 0,
     tracked = false,
     games = 0,
@@ -12,6 +13,7 @@ export function wins(lines: ClubStats[]) {
   for (const s of lines) {
     games += s.m;
     if (s.wpa !== undefined) {
+      first += s.firstWpa ?? 0;
       tracked = true;
       wpa += s.wpa;
       clutch += s.clutchWpa ?? 0;
@@ -21,32 +23,50 @@ export function wins(lines: ClubStats[]) {
     if (s.catches !== undefined) field += (2 * (s.catches - 0.3 * s.m)) / 65;
     pay += s.salary ?? 0;
   }
-  return { tracked, wpa, clutch, games, bat, bowl, field, total: bat + bowl + field, pay };
+  return { tracked, first, wpa, clutch, games, bat, bowl, field, total: bat + bowl + field, pay };
 }
 
-/** Approximate chase chances from balls, wickets and target. No super overs. */
-export function chaseImpact(feed: LiveBall[]) {
-  const totals = new Map<string, { wpa: number; clutch: number }>();
-  const chance = (balls: number, wkts: number, need: number) => {
-    if (need <= 0) return 1;
-    if (balls <= 0 || wkts >= 10) return need === 1 ? 0.5 : 0;
-    const par = balls * (1.48 + 0.14 * (1 - balls / 120)) * Math.min(1, ((10 - wkts) * 17) / balls) ** 0.58;
-    return 1 / (1 + Math.exp((need - 0.5 - par) / (1.25 * Math.sqrt(balls))));
-  };
-  let prior: number | undefined;
+/** Neutral-strength projection for the first batting side, sampled after each over. */
+export function odds(b: LiveBall, limit = 120) {
+  const left = Math.max(0, limit - b.balls);
+  const par = (n: number, w: number) =>
+    n * (1.48 + 0.14 * (1 - n / limit)) * Math.min(1, ((10 - w) * 17) / Math.max(n, 1)) ** 0.58;
+  if (b.innings === 1) {
+    const projected = b.runs + par(left, b.wkts);
+    return 1 / (1 + Math.exp((par(limit, 0) - projected) / (1.25 * Math.sqrt(limit + left))));
+  }
+  const need = (b.target ?? 0) - b.runs;
+  if (need <= 0) return 0;
+  if (!left || b.wkts >= 10) return need === 1 ? 0.5 : 1;
+  return 1 / (1 + Math.exp((par(left, b.wkts) - need + 0.5) / (1.25 * Math.sqrt(left))));
+}
+export function curve(feed: LiveBall[], limit: number) {
+  const points = [50];
+  for (const [i, b] of feed.entries()) {
+    if (b.innings > 2) break;
+    if ((!b.wide && b.balls % 6 === 0) || feed[i + 1]?.innings !== b.innings)
+      points.push(Math.round(100 * odds(b, limit)));
+  }
+  return points;
+}
+export function chaseImpact(feed: LiveBall[], limit = 120) {
+  const totals = new Map<string, { wpa: number; first: number; clutch: number }>();
+  let previous = 0.5;
   for (const b of feed) {
-    if (b.innings !== 2 || !b.target || !b.bowler || !b.batter) continue;
-    prior ??= chance(120, 0, b.target);
-    const now = chance(120 - b.balls, b.wkts, b.target - b.runs);
+    if (b.innings > 2 || !b.bowler || !b.batter) continue;
+    const prob = odds(b, limit);
+    const prior = b.innings === 1 ? previous : 1 - previous,
+      now = b.innings === 1 ? prob : 1 - prob;
     const credit = (id: string, delta: number) => {
-      const row = totals.get(id) ?? { wpa: 0, clutch: 0 };
-      row.wpa += delta;
-      if (b.balls > 90 && prior! >= 0.2 && prior! <= 0.8) row.clutch += delta;
+      const row = totals.get(id) ?? { wpa: 0, first: 0, clutch: 0 };
+      if (b.innings === 1) row.first += delta;
+      else row.wpa += delta;
+      if (b.innings === 2 && b.balls > limit - 30 && prior! >= 0.2 && prior! <= 0.8) row.clutch += delta;
       totals.set(id, row);
     };
     if (!b.wide) credit(b.batter.id, now - prior);
     credit(b.bowler.id, prior - now);
-    prior = now;
+    previous = prob;
   }
   return totals;
 }

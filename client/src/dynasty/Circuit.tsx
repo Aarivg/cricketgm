@@ -1,3 +1,4 @@
+import {Tour} from './Tour.tsx'
 import { seasonProgress } from '../../../shared/dynasty/season.ts';
 import { useMemo, useState } from 'react';
 import { competitions, domestic, circuitForm } from '../../../shared/dynasty/development.ts';
@@ -20,7 +21,7 @@ export function Circuit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}) {
     <h2>Domestic circuit · {current ? l.season : l.developed}</h2>
     <p className="muted">Simulated results for real players outside IPL squads. Each completed league round updates the reports. Open a name to scout a player before the auction.</p>
     <div className="filters">
-      <label className="field">Competition<select value={event} onChange={e=>setEvent(e.target.value)}>
+      <label className="field">Competition<select aria-label="Competition" value={event} onChange={e=>setEvent(e.target.value)}>
         {competitions.map(name=><option key={name}>{name}</option>)}
       </select></label>
       <label className="field">Leaders<select value={sort} onChange={e=>setSort(e.target.value==='runs'?'runs':'wickets')}>
@@ -28,6 +29,7 @@ export function Circuit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}) {
       </select></label>
       <label className="check"><input type="checkbox" checked={young} onChange={()=>setYoung(!young)}/>Age 23 or younger</label>
     </div>
+    <Tour key={event} event={event} seed={l.seed} year={current?l.season:l.developed} fraction={current?completed/Math.max(1,total):1}/>
     {!rows.length ? <p>{current && completed===0?'Complete the first round to see performances.':'No eligible players for this filter.'}</p> :
       <div className="scroll"><table className="stats card"><thead><tr>
         {['Player','Age','M','Runs','SR','W','Econ','Circuit form'].map(h=><th key={h}>{h}</th>)}

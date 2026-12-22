@@ -1,4 +1,4 @@
-import { staffRoles,candidates } from './staff.ts';
+import { staffRoles,candidates,terms } from './staff.ts';
 import { departments,level } from './departments.ts';
 import { starFloor } from './tradeValue.ts';
 import { isMoney } from '../money.ts';
@@ -64,7 +64,17 @@ export function listForTrade(l: League, id: string) {
 export function thirdClubOptions(l: League, target: DPlayer, give: DPlayer) {
   return Object.keys(l.teams).filter(t => t !== l.userTeam && t !== target.contract?.teamId)
     .flatMap(t => tradeList(l,t))
-    .filter(q => overall(q) <= overall(give) + 2 && q.overseas === give.overseas);
+    .filter(q => overall(q) <= overall(give) + 2 && q.overseas === give.overseas)
+    .filter(q=>{
+      if(!target.contract||!give.contract||!q.contract)return false;
+      const receiving=q.contract.teamId, seller=target.contract.teamId;
+      const trial={...l,players:{...l.players,
+        [target.id]:{...target,contract:null},
+        [give.id]:{...give,contract:{...give.contract,teamId:receiving}},
+        [q.id]:{...q,contract:{...q.contract,teamId:seller}},
+      }};
+      return [receiving,seller].every(id=>!purseEffect(trial,id,{release:[],retain:[]}).problems.length);
+    });
 }
 
 export function tradeGrade(l: League, target: DPlayer, outgoing: string[], fee: number, salary: number) {
@@ -179,7 +189,7 @@ export function rivalSwaps(l:League) {
 export function expansionOptions(l: League) {
   const waves = l.rules.expansion.waves;
   const pending = waves.filter(w => w.teams.some(id => !l.teams[id]));
-  const pair = DEFAULT_RULES.expansion.waves.find(w => w.teams.every(id =>
+  const pair = l.rules.format?(l.rules.format.kind==='custom'&&l.rules.format.clubs.length<=18&&!waves.length?{season:2029,teams:['EXP 1','EXP 2']}:undefined):DEFAULT_RULES.expansion.waves.find(w => w.teams.every(id =>
     !l.teams[id] && !waves.some(v => v.teams.includes(id))));
   let year = l.season + Number(l.phase !== 'offseason');
   for (const wave of pending) year = nextMegaAfter(l.rules, Math.max(year,wave.season)-1)+1;
@@ -215,12 +225,18 @@ export function invest(l:League,id:string){
  return update(l,{departments:{...l.career.departments,[id]:level(l,id)+1}},50);
 }
 
-export function hire(l:League,role:string,name:string){
+export function hire(l:League,role:string,name:string,years=1,offer?:number){
+ const staffDeals={...l.career.staffDeals};
  const staff={...l.career.staff};
- if(!name){delete staff[role];return update(l,{staff});}
+ if(!name){delete staff[role];delete staffDeals[role];return update(l,{staff,staffDeals});}
  const candidate=candidates(l,role).find(c=>c.name===name);
  if(!candidate||!Object.hasOwn(staffRoles,role)||l.phase!=='season'||staff[role]||Object.values(staff).includes(name))throw new RuleError('Unavailable staff member.');
- return update(l,{staff:{...staff,[role]:name}},candidate.cost);
+ if(!Number.isInteger(years)||years<1||years>3||l.season+years-1>l.rules.finalSeason)throw new RuleError('Choose an available contract length.');
+ const quote=terms(l,role,name,candidate.cost,years);
+ const pay=offer??quote.floor;
+ if(!Number.isSafeInteger(pay)||pay<quote.floor)throw new RuleError(name+' counters at ₹'+quote.floor+' lakh per season.');
+ staffDeals[role]={until:l.season+years-1,pay};
+ return update(l,{staff:{...staff,[role]:name},staffDeals},pay*years);
 }
 
 export function extendDeal(l:League,id:string):League{

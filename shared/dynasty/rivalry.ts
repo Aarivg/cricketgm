@@ -8,7 +8,7 @@ export function archiveMatch(f: Fixture) {
   const m = f.result!;
   const [a,b] = m.innings;
   const close = !!m.superOver || (a.runs >= b.runs ? a.runs-b.runs <= 5 : b.wkts >= 8 || b.balls >= 118);
-  return { id:f.id, date:f.date, stage:f.stage, home:f.home, away:f.away, winner:m.winner,
+  return { odds:m.odds,first:a.teamId,id:f.id, date:f.date, stage:f.stage, home:f.home, away:f.away, winner:m.winner,
     margin:m.margin, best:m.best, close, superOver:!!m.superOver,
     score:m.innings.map(i=>i.teamId+' '+i.runs+'/'+i.wkts).join(' · ') };
 }
