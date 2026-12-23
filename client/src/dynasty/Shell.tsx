@@ -9,7 +9,7 @@ import { inbox } from '../../../shared/dynasty/trades.ts';
 import { draftDone, nextFixture, nextUserFixture } from '../../../shared/dynasty/league.ts';
 import type { Fixture, League } from '../../../shared/dynasty/types.ts';
 import { store } from '../util.ts';
-import { Dialog, Paddle } from '../ui.tsx';
+import { Dialog, Paddle, teamStyle } from '../ui.tsx';
 import type { AuctionOptions } from './AuctionParts.tsx';
 import type { DynastyGame, DynastyView } from './game.ts';
 import { inningsScore, niceDate, stageName, teamName } from './parts.tsx';
@@ -125,6 +125,31 @@ interface Props {
   navigate: (id: HubTab) => void; menu: () => void;
   onPlayer: (id: string) => void; onTeam: (id: string) => void; onMatch: (f: Fixture) => void;
 }
+function PageTabs({links,tab,names,go,offers}:{links:HubTab[],tab:HubTab,names:Map<HubTab,string>,go:Props['navigate'],offers:number}){
+ const ref=useRef<HTMLElement>(null)
+ const [limit,setLimit]=useState(6)
+ useEffect(()=>{
+   const bar=ref.current
+   if(!bar)return
+   const observer=new ResizeObserver(([entry])=>{
+     const width=entry!.contentRect.width
+     setLimit(width<345?1:width<480?2:width<660?3:width<850?4:6)
+   })
+   observer.observe(bar)
+   return ()=>observer.disconnect()
+ },[])
+ const visible=links.slice(0,limit)
+ const extra=links.slice(limit)
+ const more=extra.includes(tab)
+ const label=(id:HubTab)=>subLabels[id]??labels[id]??names.get(id)
+ return <nav ref={ref} className="subnav" aria-label="Related pages">
+ {visible.map(id=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}>{label(id)}{id==='proposals'&&offers>0?' ('+offers+')':''}</button>)}
+ {!!extra.length&&<select title={more?label(tab):"More pages"} aria-label="More pages" aria-current={more?'page':undefined} value={more?tab:''} onChange={e=>go(e.target.value as HubTab)}>
+ <option disabled value="">More</option>{extra.map(id=><option key={id} value={id}>{label(id)}</option>)}
+ </select>}
+ </nav>
+}
+
 function ScoreStrip({ l, onMatch }: { l: League; onMatch: Props['onMatch'] }) {
   const [preview, setPreview] = useState<Fixture | null>(null);
   const venue = preview && venueFor(l, preview);
@@ -137,12 +162,12 @@ function ScoreStrip({ l, onMatch }: { l: League; onMatch: Props['onMatch'] }) {
     if (el) el.scrollLeft = Math.max(0, (el.querySelector<HTMLElement>('[data-next]')?.offsetLeft ?? el.scrollWidth) - el.clientWidth / 2);
   }, [games.find(f => !f.result)?.id]);
   return <><div className="gm-strip" role="region" aria-label={teamName(l.userTeam) + " fixtures"} ref={strip}>{games.map(f =>
-    <button key={f.id} className={f.home === l.userTeam || f.away === l.userTeam ? 'is-mine' : ''}
-      data-next={!f.result || undefined} onClick={() => f.result ? onMatch(f) : setPreview(f)}>
-      <span>{niceDate(f.date)}<small>{f.result ? f.result.superOver ? 'SO' : 'FT' : stageName(l, f)}</small></span>
+    <button key={f.id} className={f.result ? 'final-score' : ''}
+      data-next={f === games[played.length] || undefined} aria-label={niceDate(f.date)+', '+f.home+' vs '+f.away+(f.result?', open scorecard':', preview match')} onClick={() => f.result ? onMatch(f) : setPreview(f)}>
+      <span>{niceDate(f.date)}<small>{f.result ? f.result.winner==='NR'?'NR':f.result.superOver ? 'SO' : 'Final' : f===games[played.length]?'Next':stageName(l, f)}</small></span>
       {[f.home, f.away].map(id => {
         const i = f.result?.innings.find(x => x.teamId === id);
-        return <span key={id} className={f.result?.winner === id ? 'won' : ''}>{id}<b>{i ? inningsScore(i) : '–'}</b></span>;
+        return <span key={id} className={f.result?.winner === id ? 'won' : ''}><i style={teamStyle(id)} aria-hidden="true"/>{id}<b>{i ? inningsScore(i) : '–'}</b></span>;
       })}
     </button>)}</div>
     {preview && venue && <Dialog title={stageName(l, preview) + ' · ' + niceDate(preview.date)} onClose={() => setPreview(null)}>
@@ -293,14 +318,14 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
       </div>
       <div className="gm-date"><button className="current-club" title={teamName(l.userTeam)} onClick={() => onTeam(l.userTeam)}><Paddle id={l.userTeam} size="s"/>{teamName(l.userTeam)}</button><strong>{l.season}</strong> <span>{phase}</span></div>
       {unread>0&&<button className="quick-inbox" aria-label={'Inbox, '+unread+' new'} onClick={()=>go('inbox')}><Icon name="news"/>{unread}</button>}
-      <button className="gm-search" aria-label="Search league" onClick={() => setPopup('search')}><Icon name="search"/><span>Search league</span><kbd>/</kbd></button>
+      <button className="gm-search" aria-label="Search league" onClick={() => setPopup('search')}><Icon name="search"/><span>Search players, teams, pages</span><kbd>/</kbd></button>
       <span className={'save save-' + view.save.state} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>
       <button className="btn btn-quiet" onClick={() => { setPopup(null); menu(); }}>Menu</button>
     </header>
     {popup === 'nav' && <button className="gm-scrim" aria-label="Close navigation" onClick={() => setPopup(null)}/>}
     <nav ref={nav} className={'gm-nav' + (popup === 'nav' ? ' open' : '')} aria-label="League pages">
       <button className="switch-league" title="Switch league" disabled={view.busy} onClick={switchLeague}>
-        <Icon name="trades"/><span>Switch league</span>
+        <Icon name="trades"/><span>Switch League</span>
       </button>
       {groups.map(([group, items]) => {
         const closed = folded.includes(group);
@@ -327,7 +352,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
       {view.live && tab !== 'home' && <p className="toast">Squads update when you start the season. <button className="linkish" onClick={() => go('home')}>Auction results</button></p>}
       {!hideScores && l.fixtures.length > 0 && <ScoreStrip l={l} onMatch={onMatch}/>}
       {tab!=='home'&&<><h1 className="gm-title">{labels[current]??names.get(current)??names.get(tab)}</h1>
-      {links.length>1&&<nav className="subnav" aria-label="Related pages">{links.map(id=><button key={id} aria-current={tab===id?'page':undefined} onClick={()=>go(id)}>{subLabels[id]??names.get(id)}{id==='proposals'&&offers>0?' ('+offers+')':''}</button>)}</nav>}</>}
+      {links.length>1&&<PageTabs links={links} tab={tab} names={names} go={go} offers={offers}/>}</>}
       {children}
     </main>
     {popup === 'search' && <Search l={l} pages={pages} go={go} player={onPlayer} team={onTeam} close={() => setPopup(null)}/>}

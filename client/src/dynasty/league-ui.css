@@ -1,0 +1,433 @@
+/* League navigation and score ticker */
+.gm-shell,
+.gm-start {
+  --link: #0666cd;
+  --haze: #58616b;
+  --line: #dee2e6;
+  --rail: #ced4da;
+  --chrome: #222a35;
+  --chalk: #212529;
+  color: var(--chalk);
+  letter-spacing: normal;
+}
+.gm-shell {
+  --side: 13.25rem;
+  --gap: 18px;
+  padding-top: var(--top);
+}
+.gm-shell .gm-top,
+.gm-start .career-home .gm-launch {
+  background: var(--chrome);
+  color: #fff;
+  border: 0;
+  box-shadow: none;
+}
+.gm-shell .gm-top .gm-brand,
+.gm-start .gm-brand {
+  letter-spacing: -0.035em;
+  color: white;
+}
+:is(.gm-top, .gm-launch) .gm-brand :is(svg, strong) {
+  color: #62dda1;
+}
+.gm-top .gm-date > span,
+.gm-top .save-saved {
+  color: #ced4da;
+}
+.gm-top .save:not(.save-saved) {
+  color: #ffd983;
+}
+.gm-shell .gm-top .btn-quiet,
+.gm-shell .gm-top .quick-inbox:not(.btn) {
+  color: #fff;
+}
+.gm-shell .gm-top .gm-search:not(.btn) {
+  background: #363e48;
+  border: 1px solid #626a72;
+  color: #f0f2f5;
+  border-radius: 4px;
+  width: min(23vw, 315px);
+  white-space: nowrap;
+}
+.gm-top .gm-search kbd {
+  border-color: #78838e;
+}
+.gm-shell .gm-top > button:not(.gm-scrim):hover,
+.gm-shell .gm-top .current-club:hover {
+  background: #43505e;
+  color: white;
+}
+.gm-shell .gm-top .gm-play .btn-main {
+  background: #17854e;
+  font-size: 1.04rem;
+  font-weight: 600;
+  border-color: #2aa669;
+}
+.gm-top :focus-visible {
+  outline: 2px solid #85cdff;
+}
+.gm-shell .gm-top .gm-actions button {
+  color: var(--chalk);
+  font-weight: 450;
+  padding-block: 8px;
+}
+.gm-shell .gm-nav {
+  background: #f8f9fa;
+  border-right: 1px solid var(--line);
+  padding-top: 6px;
+}
+.gm-shell .gm-nav button:not(.btn) {
+  font-size: 1.025rem;
+  padding: 6px 16px;
+  min-height: 34px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: #212529;
+}
+.gm-shell .gm-nav .group-toggle:not(.btn) {
+  font-size: 0.89rem;
+  font-weight: 550;
+  letter-spacing: 0;
+  margin: 11px 0 1px;
+  gap: 6px;
+  color: #5a5f64;
+}
+.gm-nav .group-toggle[aria-expanded='true']::before {
+  border: 6px solid transparent;
+  border-top: 6px solid;
+  transform: translateY(3px);
+}
+.gm-shell .gm-nav button[aria-current]:not(.btn) {
+  color: #086bde;
+  font-weight: 550;
+  background: #e9ecef;
+}
+.gm-shell .gm-strip button:not(.btn) {
+  padding: 5px 12px 7px;
+  flex-basis: 126px;
+  line-height: 1.36;
+  font-weight: 550;
+  color: #22272e;
+}
+.gm-strip button > span > i {
+  background: var(--team);
+  width: 9px;
+  height: 9px;
+  align-self: center;
+  border-radius: 50%;
+  margin-right: 6px;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.gm-strip button > span > b {
+  margin-left: auto;
+  font-weight: 500;
+}
+.gm-strip .final-score span:not(:first-child, .won) {
+  color: #626c75;
+}
+.gm-strip .won,
+.gm-strip .won b {
+  color: #111;
+  font-weight: 750;
+}
+.gm-strip [data-next] {
+  box-shadow: inset 0 -3px #198754;
+  background: #f1faf4 !important;
+}
+.gm-strip [data-next] small {
+  color: #086b3a;
+  font-weight: 700;
+}
+.gm-shell .gm-title {
+  font-size: 1.85rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  margin-bottom: 12px;
+}
+.gm-shell .subnav {
+  position: relative;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  gap: 0;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px #ced4da;
+  margin-bottom: 16px;
+}
+.gm-shell .subnav :is(button, select) {
+  font: 500 1rem/1.4 var(--body);
+  min-height: 38px;
+  padding: 7px 14px;
+  color: var(--link);
+  border-radius: 5px 5px 0 0;
+  border: 1px solid transparent;
+  background-color: transparent;
+  flex: none;
+}
+.gm-shell .subnav select {
+  padding-right: 28px;
+  width: auto;
+}
+.gm-shell .subnav :is(button, select):hover {
+  border-color: #dee2e6;
+  background-color: #f8f9fa;
+}
+.gm-shell .subnav [aria-current] {
+  border-color: #ced4da #ced4da white;
+  background-color: white;
+  color: #212529;
+}
+.gm-shell .subnav :focus-visible {
+  outline-offset: -3px;
+}
+.gm-shell :is(.linkish, .pname) {
+  color: var(--link);
+  font-weight: 500;
+}
+.gm-shell :is(.linkish, .pname):hover {
+  text-decoration: underline;
+}
+.gm-shell .gm-filters :is(input, select) {
+  border-radius: 4px;
+  border-color: #bfc6cc;
+  font-weight: 400;
+  font-size: 0.97rem;
+}
+.gm-shell .player-filters input[type='search'] {
+  order: 5;
+  margin-left: auto;
+}
+.gm-shell .roster-overview {
+  padding: 0 0 12px;
+  border-top: 0;
+  margin: 0 0 12px;
+  color: #495057;
+}
+.gm-shell .roster-overview :is(b, strong) {
+  color: #212529;
+  font-weight: 600;
+}
+.gm-shell .gm-data {
+  border-radius: 0;
+  border-inline: 0;
+}
+.gm-shell .gm-data .stats th,
+.gm-shell .overview-grid .stats th {
+  background: #edf0f2;
+  border-color: #c4cad0;
+  color: #32383e;
+  font-size: 0.88rem;
+  font-weight: 650;
+  padding-block: 6px;
+}
+.gm-shell .gm-data .stats td {
+  padding-block: 4px;
+  font-size: 0.955rem;
+}
+.gm-shell .gm-data .stats td.sorted {
+  background: #d5eaff7d;
+}
+.gm-shell .gm-data tbody tr:nth-child(even):not(.mine, :hover) {
+  background: #f6f7f8;
+}
+.gm-shell .gm-data .stats tbody tr:hover {
+  background: #dff3ff;
+}
+.gm-shell .gm-data .stats .in-xi td:first-child {
+  border-left: none;
+}
+.gm-shell .gm-data .stats tr.in-xi:has(+ tr:not(.in-xi)) td {
+  border-bottom: 2px solid #198754;
+}
+/* Team page */
+.gm-shell .gm-record {
+  border: 0;
+  margin-bottom: 12px;
+  padding: 0;
+  gap: clamp(10px, 2vw, 34px);
+}
+.gm-record .kit {
+  width: 54px;
+  flex: none;
+}
+.gm-shell .gm-record h1 {
+  font-size: 1.8rem;
+  font-weight: 600;
+}
+.gm-record b {
+  font-size: 1.28rem;
+  font-weight: 600;
+}
+.gm-record small {
+  font-size: 0.9rem;
+}
+.season-forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 15px;
+  font-size: 0.94rem;
+  margin: 0 0 14px;
+  color: var(--haze);
+}
+.gm-shell .overview-grid {
+  gap: 24px;
+  grid-template-columns: 1.06fr 1fr 1fr;
+}
+.gm-shell .overview-grid .desk-column > .gm-panel > header {
+  border-bottom: 1px solid #ced4da;
+  padding: 0 0 6px;
+  margin: 0 0 8px;
+  gap: 6px;
+}
+.gm-shell .overview-grid .gm-panel > header h2 {
+  font-size: 1.24rem;
+  font-weight: 600;
+}
+.gm-shell .overview-grid .desk-column {
+  gap: 22px;
+}
+.gm-shell .overview-grid .gm-panel .vs {
+  margin: 10px 0 14px;
+  gap: 8px;
+}
+.overview-grid .vs .kit {
+  width: 56px;
+  margin: auto;
+}
+.gm-shell .overview-grid .vs-side {
+  font-size: 1rem;
+  font-weight: 600;
+  gap: 4px;
+}
+.gm-shell .overview-grid .next-when {
+  color: #495057;
+  font-weight: 400;
+}
+.gm-shell .overview-grid .stats :is(th, td) {
+  padding: 5px 6px;
+}
+.gm-shell .overview-grid .stats td {
+  font-size: 0.94rem;
+}
+.gm-shell .overview-grid .stats tbody tr:nth-child(even):not(.mine, :hover) {
+  background: #f8f9fa;
+}
+.gm-shell .overview-grid .stats tbody tr:hover {
+  background: #e1f3ff;
+}
+.gm-shell .overview-grid .stats .mine td {
+  background: #cff4fc;
+}
+.gm-shell .overview-grid :is(.xi-table, .next-games) :is(th, td):nth-child(2) {
+  text-align: left;
+}
+.gm-shell .overview-grid .next-games :is(th, td) {
+  text-align: left;
+}
+.gm-shell .xi-table .stats td:first-child {
+  color: #6c757d;
+  width: 22px;
+}
+.gm-shell .xi-table .stats td:nth-child(2) {
+  white-space: normal;
+}
+.gm-shell .gm-form .neutral {
+  color: #495057;
+  background: #eef0f2;
+}
+.gm-start .career-home .gm-launch {
+  padding: 10px 16px;
+  box-shadow: 0 0 0 100vmax var(--chrome);
+  clip-path: inset(0 -100vmax);
+  margin-top: 0;
+}
+.gm-start .career-home {
+  padding-top: 0;
+}
+@media (max-width: 1180px) {
+  .gm-shell .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gm-shell .gm-top .gm-search:not(.btn) {
+    width: auto;
+  }
+}
+@media (max-width: 1050px) {
+  .gm-shell .gm-nav button:not(.btn) {
+    min-height: 42px;
+  }
+  .gm-shell .gm-top .gm-search:not(.btn) span {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .gm-shell {
+    --gap: 12px;
+  }
+  .gm-shell .gm-record {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .gm-shell .gm-record h1 {
+    font-size: 1.45rem;
+  }
+  .gm-record .kit {
+    width: 40px;
+  }
+  .gm-shell .overview-grid {
+    gap: 18px;
+  }
+  .gm-shell .player-filters input[type='search'] {
+    margin-left: 0;
+  }
+  .gm-shell .subnav :is(button, select) {
+    font-size: 0.95rem;
+    padding-inline: 10px;
+  }
+  .gm-shell .subnav select {
+    padding-right: 24px;
+  }
+  .gm-shell .gm-strip button:not(.btn) {
+    flex-basis: 112px;
+    padding: 4px 9px;
+  }
+  .gm-shell .gm-title {
+    font-size: 1.55rem;
+  }
+}
+.gm-choose .kit,
+.slots .kit {
+  width: 40px;
+}
+.roster-overview .kit {
+  width: 32px;
+}
+.gm-shell .subnav select {
+  field-sizing: content;
+  max-width: 100%;
+  flex-shrink: 1;
+  min-width: 74px;
+  text-overflow: ellipsis;
+}
+.gm-shell .subnav button {
+  white-space: nowrap;
+}
+.gm-shell .overview-grid .xi-table .stats {
+  width: 100%;
+}
+@media (min-width: 801px) and (max-width: 1180px) {
+  .gm-shell .overview-grid .desk-column:nth-child(3) {
+    display: flex;
+    grid-column: 1/-1;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .gm-shell .overview-grid .desk-column:nth-child(3) > .gm-panel {
+    flex: 1 1 43%;
+  }
+  .gm-shell .overview-grid .xi-table {
+    order: -1;
+  }
+}

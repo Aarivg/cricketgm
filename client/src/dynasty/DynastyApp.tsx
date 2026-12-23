@@ -1,3 +1,4 @@
+import {Jersey} from './Jersey.tsx'
 import { EraMode } from './EraMode.tsx';
 import { WORLD_OPENING } from '../../../shared/dynasty/worldPlayers.ts';
 import { LivePlayoff } from './LivePlayoff.tsx';
@@ -20,6 +21,7 @@ import { ExpansionDraft } from './Draft.tsx';
 import { Hub } from './Hub.tsx';
 import { Brand, Shell, type HubTab } from './Shell.tsx';
 import './gm.css';
+import './league-ui.css';
 import { Offseason, Recap } from './Offseason.tsx';
 import { PlayerDialog, Scorecard, teamName } from './parts.tsx';
 
@@ -123,7 +125,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
       <ul className="slots">
         {slots?.map((s) => (
           <li key={s.id} style={teamStyle(s.userTeam)}>
-            <Paddle id={s.userTeam} size="m" /><span className="r-name"><strong>{s.name}</strong><small>{s.season}, {PHASE[s.phase] ?? s.phase}. {s.titles ? `${s.titles} title${s.titles > 1 ? 's' : ''}. ` : ''}Saved {new Date(s.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></span>
+            <Jersey id={s.userTeam}/><span className="r-name"><strong>{s.name}</strong><small>{s.season}, {PHASE[s.phase] ?? s.phase}. {s.titles ? `${s.titles} title${s.titles > 1 ? 's' : ''}. ` : ''}Saved {new Date(s.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></span>
             <button className="btn btn-main" onClick={() => onResume(s.id)}>Resume<span className="sr"> {s.name}</span></button>
             <button className="btn btn-quiet" aria-label={`Delete ${s.name}`} onClick={() => setGone(s)}>Delete</button>
           </li>
@@ -137,7 +139,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
         <p className="muted">2027 IPL mini-auction · {SOURCE.auctionPlayers.length+WORLD_OPENING} players in the pool · Play through {DEFAULT_RULES.finalSeason}</p>
         <div className="gm-choose">{[0, 5].map(start => <div key={start}>
           {SOURCE.teams.slice(start,start+5).map(t => <button key={t.id} onClick={() => onNew(t.id)}>
-            <Paddle id={t.id} size="s" />
+            <Jersey id={t.id}/>
             <span>{t.name}<small>{t.retainedPlayers.length} retained · {DEFAULT_RULES.squad.max - t.retainedPlayers.length} open slots</small></span>
             <b>{formatCr(t.remainingPurseLakh)}<small>Purse left</small></b>
           </button>)}

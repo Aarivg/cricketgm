@@ -1,10 +1,11 @@
+import {Jersey} from './Jersey.tsx'
 import { happiness } from '../../../shared/dynasty/morale.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
 import { nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { squadOf } from '../../../shared/dynasty/owners.ts';
 import { moved, tradeOpen } from '../../../shared/dynasty/trades.ts';
-import { Paddle } from '../ui.tsx';
+
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { playerTotals } from '../../../shared/dynasty/clubStats.ts';
 import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
@@ -96,7 +97,7 @@ function TeamSummary({ l, team, editXI }: { l: League; team: string; editXI: () 
   const payroll = squad.reduce((sum,p) => sum + p.contract!.salary,0);
   const active = l.phase === 'season' || l.phase === 'playoffs';
   return <div className="roster-overview">
-    <div><Paddle id={team} size="s"/><strong>{teamName(team)}</strong></div>
+    <div><Jersey id={team}/><strong>{teamName(team)}</strong></div>
     {row && row.played > 0 && <span>{row.wins}–{row.losses} · #{row.rank}</span>}
     <span>Squad <b>{squad.length}/{l.rules.squad.max}</b></span>
     <span>Overseas <b>{squad.filter(p => p.overseas).length}/{l.rules.squad.maxOverseas}</b></span>
@@ -206,11 +207,11 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
       </div>
     </Dialog>}
     {start === 'compare' && <p>Check two or three players below. Your selections stay checked while you change teams or search for a name.</p>}
-    <div className="gm-tabs">{views.filter(v => !(start==='roster'&&v==='Contracts') && (v !== 'Overview' || start === 'roster') && (start !== 'unsigned' || v === 'Ratings' || v === 'Contracts' || v === 'Bios')).map(v => <button key={v} aria-pressed={mode === v} onClick={() => {
-      setMode(v); setSort({ key:'', desc:true }); setIndex(0);
-      if (!l.teams[team]) setTeam('');
-    }}>{v}</button>)}</div>
-    <div className="gm-filters" onChange={() => setIndex(0)}>
+    <div className="gm-filters player-filters" onChange={() => setIndex(0)}>
+      <select aria-label="Table view" value={mode} onChange={e=>{
+        setMode(e.target.value as View); setSort({key:'',desc:true});setIndex(0)
+        if (!l.teams[team]) setTeam('');
+      }}>{views.filter(v => !(start==='roster'&&v==='Contracts') && (v !== 'Overview' || start === 'roster') && (start !== 'unsigned' || v === 'Ratings' || v === 'Contracts' || v === 'Bios')).map(v=><option key={v}>{v}</option>)}</select>
       <input type="search" placeholder="Find a player" aria-label="Find a player" value={q} onChange={e => setQ(e.target.value)}/>
       {stats && <select aria-label="Season" value={year} onChange={e => setYear(+e.target.value)}>
         {years.map(y => <option key={y}>{y}</option>)}<option value="0">Career</option>
