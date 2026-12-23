@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import {motivations} from '../../../shared/dynasty/morale.ts';
 import { worldSource } from '../../../shared/dynasty/worldPlayers.ts';
 import { clubSeason, salaryAt } from '../../../shared/dynasty/clubStats.ts';
@@ -43,7 +44,7 @@ export function Odds({l}:{l:League}) {
   const open = l.fixtures.filter(f=>!f.result && f.stage==='league');
   const bounds = raceBounds(projections,open);
   const scenario = clinchScenario(projections,open,l.userTeam,playoffPlaces(l));
-  const [chosen,setChosen] = useState(l.userTeam);
+  const [chosen,setChosen] = usePageState('Insights.chosen', l.userTeam);
   const mine = projections.find(x=>x.teamId===l.userTeam)!;
   const [runs,setRuns] = useState(185), [against,setAgainst] = useState(160);
   return <details className="adv"><summary>Playoff race · {mine.top.toFixed(1)}% to qualify · {mine.title.toFixed(1)}% to win</summary>
@@ -63,7 +64,7 @@ export function Odds({l}:{l:League}) {
 }
 
 export function FranchiseReport({l,year,onPlayer}:Props & {year:number}) {
-  const [team,setTeam] = useState(l.userTeam);
+  const [team,setTeam] = usePageState('Insights.team', l.userTeam);
   const games = l.history.flatMap(h=>h.games??[]);
   if (l.phase !== 'recap') for (const f of l.fixtures) if (f.result) games.push([f.home,f.away,f.result.winner]);
   const matches = games.filter(([a,b])=>a===team || b===team);

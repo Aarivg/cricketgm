@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import {Jersey} from './Jersey.tsx'
 import {FantasyDraft} from './FantasyDraft.tsx'
 import { RivalBlock } from './RivalBlock.tsx';
@@ -70,7 +71,7 @@ import type { DynastyGame, DynastyView } from './game.ts';
 import { inningsScore, MatchLine, PName, Src, formWord, niceDate, overs, rate, signed, stageName, teamName, txText } from './parts.tsx';
 
 import type { HubTab } from './Shell.tsx';
-interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Fixture) => void; onTeam: (id: TeamId) => void }
+interface P { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void; onMatch: (f: Pick<Fixture, 'id'>, year?: number) => void; onTeam: (id: TeamId) => void }
 
 export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing: boolean) => void; tab: HubTab; setTab: (t: HubTab) => void }) {
   const l = p.view.league;
@@ -164,7 +165,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       default: return <Players key={tab} l={l} game={p.game} start={tab} onPlayer={p.onPlayer} tradeFor={tradeFor} editXI={() => setTab('squad')}/>;
     }
   }
-  return <div className="dyn-page">
+  return <div key={tab} className="dyn-page">
     {page()}
   </div>;
 }
@@ -338,7 +339,7 @@ function Squad({ game, view, onPlayer, onEditing }: P & { onEditing: (editing: b
   const locked = l.phase !== 'season' && l.phase !== 'playoffs';
   const current = lineupFor(l, l.userTeam, date).ids;
   const own = l.teams[l.userTeam]!.lineup !== null;
-  const [draft, setDraft] = useState<string[] | null>(null);
+  const [draft, setDraft] = usePageState<string[] | null>('Squad.draft.' + l.season + l.userTeam, null);
   const editing = draft !== null;
   useEffect(() => {
     onEditing(editing);
@@ -407,9 +408,9 @@ const Check = ({ ok, children }: { ok: boolean; children: React.ReactNode }) => 
 
 function Fixtures({ view, onMatch, onTeam }: P) {
   const l = view.league;
-  const [team,setTeam] = useState(l.userTeam);
-  const [scope,setScope] = useState('All matches');
-  const [round,setRound] = useState('');
+  const [team,setTeam] = usePageState('Hub.team', l.userTeam);
+  const [scope,setScope] = usePageState('Hub.scope', 'All matches');
+  const [round,setRound] = usePageState('Hub.round', '');
   const matches = l.fixtures.filter(f => (!team || f.home === team || f.away === team) &&
     (scope === 'All matches' || (scope === 'Results' ? !!f.result : !f.result)) &&
     (!round || round === stageName(l,f)));
@@ -447,7 +448,7 @@ function Fixtures({ view, onMatch, onTeam }: P) {
           <td>{m ? <button className="linkish" onClick={() => onMatch(f)}>
             {team && <b className={m.winner === team ? 'trade-ready' : 'trade-error'}>{m.winner === team ? 'W' : 'L'} · </b>}
             {m.winner} {m.superOver ? 'won in a Super Over' : 'by ' + m.margin.split(',')[0]}
-          </button> : forecast(`${l.seed}|match|${f.id}`,venue,l.rules).text}</td>
+          </button> : <button className="linkish" onClick={() => onMatch(f)}>{forecast(`${l.seed}|match|${f.id}`,venue,l.rules).text}</button>}</td>
           <td>{ground(venue).name}</td>
         </tr>;
       })}</tbody></table>
@@ -477,8 +478,8 @@ function Table({ view, onTeam, onMatch }: P) {
 function Stats({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
   const l = view.league;
   const seasons = [...new Set([...l.history.map((h) => h.season), ...(l.fixtures.some((f) => f.result) ? [l.season] : [])])].sort((a, b) => b - a);
-  const [season, setSeason] = useState(seasons[0] ?? l.season);
-  const [mine, setMine] = useState(false);
+  const [season, setSeason] = usePageState('Hub.season', seasons[0] ?? l.season);
+  const [mine, setMine] = usePageState('Hub.mine', false);
   const pick = (k: 'runs' | 'wkts') => leaders(l, season, k, mine ? l.userTeam : undefined).slice(0, 15);
   if (!seasons.length) return <p className="muted">Player stats appear after the first match.</p>;
   return (
@@ -498,10 +499,10 @@ function Stats({ view, onPlayer }: Pick<P, 'view' | 'onPlayer'>) {
 const RECORDS: [RecordKey, string][] = [['teamTotal', 'Highest total'], ['lowTotal', 'Lowest all-out total'], ['innings', 'Highest score'], ['bowling', 'Best bowling'], ['seasonRuns', 'Most runs in a season'], ['seasonWickets', 'Most wickets in a season']];
 export function History({ view, onPlayer, initial = 'Seasons' }: Pick<P, 'view' | 'onPlayer'> & { initial?: string }) {
   const l = view.league;
-  const [page,setPage] = useState(initial);
+  const [page,setPage] = usePageState('Hub.page', initial);
   const seasons = [...new Set(l.transactions.map((t) => t.season))].sort((a, b) => b - a);
-  const [season, setSeason] = useState(l.season);
-  const [team, setTeam] = useState<TeamId>(l.userTeam);
+  const [season, setSeason] = usePageState('Hub.season', l.season);
+  const [team, setTeam] = usePageState<TeamId>('Hub.team', l.userTeam);
   const moves = l.transactions.filter((t) => t.season === season && t.teamId === team);
   const order: Transaction['type'][] = ['retained', 'renewed', 'transferred', 'drafted', 'bought', 'signed', 'released', 'expired', 'retired', 'opening'];
   const titles = Object.keys(l.teams).map((id) => [id, l.history.filter((h) => h.champion === id).length] as const).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);

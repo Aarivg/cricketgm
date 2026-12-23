@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import {affiliateProgress} from '../../../shared/dynasty/affiliate.ts'
 import {networkOf} from '../../../shared/dynasty/tours.ts'
 
@@ -6,15 +7,14 @@ import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 import { PName } from './parts.tsx';
-import { useState } from 'react';
 import { foreignEvents, domestic } from '../../../shared/dynasty/development.ts';
 import { seasonProgress } from '../../../shared/dynasty/season.ts';
 
 export function WorldLeagues(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
 
-  const [year, set] = useState(l.season),
-    [event, pick] = useState(foreignEvents[l.affiliate?.index ?? 0]!);
+  const [year, set] = usePageState('WorldLeagues.year', l.season),
+    [event, pick] = usePageState('WorldLeagues.event', foreignEvents[l.affiliate?.index ?? 0]!);
   const { completed } = seasonProgress(l.fixtures);
   const rows = Object.values(l.players)
     .flatMap((p) => {

@@ -1,5 +1,5 @@
+import { usePageState } from './useLeaguePage.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
-import { useState } from 'react';
 import type { DPlayer, GradeChange, League } from '../../../shared/dynasty/types.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
 
@@ -25,7 +25,7 @@ function Grade({name,grade,balls}:{name:string;grade:GradeChange;balls:number}) 
 export function Development({l,p}:{l:League;p:DPlayer}) {
   const outlook = projection(l,p);
   const history = [...p.progress].reverse();
-  const [year,setYear] = useState(history[0]?.season);
+  const [year,setYear] = usePageState('Development.year', history[0]?.season);
   const row = history.find(c=>c.season===year) ?? history[0];
   const latest = p.seasons.find(s=>s.season===l.season);
   const stats = p.seasons.find(s=>s.season===row?.season);

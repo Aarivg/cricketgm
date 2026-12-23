@@ -1,3 +1,5 @@
+import { PageState, useLeaguePage } from './useLeaguePage.ts';
+import { DetailPage } from './DetailPage.tsx';
 import {Jersey} from './Jersey.tsx'
 import { EraMode } from './EraMode.tsx';
 import { WORLD_OPENING } from '../../../shared/dynasty/worldPlayers.ts';
@@ -23,7 +25,7 @@ import { Brand, Shell, type HubTab } from './Shell.tsx';
 import './gm.css';
 import './league-ui.css';
 import { Offseason, Recap } from './Offseason.tsx';
-import { PlayerDialog, Scorecard, teamName } from './parts.tsx';
+import { PlayerPage, Scorecard, teamName } from './parts.tsx';
 
 const MAX_SLOTS = 8;
 const PHASE: Record<string, string> = { auction: 'auction', season: 'regular season', playoffs: 'playoffs', recap: 'season finished', offseason: 'offseason decisions', draft: 'expansion draft' };
@@ -209,32 +211,50 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
 function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const view = useSyncExternalStore(game.subscribe, game.getView);
   const l = view.league;
-  const [player, setPlayer] = useState<string | null>(null);
-  const [match, setMatch] = useState<Fixture | null>(null);
-  const [team, setTeam] = useState<string | null>(null);
+  const { page, tab, visit, back, entry } = useLeaguePage(l.id);
+  const setTeam = (id: string) => visit({ kind: 'team', id });
+  const setPlayer = (id: string) => visit({ kind: 'player', id });
+  const setMatch = (f: Pick<Fixture, 'id'>, year = l.season) => visit({ kind: 'scorecard', id: f.id, year });
   const [editing, setEditing] = useState(false);
   const [options, setOptions] = useState<AuctionOptions>({ pace: 'standard', breaks: false });
-  const [tab, setTab] = useState<HubTab>('home');
   const [menu, setMenu] = useState(false);
-  const navigate = (t: HubTab) => { game.hush(); setTab(t); window.scrollTo(0, 0); };
+  const navigate = (t: HubTab) => { game.hush(); visit({ kind: 'tab', tab: t }); };
   const [copied, setCopied] = useState('');
-  const stage = `${l.season}|${l.phase}|${view.live?.phase === 'complete'}`;
-  useEffect(() => { window.scrollTo(0, 0); setTab('home'); }, [stage]);
+  useEffect(() => { setMenu(false); }, [entry]);
   const live = view.live && view.live.phase !== 'complete' && view.auction;
   const data = game.gameData();
 
   const hub = <Hub onEditing={setEditing} game={game} view={view} tab={tab} setTab={navigate} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
-  const body = view.broadcast ? <LivePlayoff match={view.broadcast} game={game} onScorecard={setMatch} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
+  function detailPage() {
+    if (page.kind === 'tab') return null;
+    if (page.kind === 'scorecard') return <Scorecard key={page.year + page.id} l={l} year={page.year} id={page.id} onClose={back} onPlayer={setPlayer}/>;
+    if (page.kind === 'team' && Object.hasOwn(l.teams, page.id)) {
+      return <TeamPage key={page.id} l={l} id={page.id} onClose={back} onPlayer={setPlayer}/>;
+    }
+    if (page.kind === 'player' && Object.hasOwn(l.players, page.id)) {
+      const club = l.players[page.id]!.contract?.teamId;
+      return <PlayerPage key={page.id} game={game} l={l} id={page.id} onClose={back}>
+        {club && <div className="mail-tools">
+          <button className="btn btn-line" onClick={() => setTeam(club)}>View team</button>
+          {club === l.userTeam && l.phase === 'season' && <button className="btn btn-line" onClick={() => navigate('trainingPlans')}>Training & tactics</button>}
+        </div>}
+      </PlayerPage>;
+    }
+    return <DetailPage title="Page unavailable" onClose={back}>This page could not be found in this league.</DetailPage>;
+  }
+  const detail = detailPage();
+  const broadcast = view.broadcast;
+  const body = broadcast ? <LivePlayoff match={broadcast} game={game} onScorecard={f => { game.leaveBroadcast(); setMatch(f); }} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
     ? <Auction g={{ ...view.auction!, leave: onLeave }} />
-    : tab !== 'home' ? hub
+    : detail ?? (tab !== 'home' ? hub
       : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction options={options} setOptions={setOptions} game={game} view={view} onPlayer={setPlayer} />)
         : l.phase === 'draft' ? <ExpansionDraft game={game} view={view} onPlayer={setPlayer} />
         : l.phase === 'offseason' ? <Offseason game={game} view={view} onPlayer={setPlayer} />
           : l.phase === 'recap' ? <Recap game={game} view={view} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} onHistory={() => navigate('history')} />
-            : hub;
+            : hub);
   const text = () => makeExport(l, view.live, new Date().toISOString());
   const content = <>
-      {view.broadcast && (
+      {broadcast && (
         <header className="bar dyn-bar" style={teamStyle(l.userTeam)}>
           <Paddle id={l.userTeam} size="s" /><span className="dyn-title"><strong>{l.name}</strong><small>{l.season}, {PHASE[l.phase]}</small></span>
           <span className={`save save-${view.save.state}`} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>
@@ -247,14 +267,11 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   </>;
   return (
     <GameDataContext.Provider value={data}>
-      {live || view.broadcast ? content :
-        <Shell switchLeague={() => { if (view.save.state === 'failed' || view.save.state === 'conflict') setMenu(true); else onLeave(); }} editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
+      <PageState value={entry}>
+      {live || broadcast ? content :
+        <Shell detail={!!detail} switchLeague={() => { if (view.save.state === 'failed' || view.save.state === 'conflict') setMenu(true); else onLeave(); }} editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
           onPlayer={setPlayer} onTeam={setTeam} onMatch={setMatch}>{content}</Shell>}
-      {team && !live && <TeamPage l={l} id={team} onClose={() => setTeam(null)} onPlayer={setPlayer} />}
-      {player && <PlayerDialog key={player} game={game} l={l} id={player} onClose={() => setPlayer(null)}>
- {l.phase==='season'&&l.players[player]?.contract&&<div className="mail-tools"><button className="btn btn-line" onClick={()=>{setPlayer(null);setTeam(l.players[player]!.contract!.teamId)}}>View team</button>
- {l.players[player]!.contract!.teamId===l.userTeam&&<button className="btn btn-line" onClick={()=>{setPlayer(null);navigate('trainingPlans')}}>Training & tactics</button>}</div>}</PlayerDialog>}
-      {match && <Scorecard l={l} f={match} onClose={() => setMatch(null)} />}
+      </PageState>
       {menu && (
         <Dialog title={l.name} onClose={() => { setMenu(false); setCopied(''); }}>
           <p>Saved after every match and decision. Seed <code>{l.seed}</code>.</p>

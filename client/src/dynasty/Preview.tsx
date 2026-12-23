@@ -1,10 +1,11 @@
-import { useMemo,useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
+import { useMemo } from 'react';
 import { forecasts } from '../../../shared/dynasty/analytics.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import { PName } from './parts.tsx';
 
 export function Preview({l,onTeam,onPlayer}:{l:League;onTeam:(id:string)=>void;onPlayer:(id:string)=>void}){
-  const [year,setYear]=useState(l.season);
+  const [year,setYear]=usePageState('Preview.year', l.season);
   const preview=l.previews?.find(p=>p.season===year);
   const end=l.history.find(h=>h.season===year);
   const live=useMemo(()=>year===l.season && !end && l.fixtures.length ? forecasts(l,1000):[],[l,year,end]);

@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import { salaryAt } from '../../../shared/dynasty/clubStats.ts';
 import { playoffPlaces, standings } from '../../../shared/dynasty/season.ts';
 import { sellerPrice, thirdClubOptions, tradeGrade } from '../../../shared/dynasty/management.ts';
@@ -95,7 +96,7 @@ export function Club({ l, game, onPlayer }: Props & { game: DynastyGame }) {
 export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: DynastyGame; expanded?: boolean }) {
   const players = windowPlayers(l);
   const [guarantee,G]=useState(0),[release,R]=useState(false);const [bridge,setBridge] = useState('');
-  const [role,setRole] = useState('All');
+  const [role,setRole] = usePageState('Career.role', 'All');
   const [send,setSend] = useState<string[]>([]);
   const [cash,setCash] = useState('');
   const [choice, setChoice] = useState('');

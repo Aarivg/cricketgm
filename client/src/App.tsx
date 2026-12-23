@@ -1,4 +1,5 @@
-import { Suspense, lazy, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { leagueURL, readLeagueRoute } from './dynasty/routes.ts';
+import { Suspense, lazy, useRef, useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { TEAMS } from '../../shared/data.ts';
 import { NAME_MAX } from '../../shared/protocol.ts';
 import type { PaceId, TeamId } from '../../shared/types.ts';
@@ -16,16 +17,19 @@ const go = (path: string) => { if (!SOLO_ONLY && location.pathname !== path) his
 /** Loaded on demand, so the single auction and rooms don't download the dynasty data. */
 const DynastyApp = lazy(() => import('./dynasty/DynastyApp.tsx').then((m) => ({ default: m.DynastyApp })));
 
-/** Dynasty has its own address, so a refresh lands back in the same save. The single-file build remembers it per tab instead. */
 const OPEN_KEY = 'paddleup.dynasty.open';
 function dynastyAt(): { id: string | null } | null {
-  if (SOLO_ONLY) { const v = store.get('session', OPEN_KEY); return v === null ? null : { id: v || null }; }
-  const m = /^\/dynasty(?:\/([A-Za-z0-9-]{1,80}))?\/?$/.exec(location.pathname);
-  return m ? { id: m[1] ?? null } : null;
+  const route = readLeagueRoute(location, SOLO_ONLY);
+  if (route || !SOLO_ONLY || location.hash) return route;
+  const saved = store.get('session', OPEN_KEY);
+  return saved === null ? null : { id: saved || null };
 }
 function markDynasty(at: { id: string | null } | null): void {
   if (SOLO_ONLY) store.set('session', OPEN_KEY, at ? at.id ?? '' : null);
-  else { const path = at ? `/dynasty${at.id ? `/${at.id}` : ''}` : '/'; if (location.pathname !== path) history.replaceState(null, '', path); }
+  const route = readLeagueRoute(location, SOLO_ONLY);
+  // Resuming an existing link must preserve its page and browser history state.
+  if (at && route?.id === at.id) return;
+  history.replaceState(null, '', at ? leagueURL(SOLO_ONLY, at.id) : SOLO_ONLY ? location.href.split('#')[0]! : '/');
 }
 
 type Session = { kind: 'solo'; game: SoloGame } | { kind: 'room'; client: RoomClient } | null;
@@ -37,7 +41,11 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
   const [urlCode, setUrlCode] = useState(codeInUrl);
   const [dynasty, setDynasty] = useState(() => dynastyAt() ?? (codeInUrl() || savedSolo() ? null : { id: null }));
-  const markOpen = useCallback((id: string | null) => markDynasty({ id }), []);
+  const active = useRef(dynasty?.id);
+  const markOpen = useCallback((id: string | null) => {
+    active.current = id;
+    markDynasty({ id });
+  }, []);
   const setName = (n: string) => { setNameState(n); store.set('local', 'paddleup.name', n.trim() || null); };
 
   const toHome = useCallback((message: string | null = null) => { setSession(null); setUrlCode(null); setError(message); go('/'); }, []);
@@ -58,13 +66,19 @@ export function App() {
     if (code && seat) openRoom({ type: 'rejoin', code, token: seat.token }, seat.name);
   }, [openRoom]);
   useEffect(() => {
-    if (SOLO_ONLY) return;
-    const onPop = () => { if (session?.kind === 'room') session.client.dispose(); if (session?.kind === 'solo') session.game.stop(); location.reload(); };
+    const onPop = () => {
+      const route = readLeagueRoute(location, SOLO_ONLY);
+      if (route && route.id === active.current) return;
+      if (SOLO_ONLY && !route && !active.current) return;
+      if (session?.kind === 'room') session.client.dispose();
+      if (session?.kind === 'solo') session.game.stop();
+      location.reload();
+    };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, [session]);
 
-  if (dynasty) return <Suspense fallback={<main className="message"><p role="status">Loading Cricket GM…</p></main>}><DynastyApp openId={dynasty.id} onOpen={markOpen} onExit={() => { markDynasty(null); setDynasty(null); }} /></Suspense>;
+  if (dynasty) return <Suspense fallback={<main className="message"><p role="status">Loading Cricket GM…</p></main>}><DynastyApp openId={dynasty.id} onOpen={markOpen} onExit={() => { active.current = undefined; markDynasty(null); setDynasty(null); }} /></Suspense>;
   if (session?.kind === 'solo') return <SoloScreen game={session.game} />;
   if (session?.kind === 'room') return <RoomScreen client={session.client} onHome={toHome} />;
   if (urlCode) {
@@ -76,7 +90,7 @@ export function App() {
   return (
     <Home name={name} setName={setName} team={teamId} setTeam={setTeam} error={error}
       resumable={saved?.me ?? null} onResumeSolo={() => { if (saved) startSolo(saved.me, { state: saved.state }); }}
-      onDynasty={() => { markDynasty({ id: null }); setDynasty({ id: null }); }}
+      onDynasty={() => { markOpen(null); setDynasty({ id: null }); }}
       onSolo={(pace: PaceId, breaks: boolean) => { if (teamId) startSolo(teamId, { pace, breaks }); }}
       onCreate={() => openRoom({ type: 'create', name, teamId }, name)}
       onJoin={(code) => openRoom({ type: 'join', code, name }, name)} />

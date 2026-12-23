@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import { starFloor } from '../../../shared/dynasty/tradeValue.ts';
 import { useRef, useState } from 'react';
 import { croreDigits, formatCr } from '../../../shared/money.ts';
@@ -40,9 +41,9 @@ function Roster({ l, id, selected, toggle, onPlayer, after, cash }: {
   l: League; id: string; selected: string[]; toggle: (player: string) => void;
   onPlayer: Props['onPlayer']; after?: number; cash: number;
 }) {
-  const [filter,setFilter] = useState('');
-  const [sort,setSort] = useState<'Ovr'|'Age'|'Salary'|'Ends'>('Ovr');
-  const [reverse,setReverse] = useState(false);
+  const [filter,setFilter] = usePageState('Trades.filter' + id, '');
+  const [sort,setSort] = usePageState<'Ovr'|'Age'|'Salary'|'Ends'>('Trades.sort' + id, 'Ovr');
+  const [reverse,setReverse] = usePageState('Trades.reverse' + id, false);
   const squad = squadOf(l,id);
   const value = (p: typeof squad[number]) => sort === 'Ovr' ? overall(p) : sort === 'Age' ? p.age :
     sort === 'Ends' ? p.contract!.until : p.contract!.salary;
@@ -93,17 +94,17 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
   const rivals = Object.keys(l.teams).filter(t => t !== l.userTeam && tradeOpen(l,t));
   const open = tradeOpen(l,l.userTeam) && rivals.length > 0;
   const initialClub = target && l.players[target]?.contract?.teamId;
-  const [page,setPage] = useState<'Build trade'|'Inbox'|'Trade history'>(target === 'inbox' ? 'Inbox' : target==='history'?'Trade history': open ? 'Build trade' : 'Trade history');
-  const [draft,setDraft] = useState<Omit<TradeOffer,'cash'>>(initial ?? {
+  const [page,setPage] = usePageState<'Build trade'|'Inbox'|'Trade history'>('Trades.page', target === 'inbox' ? 'Inbox' : target==='history'?'Trade history': open ? 'Build trade' : 'Trade history');
+  const [draft,setDraft] = usePageState<Omit<TradeOffer,'cash'>>('Trades.draft', initial ?? {
     partner: initialClub && initialClub !== l.userTeam ? initialClub : rivals[0] ?? '',
     give: target && initialClub === l.userTeam ? [target] : [],
     get: target && initialClub && initialClub !== l.userTeam ? [target] : [],
   });
-  const [receive,setReceive] = useState((initial?.cash ?? 0) < 0);
-  const [amount,setAmount] = useState(initial?.cash ? croreDigits(Math.abs(initial.cash)) : '');
+  const [receive,setReceive] = usePageState('Trades.receive', (initial?.cash ?? 0) < 0);
+  const [amount,setAmount] = usePageState('Trades.amount', initial?.cash ? croreDigits(Math.abs(initial.cash)) : '');
   const [confirm,setConfirm] = useState(false);
   const [reply,setReply] = useState<string>();
-  const [mine,setMine] = useState(false);
+  const [mine,setMine] = usePageState('Trades.mine', false);
   const responses = inbox(l);
   const history = (l.trades ?? []).filter(t => !mine || t.club === l.userTeam || t.partner === l.userTeam);
   const input = useRef<HTMLInputElement>(null);

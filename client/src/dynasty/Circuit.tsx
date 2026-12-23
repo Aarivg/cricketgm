@@ -1,14 +1,15 @@
+import { usePageState } from './useLeaguePage.ts';
 import {Tour} from './Tour.tsx'
 import { seasonProgress } from '../../../shared/dynasty/season.ts';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { competitions, domestic, circuitForm } from '../../../shared/dynasty/development.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import { PName } from './parts.tsx';
 
 export function Circuit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}) {
-  const [event,setEvent] = useState(competitions[0]!);
-  const [sort,setSort] = useState<'runs'|'wickets'>('runs');
-  const [young,setYoung] = useState(false);
+  const [event,setEvent] = usePageState('Circuit.event', competitions[0]!);
+  const [sort,setSort] = usePageState<'runs'|'wickets'>('Circuit.sort', 'runs');
+  const [young,setYoung] = usePageState('Circuit.young', false);
   const { completed, total } = seasonProgress(l.fixtures);
   const current = l.phase==='season' || l.phase==='playoffs';
   const rows = useMemo(()=>Object.values(l.players).flatMap(p=>{

@@ -1,11 +1,11 @@
+import { usePageState } from './useLeaguePage.ts';
 import { ledger } from '../../../shared/dynasty/ledger.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
-import { useState } from 'react';
 import { Grid } from './Grid.tsx';
 export function MovementLog({ l }: { l: League; game: unknown; onPlayer: unknown }) {
-  const [year, set] = useState(l.season),
-    [query, Q] = useState(''),
-    [desc, D] = useState(true);
+  const [year, set] = usePageState('MovementLog.year', l.season),
+    [query, Q] = usePageState('MovementLog.query', ''),
+    [desc, D] = usePageState('MovementLog.desc', true);
   const rows = ledger(l, year).filter((r) => r.join(' ').toLowerCase().includes(query.toLowerCase()));
   return (
     <section className="gm-panel">

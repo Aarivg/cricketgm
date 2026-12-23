@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
 import { nation, worldEvent } from '../../../shared/dynasty/international.ts';
 import type { League, DPlayer } from '../../../shared/dynasty/types.ts';
 import { PName } from './parts.tsx';
@@ -14,8 +14,8 @@ export function NationalRecord({p}:{p:DPlayer}) {
 }
 
 export function International({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}) {
-  const [country,setCountry] = useState('India');
-  const [year,setYear] = useState(l.developed);
+  const [country,setCountry] = usePageState('International.country', 'India');
+  const [year,setYear] = usePageState('International.year', l.developed);
   const players = Object.values(l.players).filter(p=>nation(p)===country);
   const rows = players.flatMap(p=>(p.international??[]).filter(s=>s.season===year).map(s=>({p,s})))
     .sort((a,b)=>b.s.runs+22*b.s.wickets-a.s.runs-22*a.s.wickets);

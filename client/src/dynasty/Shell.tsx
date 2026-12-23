@@ -1,10 +1,7 @@
 import {menu as mainMenu,pageLinks,parentPage,labels,subLabels} from './navigation.ts'
 import {messages} from './Office.tsx'
 import { board } from '../../../shared/dynasty/jobs.ts';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ground } from '../../../shared/dynasty/grounds.ts';
-import { forecast } from '../../../shared/dynasty/match.ts';
-import { venueFor } from '../../../shared/dynasty/season.ts';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { inbox } from '../../../shared/dynasty/trades.ts';
 import { draftDone, nextFixture, nextUserFixture } from '../../../shared/dynasty/league.ts';
 import type { Fixture, League } from '../../../shared/dynasty/types.ts';
@@ -120,7 +117,7 @@ function sections(l: League, complete: boolean): [string, Page[]][] {
 }
 
 interface Props {
-  switchLeague: () => void; editing: boolean; options: AuctionOptions;
+  detail: boolean; switchLeague: () => void; editing: boolean; options: AuctionOptions;
   game: DynastyGame; view: DynastyView; tab: HubTab; phase: string; children: ReactNode;
   navigate: (id: HubTab) => void; menu: () => void;
   onPlayer: (id: string) => void; onTeam: (id: string) => void; onMatch: (f: Fixture) => void;
@@ -151,31 +148,23 @@ function PageTabs({links,tab,names,go,offers}:{links:HubTab[],tab:HubTab,names:M
 }
 
 function ScoreStrip({ l, onMatch }: { l: League; onMatch: Props['onMatch'] }) {
-  const [preview, setPreview] = useState<Fixture | null>(null);
-  const venue = preview && venueFor(l, preview);
   const schedule = l.fixtures.filter(f => f.home === l.userTeam || f.away === l.userTeam);
   const played = schedule.filter(f => f.result).slice(-5);
   const games = [...played, ...schedule.filter(f => !f.result).slice(0, 8 - played.length)];
   const strip = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = strip.current;
     if (el) el.scrollLeft = Math.max(0, (el.querySelector<HTMLElement>('[data-next]')?.offsetLeft ?? el.scrollWidth) - el.clientWidth / 2);
   }, [games.find(f => !f.result)?.id]);
-  return <><div className="gm-strip" role="region" aria-label={teamName(l.userTeam) + " fixtures"} ref={strip}>{games.map(f =>
+  return <div className="gm-strip" role="region" aria-label={teamName(l.userTeam) + " fixtures"} ref={strip}>{games.map(f =>
     <button key={f.id} className={f.result ? 'final-score' : ''}
-      data-next={f === games[played.length] || undefined} aria-label={niceDate(f.date)+', '+f.home+' vs '+f.away+(f.result?', open scorecard':', preview match')} onClick={() => f.result ? onMatch(f) : setPreview(f)}>
+      data-next={f === games[played.length] || undefined} aria-label={niceDate(f.date)+', '+f.home+' vs '+f.away+(f.result?', open scorecard':', preview match')} onClick={() => onMatch(f)}>
       <span>{niceDate(f.date)}<small>{f.result ? f.result.winner==='NR'?'NR':f.result.superOver ? 'SO' : 'Final' : f===games[played.length]?'Next':stageName(l, f)}</small></span>
       {[f.home, f.away].map(id => {
         const i = f.result?.innings.find(x => x.teamId === id);
         return <span key={id} className={f.result?.winner === id ? 'won' : ''}><i style={teamStyle(id)} aria-hidden="true"/>{id}<b>{i ? inningsScore(i) : '–'}</b></span>;
       })}
-    </button>)}</div>
-    {preview && venue && <Dialog title={stageName(l, preview) + ' · ' + niceDate(preview.date)} onClose={() => setPreview(null)}>
-      <h3>{teamName(preview.home)} vs {teamName(preview.away)}</h3>
-      <p className="ground-report"><strong>{ground(venue).name}</strong> · {ground(venue).profile}</p>
-      <p>{forecast(`${l.seed}|match|${preview.id}`,venue,l.rules).text}</p>
-    </Dialog>}
-  </>;
+    </button>)}</div>;
 }
 
 function Search({ l, pages, go, player, team, close }: {
@@ -211,7 +200,7 @@ function Search({ l, pages, go, player, team, close }: {
   </Dialog>;
 }
 
-export function Shell({ switchLeague, game, view, editing, options, phase, tab, navigate, menu, onPlayer, onTeam, onMatch, children }: Props) {
+export function Shell({ detail, switchLeague, game, view, editing, options, phase, tab, navigate, menu, onPlayer, onTeam, onMatch, children }: Props) {
   const [hideScores, setHideScores] = useState(() => store.get('local','cricketgm.hideScores') === '1');
   useEffect(() => {
     const refresh = () => setHideScores(store.get('local','cricketgm.hideScores') === '1');
@@ -296,8 +285,13 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
         e.preventDefault(); setPopup('search');
       }
     };
+    const close = () => setPopup(null);
+    window.addEventListener('popstate', close);
     window.addEventListener('keydown', key);
-    return () => window.removeEventListener('keydown', key);
+    return () => {
+      window.removeEventListener('popstate', close);
+      window.removeEventListener('keydown', key);
+    };
   }, []);
   return <div className={compact ? 'gm-shell compact-nav' : 'gm-shell'}>
     <header className="gm-top">
@@ -351,7 +345,7 @@ export function Shell({ switchLeague, game, view, editing, options, phase, tab, 
     <main className="gm-main">
       {view.live && tab !== 'home' && <p className="toast">Squads update when you start the season. <button className="linkish" onClick={() => go('home')}>Auction results</button></p>}
       {!hideScores && l.fixtures.length > 0 && <ScoreStrip l={l} onMatch={onMatch}/>}
-      {tab!=='home'&&<><h1 className="gm-title">{labels[current]??names.get(current)??names.get(tab)}</h1>
+      {!detail&&tab!=='home'&&<><h1 className="gm-title">{labels[current]??names.get(current)??names.get(tab)}</h1>
       {links.length>1&&<PageTabs links={links} tab={tab} names={names} go={go} offers={offers}/>}</>}
       {children}
     </main>

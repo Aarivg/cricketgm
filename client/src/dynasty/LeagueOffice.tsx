@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
 import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
@@ -14,7 +14,7 @@ export function Franchises({ l, onTeam }: { l: League; onTeam: (id: string) => v
     const salaries = squad.reduce((sum,p) => sum + p.contract!.salary,0);
     return { id, squad, salaries, purse:l.teams[id]!.purse, ...strengths[id]! };
   });
-  const [sort, setSort] = useState<'overall' | 'salaries' | 'purse' | 'depth'>('salaries');
+  const [sort, setSort] = usePageState<'overall' | 'salaries' | 'purse' | 'depth'>('LeagueOffice.sort', 'salaries');
   rows.sort((a,b) => b[sort]-a[sort] || a.id.localeCompare(b.id));
   return <>
     <div className="gm-tabs">
@@ -39,11 +39,11 @@ export function Franchises({ l, onTeam }: { l: League; onTeam: (id: string) => v
 }
 
 export function Transactions({ l, onPlayer }: { l: League; onPlayer: (id: string) => void }) {
-  const [season,setSeason] = useState(l.season);
-  const [team,setTeam] = useState('');
-  const [type,setType] = useState('');
-  const [query,setQuery] = useState('');
-  const [page,setPage] = useState(0);
+  const [season,setSeason] = usePageState('LeagueOffice.season', l.season);
+  const [team,setTeam] = usePageState('LeagueOffice.team', '');
+  const [type,setType] = usePageState('LeagueOffice.type', '');
+  const [query,setQuery] = usePageState('LeagueOffice.query', '');
+  const [page,setPage] = usePageState('LeagueOffice.page', 0);
   const years = [...new Set(l.transactions.map(t => t.season))].sort((a,b) => b-a);
   const kinds = [...new Set(l.transactions.map(t => t.type))].sort();
   const rows = l.transactions.filter(t => (!season || t.season === season) && (!team || t.teamId === team) &&
@@ -70,9 +70,9 @@ export function Transactions({ l, onPlayer }: { l: League; onPlayer: (id: string
 
 /** Each completed fixture contributes its two recorded innings once. */
 export function TeamStats({ l, onTeam }: { l: League; onTeam: (id: string) => void }) {
-  const [bat,setBat] = useState(true);
-  const [stage,setStage] = useState('Regular season');
-  const [sort,setSort] = useState({ column:0, asc:false });
+  const [bat,setBat] = usePageState('LeagueOffice.bat', true);
+  const [stage,setStage] = usePageState('LeagueOffice.stage', 'Regular season');
+  const [sort,setSort] = usePageState('LeagueOffice.sort', { column:0, asc:false });
   const played = l.fixtures.filter(f => f.result && (stage === 'All matches' || (stage === 'Playoffs') === (f.stage !== 'league')));
   const labels = ['M', 'Runs', 'Wkts', '4s', '6s', 'Extras', bat ? 'Run rate' : 'Economy', 'Powerplay', 'Middle', 'Death'];
   const rows = Object.keys(l.teams).map(id => {

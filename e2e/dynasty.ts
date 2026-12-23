@@ -3,6 +3,7 @@
  * new dynasty, bid on a lot, reload mid-bid, finish 2027 with an edited XI, reload mid-season, playoffs,
  * 2028 retentions and mega auction with another reload, export and import, then the expansion drafts and on to 2039.
  */
+import { checkNavigation } from './navigation.ts';
 import { strict as assert } from 'node:assert';
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -114,6 +115,7 @@ try {
   assert.equal(l.teams.DC!.purse, 3950 - spent);
   step(`Won Pathirana for ${mp.contract!.salary} lakh, purse debited once`);
 
+  await checkNavigation(p);
   await navigate('Roster');
   await p.waitForSelector('tr.in-xi');
   assert.equal(await p.locator('tr.in-xi').count(), 11);
@@ -147,9 +149,9 @@ try {
   assert.equal(await p.locator('.gm-data tbody tr').count(), 1);
   await p.keyboard.press('/'); await p.fill('.gm-query', 'Kohli'); await p.keyboard.press('Enter');
   await p.waitForSelector('.player-tags');
-  await p.click('dialog .gm-tabs >> text=Stats');
-  await p.waitForSelector('dialog h3:has-text("Seasons")');
-  await p.keyboard.press('Escape');
+  await p.click('.gm-detail .gm-tabs >> text=Stats');
+  await p.waitForSelector('.gm-detail h3:has-text("Seasons")');
+  await p.goBack();
   await navigate('Dashboard');
   await p.selectOption('.match-plan select', 'field');
   await navigate('Finances');
@@ -162,7 +164,7 @@ try {
   await p.click('text=Scout for');
   await p.waitForSelector('text=Scout report');
   await shot(p, 'scouting');
-  await p.keyboard.press('Escape');
+  await p.goBack();
   await p.click('.xi li:nth-child(2) [aria-label$=" up"]'); await p.click('text=Save XI'); await p.waitForSelector('h2:has-text("Your XI")'); await shot(p, 'xi');
   await navigate('Dashboard');
   const strip=await p.locator('.gm-strip button').allInnerTexts();
@@ -208,7 +210,7 @@ try {
   assert.equal(await review.getByLabel('Review season').inputValue(), '2027');
   assert.match(await review.innerText(), /Total change/);
   await shot(p, 'development');
-  await p.keyboard.press('Escape');
+  await p.goBack();
   await review.waitFor({ state: 'hidden' });
 
   step('2028: retentions, reload, lock, mega auction, reload');

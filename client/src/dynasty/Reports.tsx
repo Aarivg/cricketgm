@@ -1,8 +1,8 @@
+import { usePageState } from './useLeaguePage.ts';
 import {milestones} from '../../../shared/dynasty/milestones.ts'
 import {seasonAwards} from '../../../shared/dynasty/career.ts';
 import {tour} from '../../../shared/dynasty/tours.ts';
 import {Odds} from './Odds.tsx'
-import { useState } from 'react';
 import { archiveMatch } from '../../../shared/dynasty/rivalry.ts';
 import { leaders, nextFixture, table } from '../../../shared/dynasty/league.ts';
 import { awardRanks } from '../../../shared/dynasty/career.ts';
@@ -16,12 +16,12 @@ import { inningsScore, niceDate, PName, stageName, teamName } from './parts.tsx'
 
 type Props = {
   page: 'daily'|'log'|'leagueStats'|'injuries'|'gm'|'achievements'|'awards'|'playerGraph'|'teamGraph';
-  l: League; onPlayer: (id:string)=>void; onTeam: (id:string)=>void; onMatch: (f:Fixture)=>void;
+  l: League; onPlayer: (id:string)=>void; onTeam: (id:string)=>void; onMatch: (f:Pick<Fixture,'id'>, year?:number)=>void;
 };
 
 function Daily({l,onMatch,onTeam}:Props) {
   const dates = [...new Set(l.fixtures.map(f=>f.date))].sort();
-  const [date,setDate] = useState(nextFixture(l)?.date ?? dates.at(-1)!);
+  const [date,setDate] = usePageState('Reports.date.' + l.season, nextFixture(l)?.date ?? dates.at(-1)!);
   const i = dates.indexOf(date);
   const days = dates.slice(i,i+7);
   return <>
@@ -47,7 +47,7 @@ function Daily({l,onMatch,onTeam}:Props) {
           <div>{side(f.home)}{side(f.away)}</div>
           <div>{stageName(l,f)} · {ground(venue).name}<br/>
             {m?<button className="linkish" onClick={()=>onMatch(f)}>{m.winner==='NR'?'Points shared':m.winner+' won'} {m.winner==='NR'?null:m.superOver?'in a Super Over':'by '+m.margin} · Scorecard</button>:
-              <span className="muted">{forecast(l.seed+'|match|'+f.id,venue,l.rules).text}</span>}
+              <button className="linkish" onClick={()=>onMatch(f)}>{forecast(l.seed+'|match|'+f.id,venue,l.rules).text}</button>}
           </div>
         </div>;
       })}
@@ -56,7 +56,7 @@ function Daily({l,onMatch,onTeam}:Props) {
 }
 
 function Log({l,onMatch,onTeam,onPlayer,year}:Props & {year:number}) {
-  const [team,setTeam] = useState('');
+  const [team,setTeam] = usePageState('Reports.team', '');
   const current = year===l.season && l.fixtures.length>0;
   const matches = current ? l.fixtures.filter(f=>f.result).map(archiveMatch) : l.history.find(h=>h.season===year)?.matches ?? [];
   const rows = matches.filter(m=>!team || [m.home,m.away].includes(team)).reverse();
@@ -72,7 +72,7 @@ function Log({l,onMatch,onTeam,onPlayer,year}:Props & {year:number}) {
       </div>
       <div>Player of the match<br/><PName p={l.players[m.best]!} onOpen={onPlayer}/></div>
       {!current&&m.odds&&<details><summary>Win probability</summary><Odds points={m.odds} team={m.first}/></details>}
-      {current && <button className="btn btn-line" onClick={()=>onMatch(l.fixtures.find(f=>f.id===m.id)!)}>Scorecard</button>}
+      <button className="btn btn-line" onClick={()=>onMatch(m, year)}>Scorecard</button>
     </div>)}
   </>;
 }
@@ -147,8 +147,8 @@ function Seasons({page,l,onTeam}:Props) {
 const metrics = {points:'Points',wins:'Wins',runsFor:'Runs scored',runsAgainst:'Runs conceded'} as const;
 function Graph({l,page,onTeam,onPlayer,year}: Props & {year:number}) {
   const players=page==='playerGraph';
-  const [stat,setStat]=useState<'runs'|'wkts'>('runs');
-  const [metric,setMetric]=useState<keyof typeof metrics>('points');
+  const [stat,setStat]=usePageState<'runs'|'wkts'>('Reports.stat', 'runs');
+  const [metric,setMetric]=usePageState<keyof typeof metrics>('Reports.metric', 'points');
   const rows:TableRow[]=l.history.find(h=>h.season===year)?.table ?? (l.fixtures.length?table(l):[]);
   const data = players ? leaders(l,year,stat).slice(0,20).map(({p,s})=>({id:p.id,name:p.name,value:s[stat]})) :
     rows.map(r=>({id:r.teamId,name:teamName(r.teamId),value:r[metric]})).sort((a,b)=>b.value-a.value);
@@ -194,7 +194,7 @@ function Races({l,year,onPlayer}: Pick<Props,'l'|'onPlayer'> & {year:number}) {
 export function Reports(props:Props) {
   const {l,page,onPlayer}=props;
   const years=[...new Set([l.season,...l.history.map(h=>h.season)])].sort((a,b)=>b-a);
-  const [year,setYear]=useState(l.season);
+  const [year,setYear]=usePageState('Reports.year', l.season);
   if(page==='daily') return <Daily {...props}/>;
   if(page==='injuries') return <Injuries {...props}/>;
   if(page==='gm'||page==='achievements'||page==='leagueStats') return <Seasons {...props}/>;

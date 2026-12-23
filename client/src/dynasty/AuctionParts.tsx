@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import { nation } from '../../../shared/dynasty/international.ts';
 import { worldSource,worldYouth } from '../../../shared/dynasty/worldPlayers.ts';
 import { AuctionReview } from './AuctionReview.tsx';
@@ -43,14 +44,14 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
   const l = view.league, plan = l.auction!;
   const me = l.teams[l.userTeam]!, squad = squadOf(l, l.userTeam);
   const { pace, breaks } = options;
-  const [role, setRole] = useState<Role | 'ALL'>('ALL');
-  const [q, setQ] = useState('');
-  const [shortlisted, setShortlisted] = useState(false);
-  const [debut,setDebut] = useState(false);
-  const [country,setCountry]=useState('');
-  const [worldOnly,setWorldOnly]=useState(false);
-  const [circuit,setCircuit] = useState(false);
-  const [show, setShow] = useState(40);
+  const [role, setRole] = usePageState<Role | 'ALL'>('AuctionParts.role', 'ALL');
+  const [q, setQ] = usePageState('AuctionParts.q', '');
+  const [shortlisted, setShortlisted] = usePageState('AuctionParts.shortlisted', false);
+  const [debut,setDebut] = usePageState('AuctionParts.debut', false);
+  const [country,setCountry]=usePageState('AuctionParts.country', '');
+  const [worldOnly,setWorldOnly]=usePageState('AuctionParts.worldOnly', false);
+  const [circuit,setCircuit] = usePageState('AuctionParts.circuit', false);
+  const [show, setShow] = usePageState('AuctionParts.show', 40);
   const pool = useMemo(() => plan.setup.order.map((o) => ({ o, p: l.players[o.playerId]! })).sort((a, b) => overall(b.p) - overall(a.p)), [plan, l.players]);
   const additions=pool.filter(({p})=>worldSource(p.id));
   const countries=[...new Set(pool.map(({p})=>nation(p)).filter((c):c is string=>!!c))].sort();

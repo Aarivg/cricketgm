@@ -1,15 +1,15 @@
+import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 import { PName } from './parts.tsx';
-import { useState } from 'react';
 import { formatCr } from '../../../shared/money.ts';
 import { IDEAL, squadOf, marketPrice, needsSummary } from '../../../shared/dynasty/owners.ts';
 import { scoutingRange } from '../../../shared/dynasty/potential.ts';
 
 export function BidBoard(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
-  const [q, set] = useState('');
+  const [q, set] = usePageState('BidBoard.q', '');
   if (!l.auction)
     return (
       <section>

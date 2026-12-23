@@ -7,7 +7,7 @@ import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
 import { StrengthLine } from '../Strength.tsx';
-import { Dialog } from '../ui.tsx';
+import { DetailPage } from './DetailPage.tsx';
 import { PName, teamName } from './parts.tsx';
 
 /** A franchise's page: overall and rank, its best XI as team strength sees it, and the whole squad. */
@@ -21,7 +21,7 @@ export function TeamPage({ l, id, onClose, onPlayer }: { l: League; id: TeamId; 
   const rivals = Object.keys(l.teams).filter(x=>x!==id).map(x=>({id:x,...rivalry(l,id,x)}))
     .filter(r=>r.rating>0).sort((a,b)=>b.rating-a.rating).slice(0,4);
   return (
-    <Dialog wide title={teamName(id)} onClose={onClose}>
+    <DetailPage title={teamName(id)} onClose={onClose}>
       <p className="muted">{id === l.userTeam ? 'Your franchise.' : `AI owner: ${l.rules.styles[t.style].label.toLowerCase()}.`} {squad.length} players, {squad.filter((p) => p.overseas).length} overseas, {formatCr(t.purse)} in the purse.</p>
       <StrengthLine s={s} rank={ranks[id]!} of={n} />
       {id !== l.userTeam && <p className="muted">You are {ranks[l.userTeam]! < ranks[id]! ? 'ahead of' : 'behind'} them: {strengths[l.userTeam]!.overall.toFixed(1)} against {s.overall.toFixed(1)}.</p>}
@@ -38,6 +38,6 @@ export function TeamPage({ l, id, onClose, onPlayer }: { l: League; id: TeamId; 
           <p className="muted">Depth is the average of the best five here.</p>
         </section>
       </div>
-    </Dialog>
+    </DetailPage>
   );
 }

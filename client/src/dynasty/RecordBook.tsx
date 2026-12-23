@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { wins } from '../../../shared/dynasty/wins.ts';
 import type { ClubStats } from '../../../shared/dynasty/types.ts';
@@ -27,7 +28,6 @@ import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 import { PName } from './parts.tsx';
-import { useState } from 'react';
 
 export function RecordBook(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
@@ -46,10 +46,10 @@ export function RecordBook(props: { l: League; game: DynastyGame; onPlayer: (id:
     'prob',
     'clutch',
   ] as const;
-  const [metric, set] = useState<(typeof fields)[number]>('runs'),
-    [year, yearSet] = useState(0),
-    [team, club] = useState('');
-  const [career, scope] = useState(false);
+  const [metric, set] = usePageState<(typeof fields)[number]>('RecordBook.metric', 'runs'),
+    [year, yearSet] = usePageState('RecordBook.year', 0),
+    [team, club] = usePageState('RecordBook.team', '');
+  const [career, scope] = usePageState('RecordBook.career', false);
   const rows = Object.values(l.players)
     .flatMap((p) => {
       const lines = p.seasons

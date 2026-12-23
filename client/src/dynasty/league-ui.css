@@ -431,3 +431,13 @@
     order: -1;
   }
 }
+
+.gm-shell .gm-detail > .gm-title {
+  margin: 8px 0 14px;
+}
+.gm-shell .gm-detail .gm-tabs {
+  margin: 12px 0;
+}
+.gm-shell .gm-detail .split > * {
+  min-width: 0;
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
 import { reasons, type AuctionReport } from '../../../shared/dynasty/auctionReport.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import { formatCr } from '../../../shared/money.ts';
@@ -8,7 +8,7 @@ type Props={l:League;onPlayer:(id:string)=>void};
 
 export function AuctionArchive({l,onPlayer}:Props) {
   const reports=l.auctionReports??[];
-  const [season,setSeason]=useState(reports.at(-1)?.season);
+  const [season,setSeason]=usePageState('AuctionReview.season', reports.at(-1)?.season);
   const report=reports.find(r=>r.season===season);
   if (!report) return null;
   return <section>
@@ -22,8 +22,8 @@ export function AuctionArchive({l,onPlayer}:Props) {
 }
 
 export function AuctionReview({l,report,onPlayer}:Props & {report:AuctionReport}) {
-  const [search,setSearch]=useState('');
-  const [reason,setReason]=useState('');
+  const [search,setSearch]=usePageState('AuctionReview.search', '');
+  const [reason,setReason]=usePageState('AuctionReview.reason', '');
   const rows=report.unsold.filter(r=>{
     const p=l.players[r.id];
     return p && (!reason || r.reason===reason) && (p.name+' '+p.role).toLowerCase().includes(search.trim().toLowerCase());

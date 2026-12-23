@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
@@ -7,7 +8,7 @@ import { overall } from '../../../shared/dynasty/lineup.ts';
 export function ScoutSearch(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
   const key = 'cricketgm:queries:' + l.id;
-  const [q, set] = useState({ text: '', role: 'Any', age: 45, min: 0, free: false, sort: 3, desc: true });
+  const [q, set] = usePageState('ScoutSearch.q', { text: '', role: 'Any', age: 45, min: 0, free: false, sort: 3, desc: true });
   const [saved, S] = useState<(typeof q)[]>(() => {
     try {
       return JSON.parse(localStorage.getItem(key) ?? '[]');

@@ -1,13 +1,13 @@
+import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 import { PName } from './parts.tsx';
-import { useState } from 'react';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { autoPick } from '../../../shared/dynasty/lineup.ts';
 export function ClubGreats(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
-  const [team, set] = useState(l.userTeam);
+  const [team, set] = usePageState('ClubGreats.team', l.userTeam);
   const pool = Object.values(l.players)
     .flatMap((p) => {
       const lines = p.seasons.flatMap(clubLines).filter((s) => s.teamId === team);

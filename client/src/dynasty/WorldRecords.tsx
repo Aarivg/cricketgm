@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
@@ -6,9 +6,9 @@ import { Grid } from './Grid.tsx';
 import { tours, pastTour } from '../../../shared/dynasty/tours.ts';
 export function WorldRecords(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
-  const [league, L] = useState(-1),
-    [season, Y] = useState(l.history.at(-1)?.season ?? l.season),
-    [match, M] = useState(0);
+  const [league, L] = usePageState('WorldRecords.league', -1),
+    [season, Y] = usePageState('WorldRecords.season', l.history.at(-1)?.season ?? l.season),
+    [match, M] = usePageState('WorldRecords.match', 0);
   const h = l.history.find((x) => x.season === season);
   const games =
     league < 0

@@ -1,3 +1,4 @@
+import { usePageState } from './useLeaguePage.ts';
 import {Jersey} from './Jersey.tsx'
 import { happiness } from '../../../shared/dynasty/morale.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
@@ -6,7 +7,7 @@ import { nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/
 import { squadOf } from '../../../shared/dynasty/owners.ts';
 import { moved, tradeOpen } from '../../../shared/dynasty/trades.ts';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { playerTotals } from '../../../shared/dynasty/clubStats.ts';
 import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
 import type { DPlayer, League } from '../../../shared/dynasty/types.ts';
@@ -111,21 +112,21 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   tradeFor: (id: string) => void; editXI: () => void;
   l: League; game: DynastyGame; start: PlayerPage; onPlayer: (id: string) => void;
 }) {
-  const [mode, setMode] = useState<View>(start === 'bios' ? 'Bios' : start === 'roster' ? 'Overview' : start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
-  const [team, setTeam] = useState(start === 'roster' || start === 'contracts' ? l.userTeam : '');
-  const [year, setYear] = useState(l.season);
-  const [q, setQ] = useState('');
-  const [age,setAge] = useState('');
-  const [rating,setRating] = useState('');
-  const [salary,setSalary] = useState('');
-  const [country,setCountry] = useState('');
-  const [role, setRole] = useState('');
-  const [filter, setFilter] = useState('');
-  const [index, setIndex] = useState(0);
-  const [sort, setSort] = useState({ key:'', desc:true });
-  const [picked, setPicked] = useState<string[]>([]);
+  const [mode, setMode] = usePageState<View>('Players.mode', start === 'bios' ? 'Bios' : start === 'roster' ? 'Overview' : start === 'numbers' ? 'Batting' : start === 'contracts' ? 'Contracts' : 'Ratings');
+  const [team, setTeam] = usePageState('Players.team', start === 'roster' || start === 'contracts' ? l.userTeam : '');
+  const [year, setYear] = usePageState('Players.year', l.season);
+  const [q, setQ] = usePageState('Players.q', '');
+  const [age,setAge] = usePageState('Players.age', '');
+  const [rating,setRating] = usePageState('Players.rating', '');
+  const [salary,setSalary] = usePageState('Players.salary', '');
+  const [country,setCountry] = usePageState('Players.country', '');
+  const [role, setRole] = usePageState('Players.role', '');
+  const [filter, setFilter] = usePageState('Players.filter', '');
+  const [index, setIndex] = usePageState('Players.index', 0);
+  const [sort, setSort] = usePageState('Players.sort', { key:'', desc:true });
+  const [picked, setPicked] = usePageState<string[]>('Players.picked', []);
   const [comparing, setComparing] = useState(false);
-  const [availableOnly,setAvailableOnly]=useState(false);
+  const [availableOnly,setAvailableOnly]=usePageState('Players.availableOnly', false);
   const [offer,setOffer]=useState<{p:DPlayer;salary:number}>();
   const free=start==='unsigned';
   const market=free ? freeAgentMarket(l) : null;
@@ -183,7 +184,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
   });
   const page = Math.min(index, Math.max(0,Math.ceil(rows.length/pageSize)-1));
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [page, mode, year, team, q, role, filter, sort, age, rating, salary, country]);
+  useLayoutEffect(() => { if (scroller.current) scroller.current.scrollTop = 0; }, [page, mode, year, team, q, role, filter, sort, age, rating, salary, country]);
   const selected = picked.map(id => ({ p:l.players[id]!, stats:playerTotals(l.players[id]!) }));
   return <>
     {start === 'roster' && l.teams[team] && <TeamSummary l={l} team={team} editXI={editXI}/>}

@@ -1,17 +1,17 @@
+import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 import { PName } from './parts.tsx';
-import { useState } from 'react';
 import { wins } from '../../../shared/dynasty/wins.ts';
 import { clubLines } from '../../../shared/dynasty/clubStats.ts';
 import { formatCr } from '../../../shared/money.ts';
 
 export function AuctionClasses(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
-  const [year, set] = useState(l.auctionReports?.at(-1)?.season ?? 2027);
-  const [horizon, H] = useState(3);
-  const [sort, order] = useState('Value');
+  const [year, set] = usePageState('AuctionClasses.year', l.auctionReports?.at(-1)?.season ?? 2027);
+  const [horizon, H] = usePageState('AuctionClasses.horizon', 3);
+  const [sort, order] = usePageState('AuctionClasses.sort', 'Value');
   const rows = l.transactions
     .filter((t) => t.season === year && t.type === 'bought')
     .map((t) => {

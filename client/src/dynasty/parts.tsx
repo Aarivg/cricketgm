@@ -1,3 +1,6 @@
+import { usePageState } from './useLeaguePage.ts';
+import { DetailPage } from './DetailPage.tsx';
+import { forecast } from '../../../shared/dynasty/match.ts';
 import {trajectory} from '../../../shared/dynasty/potential.ts'
 import {Odds} from './Odds.tsx'
 import { Timeline } from './Timeline.tsx';
@@ -11,13 +14,13 @@ import { nation } from '../../../shared/dynasty/international.ts';
 import { circuitReport } from '../../../shared/dynasty/development.ts';
 import { ground } from '../../../shared/dynasty/grounds.ts';
 import { roundName, venueFor } from '../../../shared/dynasty/season.ts';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { brand } from '../../../shared/data.ts';
 import { formatCr } from '../../../shared/money.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
-import type { DPlayer, Fixture, Innings, League, MatchResult, SeasonStats, Transaction } from '../../../shared/dynasty/types.ts';
+import type { DPlayer, Fixture, Innings, League, SeasonStats, Transaction } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL, type TeamId } from '../../../shared/types.ts';
-import { Dialog, Paddle } from '../ui.tsx';
+import { Paddle } from '../ui.tsx';
 import { PlayerInsights } from './Insights.tsx';
 import { scoutReport } from '../../../shared/dynasty/profile.ts';
 import { scoutPrice } from '../../../shared/dynasty/career.ts';
@@ -42,8 +45,8 @@ export const TX: Record<Transaction['type'], string> = {
 };
 export const txText = (t: Transaction) => t.type === 'opening' ? `Retained by ${t.teamId} for 2027, ${formatCr(t.amount ?? 0)}` : `${TX[t.type]}${t.teamId ? ` ${t.type === 'released' || t.type === 'expired' || t.type === 'retired' ? 'by' : 'for'} ${t.teamId}`.replace('Deal ended by', 'Deal ended with').replace('Retired (simulated) by', 'Retired (simulated) from') : ''}${t.amount ? `, ${formatCr(t.amount)}` : ''}${t.note ? ` · ${t.note}` : ''}`;
 
-export function PlayerDialog({ game, l, id, onClose, children }: { game?: DynastyGame; l: League; id: string; onClose: () => void; children?: ReactNode }) {
-  const [page,setPage] = useState('Overview');
+export function PlayerPage({ game, l, id, onClose, children }: { game?: DynastyGame; l: League; id: string; onClose: () => void; children?: ReactNode }) {
+  const [page,setPage] = usePageState('parts.page', 'Overview');
   const p = circuitReport(l, l.players[id]!);
   const mood=happiness(l,p);
   const band=scoutBand(l,p);
@@ -52,7 +55,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
   const moves = l.transactions.filter((t) => t.playerId === id);
   const start = p.ratings[0]?.[1];
   return (
-    <Dialog wide title={p.name+(p.contract&&l.jerseys?.[p.contract.teamId]?.[p.id]?' · #'+l.jerseys[p.contract.teamId]![p.id]!.number:'')} onClose={onClose}>
+    <DetailPage title={p.name+(p.contract&&l.jerseys?.[p.contract.teamId]?.[p.id]?' · #'+l.jerseys[p.contract.teamId]![p.id]!.number:'')} onClose={onClose}>
       {game && <button className="btn btn-line" aria-pressed={!!l.shortlist?.includes(id)} disabled={game.view.busy}
         onClick={() => game.shortlist(id)}>{l.shortlist?.includes(id) ? '★ Shortlisted' : '☆ Add to shortlist'}</button>}
       <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
@@ -127,7 +130,7 @@ export function PlayerDialog({ game, l, id, onClose, children }: { game?: Dynast
       <h3>Moves</h3>
       {moves.length ? <ul className="plain">{[...moves].reverse().map((t, i) => <li key={i}><strong>{t.season}</strong> {txText(t)}</li>)}</ul> : <p className="muted">No moves yet.</p>}
       </>}
-    </Dialog>
+    </DetailPage>
   );
 }
 function bestOf(ss: SeasonStats[]) { const b = [...ss].sort((x, y) => y.bestW - x.bestW || x.bestR - y.bestR)[0]!; return { bestW: b.bestW, bestR: b.bestR }; }
@@ -143,7 +146,7 @@ export function MatchLine({ l, f, onOpen }: { l: League; f: Fixture; onOpen: (f:
   const inn = (id: TeamId) => f.result?.innings.find((i) => i.teamId === id);
   return (
     <li className={mine ? 'fx mine' : 'fx'}>
-      <button disabled={!f.result} onClick={() => onOpen(f)} aria-label={f.result ? `Scorecard: ${f.home} v ${f.away}, ${f.result.winner} won by ${f.result.margin}` : undefined}>
+      <button onClick={() => onOpen(f)} aria-label={f.result ? `Scorecard: ${f.home} v ${f.away}, ${f.result.winner} won by ${f.result.margin}` : undefined}>
         <span className="fx-when">{niceDate(f.date)}<small>{stageName(l, f)}</small></span>
         {[f.home, f.away].map((id, n) => (
           <span key={id} className={f.result?.winner === id ? 'fx-team won' : 'fx-team'}><Paddle id={id} size="s" /><span>{inn(id) ? inningsScore(inn(id)!) : n ? 'Away' : 'Home'}<small>{inn(id) ? `(${overs(inn(id)!.balls)})` : ''}</small></span></span>
@@ -154,30 +157,55 @@ export function MatchLine({ l, f, onOpen }: { l: League; f: Fixture; onOpen: (f:
   );
 }
 
-export function Scorecard({ l, f, onClose }: { l: League; f: Fixture; onClose: () => void }) {
-  const m: MatchResult = f.result!;
+export function Scorecard({ l, id, year, onClose, onPlayer }: {
+  l: League; id: string; year: number; onClose: () => void; onPlayer: (id: string) => void;
+}) {
+  const f = year === l.season ? l.fixtures.find(x => x.id === id) : undefined;
+  const old = l.history.find(h => h.season === year)?.matches?.find(x => x.id === id);
+  const m = f?.result;
+  const game = f ?? old;
+  if (!game) return <DetailPage title="Match unavailable" onClose={onClose}>This match is no longer in the league records.</DetailPage>;
+  const title = game.home + ' v ' + game.away + ' · ' + year;
+  if (f && !m) {
+    const venue = venueFor(l, f);
+    return <DetailPage title={title} onClose={onClose}>
+      <h3>{teamName(f.home)} vs {teamName(f.away)}</h3>
+      <p>{stageName(l,f)} · {niceDate(f.date)}</p>
+      <p className="ground-report"><strong>{ground(venue).name}</strong> · {ground(venue).profile}</p>
+      <p>{forecast(l.seed+'|match|'+id,venue,l.rules).text}</p>
+    </DetailPage>;
+  }
   const name = (id: string) => l.players[id]?.name ?? id;
+  const player = (id: string) => l.players[id] ? <button className="pname" onClick={() => onPlayer(id)}>{name(id)}</button> : id;
+  const innings = m?.innings ?? old?.card;
   return (
-    <Dialog wide title={`${f.home} v ${f.away}`} onClose={onClose}>
-      <p><strong>{m.winner==='NR'?'No result · Points shared':teamName(m.winner)+' won'} {m.winner==='NR'?null:m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {name(m.best)}. <Src kind="sim" /></p>
+    <DetailPage title={title} onClose={onClose}>
+      {f && m ? <>
+      <p><strong>{m.winner==='NR'?'No result · Points shared':teamName(m.winner)+' won'} {m.winner==='NR'?null:m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {player(m.best)}. <Src kind="sim" /></p>
       <Odds points={m.odds} team={m.innings[0].teamId}/>{m.recap && <p className="scout-note">{m.recap}</p>}
       {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
       {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}
-      {m.innings.map((i) => (
+      </> : old && <>
+        <p><strong>{old.score}</strong> · {niceDate(old.date)} · {old.winner === 'NR' ? 'No result' : teamName(old.winner) + (old.superOver ? ' won in a Super Over' : ' won by ' + old.margin)}</p>
+        <p>Player of the match: {player(old.best)}</p>
+        <Odds points={old.odds} team={old.first}/>
+        {!innings && <p>Only the match summary was saved for this game.</p>}
+      </>}
+      {innings?.map((i) => (
         <section key={i.teamId} className="inn">
           <h3><Paddle id={i.teamId} size="s" /> {inningsScore(i)} <span className="muted">in {overs(i.balls)} overs</span></h3>
           <p className="muted">{i.phases.map((p, k) => (p.balls ? `${l.rules.match.phases[k]!.name} ${p.runs}/${p.wkts}` : '')).filter(Boolean).join(', ')}. Extras {i.extras}.</p>
           <div className="split">
             <table className="stats card"><thead><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
-              {i.bat.map((b) => <tr key={b.id}><td>{name(b.id)}<small>{b.how ? (b.by ? `${b.how}, b ${name(b.by)}` : b.how) : 'not out'}</small></td><td>{b.r}</td><td>{b.b}</td><td>{b.f}</td><td>{b.s}</td></tr>)}
+              {i.bat.map((b) => <tr key={b.id}><td>{player(b.id)}<small>{b.how ? (b.by ? `${b.how}, b ${name(b.by)}` : b.how) : 'not out'}</small></td><td>{b.r}</td><td>{b.b}</td><td>{b.f}</td><td>{b.s}</td></tr>)}
             </tbody></table>
             <table className="stats card"><thead><tr><th>Bowling</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
-              {i.bowl.map((b) => <tr key={b.id}><td>{name(b.id)}</td><td>{overs(b.b)}</td><td>{b.r}</td><td>{b.w}</td></tr>)}
+              {i.bowl.map((b) => <tr key={b.id}><td>{player(b.id)}</td><td>{overs(b.b)}</td><td>{b.r}</td><td>{b.w}</td></tr>)}
             </tbody></table>
           </div>
         </section>
       ))}
-    </Dialog>
+    </DetailPage>
   );
 }
 export const signed = (n: number) => `${n >= 0 ? '+' : '-'}${Math.abs(n).toFixed(3)}`;

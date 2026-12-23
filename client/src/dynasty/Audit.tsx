@@ -1,11 +1,12 @@
-import { useMemo,useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
+import { useMemo } from 'react';
 import { tradeReviews } from '../../../shared/dynasty/audit.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import { formatCr } from '../../../shared/money.ts';
 import { PName } from './parts.tsx';
 
 export function Audit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}){
-  const [team,select]=useState(''),[year,choose]=useState('');
+  const [team,select]=usePageState('Audit.team', ''),[year,choose]=usePageState('Audit.year', '');
   const deals=useMemo(()=>tradeReviews(l),[l]);
   const rows=deals.filter(d=>(!team||d.sides.some(s=>s.team===team))&&(!year||String(d.season)===year));
   return <>

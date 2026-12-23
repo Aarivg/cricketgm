@@ -1,7 +1,8 @@
+import { usePageState } from './useLeaguePage.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { direction } from '../../../shared/dynasty/direction.ts';
 import { happiness } from '../../../shared/dynasty/morale.ts';
-import { useMemo,useState } from 'react';
+import { useMemo } from 'react';
 import { findPackages,type Priority } from '../../../shared/dynasty/finder.ts';
 import { nextFixture } from '../../../shared/dynasty/league.ts';
 import { isAvailable,overall } from '../../../shared/dynasty/lineup.ts';
@@ -13,10 +14,10 @@ import { ROLES } from '../../../shared/types.ts';
 import { PName } from './parts.tsx';
 
 export function Finder({l,tradeFor,onPlayer}:{l:League;tradeFor:(o:TradeOffer)=>void;onPlayer:(id:string)=>void}){
-  const [give,set]=useState<string[]>([]);
-  const [priority,choose]=useState<Priority>('Fit');
-  const [role,filter]=useState('');
-  const [shop, S] = useState(false);
+  const [give,set]=usePageState<string[]>('Finder.give', []);
+  const [priority,choose]=usePageState<Priority>('Finder.priority', 'Fit');
+  const [role,filter]=usePageState('Finder.role', '');
+  const [shop, S] = usePageState('Finder.shop', false);
   const offers = useMemo(
     () =>
       shop
