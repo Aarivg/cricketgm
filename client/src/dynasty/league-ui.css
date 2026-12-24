@@ -102,14 +102,14 @@
   font-weight: 550;
   background: #e9ecef;
 }
-.gm-shell .gm-strip button:not(.btn) {
+.gm-shell .gm-strip .strip-game:not(.btn) {
   padding: 5px 12px 7px;
   flex-basis: 126px;
   line-height: 1.36;
   font-weight: 550;
   color: #22272e;
 }
-.gm-strip button > span > i {
+.gm-strip .strip-game > span > i {
   background: var(--team);
   width: 9px;
   height: 9px;
@@ -118,7 +118,7 @@
   margin-right: 6px;
   box-shadow: inset 0 0 0 1px #0002;
 }
-.gm-strip button > span > b {
+.gm-strip .strip-game > span > b {
   margin-left: auto;
   font-weight: 500;
 }
@@ -389,7 +389,7 @@
   .gm-shell .subnav select {
     padding-right: 24px;
   }
-  .gm-shell .gm-strip button:not(.btn) {
+  .gm-shell .gm-strip .strip-game:not(.btn) {
     flex-basis: 112px;
     padding: 4px 9px;
   }
@@ -441,3 +441,17 @@
 .gm-shell .gm-detail .split > * {
   min-width: 0;
 }
+
+:where(a.league-link) { color: inherit; text-decoration: none; }
+a.entity-name { color: var(--link, #1769b3); }
+a.league-link:is(:hover,:focus-visible) { text-decoration: underline; }
+a.league-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.live-board a, .bar a, .board a, .auction .stage a { color: inherit; }
+.gm-form a { display: grid; place-items: center; }
+.strip-game, .fixture-row { position: relative; }
+.strip-game .game-date::after, .fixture-row .fx-when::after { content: ''; position: absolute; inset: 0; }
+.strip-game .strip-team, .fixture-row .club-badge, .fixture-row .fx-note { position: relative; z-index: 1; }
+.gm-strip .strip-game { text-align: left; }
+.gm-strip .strip-game .game-date > span { display: flex; }
+.gm-strip .strip-game > span { font-size: inherit; }
+.gm-shell .gm-strip .strip-team { color: inherit; }

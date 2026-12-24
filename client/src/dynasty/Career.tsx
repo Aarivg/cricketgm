@@ -1,3 +1,4 @@
+import { PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { salaryAt } from '../../../shared/dynasty/clubStats.ts';
 import { playoffPlaces, standings } from '../../../shared/dynasty/season.ts';
@@ -31,7 +32,7 @@ export function Club({ l, game, onPlayer }: Props & { game: DynastyGame }) {
   const years = l.history.filter(h => h.board && (h.user.team??l.userTeam)===l.userTeam).slice().reverse();
   return <>
     <div className="roster-overview">
-      <strong>{l.userTeam} · {l.season}</strong>
+      <strong><TeamLink id={l.userTeam}>{l.userTeam}</TeamLink> · {l.season}</strong>
       <span>Revenue <b>{formatCr(books.revenue)}</b></span>
       <span>Expenses <b>{formatCr(books.payroll + c.spent)}</b></span>
       <span>Net <b className={books.profit < 0 ? 'trade-error' : 'trade-ready'}>{formatCr(books.profit)}</b></span>
@@ -123,7 +124,7 @@ export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: 
       <p>List a consenting player to find one-for-one packages. Confirming releases closes the window.</p>
       <div className="filters">{available.map(q => <label className="check" key={q.id}>
         <input type="checkbox" checked={block.includes(q)} onChange={()=>game.listTrade(q.id)} />
-        <span>{q.name} · {q.role} {overall(q)}</span>
+        <span><PlayerLink id={q.id}>{q.name}</PlayerLink> · {q.role} {overall(q)}</span>
       </label>)}</div>
       <label className="field">Target role<select value={role} onChange={e=>setRole(e.target.value)}>
         {['All','WK','BAT','AR','PACE','SPIN'].map(r=><option key={r}>{r}</option>)}
@@ -132,7 +133,7 @@ export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: 
         const targets = players.filter(q => q.contract && (role==='All'||q.role===role) &&
           sellerPrice(l,q,[give.id]) <= l.career.budget && q.overseas === give.overseas)
           .sort((a,b)=>overall(b)-overall(a)).slice(0,4);
-        return <div key={give.id}><h3>Offers for {give.name}</h3>
+        return <div key={give.id}><h3>Offers for <PlayerLink id={give.id}>{give.name}</PlayerLink></h3>
           {targets.length === 0 && <p>No matches in budget.</p>}
           {targets.map(q=><button className="btn btn-line" key={q.id} onClick={()=>select(q.id,[give.id])}>
             {q.contract!.teamId} · {q.name} {overall(q)} · {formatCr(sellerPrice(l,q,[give.id]))} fee
@@ -146,11 +147,11 @@ export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: 
       </select>
     </label>
     <p><PName p={p} onOpen={onPlayer} /> · Age {p.age} · Deal through {until}</p>
-    {p.contract && <><p>{p.contract.teamId} ask for {formatCr(ask)} in cash after swaps. Send up to two consenting players at their current salary.</p>
+    {p.contract && <><p><TeamLink id={p.contract.teamId}>{p.contract.teamId}</TeamLink> ask for {formatCr(ask)} in cash after swaps. Send up to two consenting players at their current salary.</p>
       <div className="filters">{available.map(q => <label key={q.id} className="check">
         <input type="checkbox" checked={outgoing.includes(q.id)} disabled={outgoing.length>=2 && !outgoing.includes(q.id)}
           onChange={e=>{setBridge(''); setSend(e.target.checked ? [...outgoing,q.id] : outgoing.filter(x=>x!==q.id)); setCash('');}}/>
-        <span>{q.name} · {q.role} · {formatCr(q.contract!.salary)}</span>
+        <span><PlayerLink id={q.id}>{q.name}</PlayerLink> · {q.role} · {formatCr(q.contract!.salary)}</span>
       </label>)}</div>
       {outgoing.length===1 && <label className="field">Route through a third club
         <select value={third?.id ?? ''} onChange={e=>{setBridge(e.target.value);setCash('');}}>
@@ -158,7 +159,7 @@ export function TransferWindow({ l, game, onPlayer, expanded }: Props & { game: 
           {options.map(q=><option key={q.id} value={q.id}>{q.contract!.teamId} sends {q.name} ({overall(q)}) to {p.contract!.teamId}</option>)}
         </select>
       </label>}
-      {third && <p>{l.players[outgoing[0]!]!.name} → {third.contract!.teamId} · {third.name} → {p.contract.teamId} · {p.name} → {l.userTeam}</p>}
+      {third && <p><PlayerLink id={outgoing[0]!}>{l.players[outgoing[0]!]!.name}</PlayerLink> → <TeamLink id={third.contract!.teamId}>{third.contract!.teamId}</TeamLink> · <PlayerLink id={third.id}>{third.name}</PlayerLink> → <TeamLink id={p.contract.teamId}>{p.contract.teamId}</TeamLink> · <PlayerLink id={p.id}>{p.name}</PlayerLink> → <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink></p>}
       <label className="field"><span>Cash to club (₹ lakh)</span><input type="number" min="0" value={cash} placeholder={String(ask)} onChange={e=>setCash(e.target.value)} /></label>
     </>}
     {p.contract && <p className="scout-note">Trade grade {tradeGrade(l,p,outgoing,fee,salary||counter)} · Estimated value against salary, fee and players sent.
@@ -183,10 +184,10 @@ export function Awards({ l, year, onPlayer }: Props & { year: number }) {
   return <section>
     <h2>{year} {final ? 'season awards' : 'cap race'}</h2>
     <div className="honours">
-      {bat && <article><strong>Orange Cap</strong><PName p={bat.p} onOpen={onPlayer} /><span>{bat.s.runs} runs · {bat.s.teamId}</span></article>}
-      {bowl && <article className="purple"><strong>Purple Cap</strong><PName p={bowl.p} onOpen={onPlayer} /><span>{bowl.s.wkts} wickets · {bowl.s.teamId}</span></article>}
-      {final && mvp && <article><strong>Player of the season</strong><PName p={mvp.p} onOpen={onPlayer} /><span>{mvp.points} points · {mvp.s.teamId}</span></article>}
-      {final && emerging && <article><strong>Emerging player · U24</strong><PName p={emerging.p} onOpen={onPlayer} /><span>{emerging.points} points · {emerging.s.teamId}</span></article>}
+      {bat && <article><strong>Orange Cap</strong><PName p={bat.p} onOpen={onPlayer} /><span>{bat.s.runs} runs · <TeamLink id={bat.s.teamId}>{bat.s.teamId}</TeamLink></span></article>}
+      {bowl && <article className="purple"><strong>Purple Cap</strong><PName p={bowl.p} onOpen={onPlayer} /><span>{bowl.s.wkts} wickets · <TeamLink id={bowl.s.teamId}>{bowl.s.teamId}</TeamLink></span></article>}
+      {final && mvp && <article><strong>Player of the season</strong><PName p={mvp.p} onOpen={onPlayer} /><span>{mvp.points} points · <TeamLink id={mvp.s.teamId}>{mvp.s.teamId}</TeamLink></span></article>}
+      {final && emerging && <article><strong>Emerging player · U24</strong><PName p={emerging.p} onOpen={onPlayer} /><span>{emerging.points} points · <TeamLink id={emerging.s.teamId}>{emerging.s.teamId}</TeamLink></span></article>}
     </div>
     {final && <p className="muted">Each run earns one point and each wicket earns 22.</p>}
   </section>;
@@ -211,7 +212,7 @@ export function RetainTalks({ l,game }:{l:League;game:DynastyGame}) {
   const p = l.players[id]!, {prior,counter,adjustment,demand} = agentTerms(l,p);
   const deal = l.career.agreements?.[id];
   return <details className="adv"><summary>Negotiate retained salaries</summary>
-    <p>{p.name} · Agent priority — {demand}</p>{adjustment!==0 && <p>Happiness {adjustment>0?'premium':'discount'} · {Math.round(Math.abs(adjustment)*100)}% on the agent’s valuation before salary floors.</p>}
+    <p><PlayerLink id={p.id}>{p.name}</PlayerLink> · Agent priority — {demand}</p>{adjustment!==0 && <p>Happiness {adjustment>0?'premium':'discount'} · {Math.round(Math.abs(adjustment)*100)}% on the agent’s valuation before salary floors.</p>}
     <p>Standard slab deals apply automatically. Agree a different salary to change payroll. The purse still pays at least the slab.</p>
     <div className="filters">
       <label className="field">Player<select value={id} onChange={e=>{setChoice(e.target.value);setOffer('');}}>{ids.map(x => <option key={x} value={x}>{l.players[x]!.name}</option>)}</select></label>

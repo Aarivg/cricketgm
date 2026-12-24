@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 import { useState } from 'react';
 import { interview, board } from '../../../shared/dynasty/jobs.ts';
 import { formatCr } from '../../../shared/money.ts';
@@ -14,11 +15,11 @@ export function Jobs({ l, game }: { l: League; game: DynastyGame }) {
   return (
     <section className="club-card">
       <h2>
-        {fired ? 'Contract terminated' : 'Job security'} · {l.userTeam}
+        {fired ? 'Contract terminated' : 'Job security'} · <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>
       </h2>
       {l.gmDeal && (
         <p>
-          {l.gmDeal.team} · GM through {l.gmDeal.until} · {formatCr(l.gmDeal.salary)} annually · {l.gmDeal.mandate}
+          <TeamLink id={l.gmDeal.team}>{l.gmDeal.team}</TeamLink> · GM through {l.gmDeal.until} · {formatCr(l.gmDeal.salary)} annually · {l.gmDeal.mandate}
         </p>
       )}
       <div className="roster-overview">
@@ -53,7 +54,7 @@ export function Jobs({ l, game }: { l: League; game: DynastyGame }) {
           {offers.map((o) => (
             <div className="office-line" key={o.team}>
               <div>
-                <b>{teamName(o.team)}</b> · #{o.rank} ({o.won}–{o.lost})
+                <b><TeamLink id={o.team}>{teamName(o.team)}</TeamLink></b> · #{o.rank} ({o.won}–{o.lost})
                 <div className="muted">
                   {formatCr(o.budget)} operating budget · Academy {o.academy} · {o.fans}% fans · {o.mandate} ·{' '}
                   {(() => {
@@ -64,15 +65,15 @@ export function Jobs({ l, game }: { l: League; game: DynastyGame }) {
                   })()}
                 </div>
               </div>
-              <button className="btn btn-line" onClick={() => select(o.team)}>
-                Review {o.team}
+              <button className="btn btn-line" aria-label={"Review "+o.team} onClick={() => select(o.team)}>
+                Review offer
               </button>
             </div>
           ))}
           {offer && (
             <div className="scout-note">
               <p>
-                Join {teamName(offer.team)} and begin the {l.season + 1} offseason? Your current club keeps its
+                Join <TeamLink id={offer.team}>{teamName(offer.team)}</TeamLink> and begin the {l.season + 1} offseason? Your current club keeps its
                 squad, finances and academy. Your GM record follows you.
               </p>
               <div className="gm-filters">

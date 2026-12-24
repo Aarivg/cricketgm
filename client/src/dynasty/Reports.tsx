@@ -1,3 +1,4 @@
+import { LeagueLink, MatchLink, Mentions, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import {milestones} from '../../../shared/dynasty/milestones.ts'
 import {seasonAwards} from '../../../shared/dynasty/career.ts';
@@ -39,15 +40,15 @@ function Daily({l,onMatch,onTeam}:Props) {
         const m=f.result;
         const side=(id:string)=>{
           const innings=m?.innings.find(inn=>inn.teamId===id);
-          return <button className="linkish" onClick={()=>onTeam(id)}>
+          return <TeamLink id={id} className="linkish" onClick={()=>onTeam(id)}>
             <Paddle id={id} size="s"/>{teamName(id)}{innings && <strong>{inningsScore(innings)}</strong>}
-          </button>;
+          </TeamLink>;
         };
         return <div key={f.id} className="day-match">
           <div>{side(f.home)}{side(f.away)}</div>
           <div>{stageName(l,f)} · {ground(venue).name}<br/>
-            {m?<button className="linkish" onClick={()=>onMatch(f)}>{m.winner==='NR'?'Points shared':m.winner+' won'} {m.winner==='NR'?null:m.superOver?'in a Super Over':'by '+m.margin} · Scorecard</button>:
-              <button className="linkish" onClick={()=>onMatch(f)}>{forecast(l.seed+'|match|'+f.id,venue,l.rules).text}</button>}
+            {m?<MatchLink id={f.id} className="linkish" onClick={()=>onMatch(f)}>{m.winner==='NR'?'Points shared':m.winner+' won'} {m.winner==='NR'?null:m.superOver?'in a Super Over':'by '+m.margin} · Scorecard</MatchLink>:
+              <MatchLink id={f.id} className="linkish" onClick={()=>onMatch(f)}>{forecast(l.seed+'|match|'+f.id,venue,l.rules).text}</MatchLink>}
           </div>
         </div>;
       })}
@@ -67,12 +68,12 @@ function Log({l,onMatch,onTeam,onPlayer,year}:Props & {year:number}) {
     </select></div>
     {!rows.length && <p>No completed matches on file for this season.</p>}
     {rows.map(m=><div className="office-line" key={m.id}>
-      <div><strong>{niceDate(m.date)} · {m.score}</strong>
-        <div>{m.winner==='NR'?'Points shared':<button className="linkish" onClick={()=>onTeam(m.winner)}>{teamName(m.winner)}</button>} {m.winner==='NR'?'':'won'} {m.winner==='NR'?null:m.superOver ? 'in a Super Over' : 'by '+m.margin}</div>
+      <div><strong><MatchLink id={m.id} year={year}>{niceDate(m.date)} · {m.score}</MatchLink></strong>
+        <div>{m.winner==='NR'?'Points shared':<TeamLink id={m.winner} className="linkish" onClick={()=>onTeam(m.winner)}>{teamName(m.winner)}</TeamLink>} <MatchLink id={m.id} year={year}>{m.winner==='NR'?'No result':m.superOver ? 'won in a Super Over' : 'won by '+m.margin}</MatchLink></div>
       </div>
       <div>Player of the match<br/><PName p={l.players[m.best]!} onOpen={onPlayer}/></div>
       {!current&&m.odds&&<details><summary>Win probability</summary><Odds points={m.odds} team={m.first}/></details>}
-      <button className="btn btn-line" onClick={()=>onMatch(m, year)}>Scorecard</button>
+      <MatchLink id={m.id} year={year} className="btn btn-line" onClick={()=>onMatch(m, year)}>Scorecard</MatchLink>
     </div>)}
   </>;
 }
@@ -83,7 +84,7 @@ function Injuries({l,onPlayer}:Props) {
   const history = players.flatMap(p=>p.profile.injuries.map(i=>({p,i}))).sort((a,b)=>b.i.since.localeCompare(a.i.since));
   return <>
     <section><h2>Currently out · {active.length}</h2>
-      {active.map(p=><div key={p.id} className="office-line"><span><PName p={p} onOpen={onPlayer}/> · {p.contract?.teamId}</span>
+      {active.map(p=><div key={p.id} className="office-line"><span><PName p={p} onOpen={onPlayer}/> · <Mentions>{p.contract?.teamId}</Mentions></span>
         <span>{p.injury!.what}</span><strong>{p.injury!.left} match{p.injury!.left===1?'':'es'} left</strong></div>)}
       {!active.length && <p>No players are sidelined.</p>}
     </section>
@@ -114,7 +115,7 @@ function Seasons({page,l,onTeam}:Props) {
     ] as const;
     return <section><h2>GM achievements · {badges.filter(([,y])=>y).length} of {badges.length}</h2>
       {badges.map(([name,year])=><div key={name} className="office-line"><span>{name}</span><strong>{year??'Locked'}</strong></div>)}
-      <p className="muted">Milestones update at the end of each season.</p><h3>Youngest champions · estimated ages</h3>{records.youngest.map((p,i)=><p key={i}>{p.season} · {p.name} · {p.age}</p>)}</section>;
+      <p className="muted">Milestones update at the end of each season.</p><h3>Youngest champions · estimated ages</h3>{records.youngest.map((p,i)=><p key={i}>{p.season} · <Mentions>{p.name}</Mentions> · {p.age}</p>)}</section>;
   }
   if(page==='gm') return <>
     <h2>Career · {years.filter(h=>h.champion===(h.user.team??mine)).length} titles</h2>
@@ -122,7 +123,7 @@ function Seasons({page,l,onTeam}:Props) {
     {years.map(h=>{
       const r=h.table.find(t=>t.teamId===(h.user.team??mine));
       return <div key={h.season} className="office-line">
-        <div><strong>{h.season} · {h.user.team??mine} · #{h.user.rank} · {r?.wins} W – {r?.losses} L</strong><p>{h.user.note}</p></div>
+        <div><strong>{h.season} · <Mentions>{h.user.team??mine}</Mentions> · #{h.user.rank} · {r?.wins} W – {r?.losses} L</strong><p>{h.user.note}</p></div>
         {h.board && <span>Profit {h.board.profit<0?'−':''}{formatCr(Math.abs(h.board.profit))} · Fans {h.board.fans}</span>}
       </div>;
     })}
@@ -138,7 +139,7 @@ function Seasons({page,l,onTeam}:Props) {
         const sum=(k:'played'|'runsFor'|'ballsFor')=>rows.reduce((n,r)=>n+r[k],0);
         return <tr key={year}><td>{year}</td><td>{rows.length}</td><td>{sum('played')/2}</td><td>{sum('runsFor')}</td>
           <td>{sum('ballsFor')?(6*sum('runsFor')/sum('ballsFor')).toFixed(2):'—'}</td>
-          {[sum('played')?rows[0]?.teamId:'',champion].map((id,i)=><td key={i}>{id?<button className="linkish" onClick={()=>onTeam(id)}>{id}</button>:'—'}</td>)}
+          {[sum('played')?rows[0]?.teamId:'',champion].map((id,i)=><td key={i}>{id?<TeamLink id={id} className="linkish" onClick={()=>onTeam(id)}>{id}</TeamLink>:'—'}</td>)}
         </tr>;
       })}
     </tbody></table></div></>;
@@ -160,9 +161,9 @@ function Graph({l,page,onTeam,onPlayer,year}: Props & {year:number}) {
       <select aria-label="Team metric" value={metric} onChange={e=>setMetric(e.target.value as typeof metric)}>
         {Object.entries(metrics).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select>}
       <span className="muted">{players?'Top 20 · including playoffs':'Regular season'}</span></div>
-    {max ? data.map(d=><button key={d.id} className="report-bar" onClick={()=>(players?onPlayer:onTeam)(d.id)}>
+    {max ? data.map(d=><LeagueLink to={{kind:players?'player':'team',id:d.id}} key={d.id} className="report-bar" onClick={()=>(players?onPlayer:onTeam)(d.id)}>
       <span>{d.name}</span><span className="report-track"><span style={{width:(100*d.value/max)+'%'}}/></span><strong>{d.value}</strong>
-    </button>) : <p>No results yet for this metric.</p>}
+    </LeagueLink>) : <p>No results yet for this metric.</p>}
   </>;
 }
 
@@ -184,7 +185,7 @@ function Races({l,year,onPlayer}: Pick<Props,'l'|'onPlayer'> & {year:number}) {
         <div className="gm-data gm-scroll"><table className="stats" aria-label={name}>
           <thead><tr><th>#</th><th>Player</th><th>Team</th><th title="Matches">M</th><th>{stat}</th></tr></thead>
           <tbody>{rows.map(({p,s,value},i)=><tr key={p.id} className={s.teamId===l.userTeam?'mine':''}>
-            <td>{i+1}</td><td><PName p={p} onOpen={onPlayer}/></td><td>{s.teamId}</td><td>{s.m}</td><td><strong>{value}</strong></td>
+            <td>{i+1}</td><td><PName p={p} onOpen={onPlayer}/></td><td><TeamLink id={s.teamId}>{s.teamId}</TeamLink></td><td>{s.m}</td><td><strong>{value}</strong></td>
           </tr>)}</tbody>
         </table></div>}
     </section>)}</div>

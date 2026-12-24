@@ -1,3 +1,4 @@
+import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import {Jersey} from './Jersey.tsx'
 import { happiness } from '../../../shared/dynasty/morale.ts';
@@ -98,7 +99,7 @@ function TeamSummary({ l, team, editXI }: { l: League; team: string; editXI: () 
   const payroll = squad.reduce((sum,p) => sum + p.contract!.salary,0);
   const active = l.phase === 'season' || l.phase === 'playoffs';
   return <div className="roster-overview">
-    <div><Jersey id={team}/><strong>{teamName(team)}</strong></div>
+    <div><TeamLink id={team} className="club-badge"><Jersey id={team}/></TeamLink><strong><TeamLink id={team}>{teamName(team)}</TeamLink></strong></div>
     {row && row.played > 0 && <span>{row.wins}–{row.losses} · #{row.rank}</span>}
     <span>Squad <b>{squad.length}/{l.rules.squad.max}</b></span>
     <span>Overseas <b>{squad.filter(p => p.overseas).length}/{l.rules.squad.maxOverseas}</b></span>
@@ -237,10 +238,10 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
     </div>
     <div className="gm-selection" hidden={start==='roster'&&!picked.length}>
       <button className="btn btn-line" disabled={picked.length < 2} onClick={() => setComparing(true)}>Compare ({picked.length}/3)</button>
-      {picked.map(id => <button key={id} className="linkish" onClick={() => setPicked(picked.filter(x => x !== id))}>{l.players[id]!.name} ×</button>)}
+      {picked.map(id => <span key={id}><PlayerLink id={id}>{l.players[id]!.name}</PlayerLink> <button aria-label={'Remove '+l.players[id]!.name} className="linkish" onClick={() => setPicked(picked.filter(x => x !== id))}>×</button></span>)}
       {!picked.length && <small>Check up to three players to compare. Stars save players to your career shortlist.</small>}
     </div>
-    {overview && next && <p className="lineup-note">Next match · {next.home} v {next.away} · {l.teams[team]!.lineup ? 'Saved XI' : 'Projected XI'}</p>}
+    {overview && next && <p className="lineup-note">Next match · <TeamLink id={next.home}>{next.home}</TeamLink> v <TeamLink id={next.away}>{next.away}</TeamLink> · {l.teams[team]!.lineup ? 'Saved XI' : 'Projected XI'}</p>}
     <div className={'gm-data gm-scroll'+(market?.open?' gm-free-agents':'')} ref={scroller}>
       <table className="stats">
         <thead><tr>{cols.map(c => <th key={c.label} aria-sort={sortCol === c ? descending ? 'descending' : 'ascending' : 'none'}>
@@ -261,7 +262,7 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
             {cols.slice(1).map(c => <td key={c.label} className={c===change?(Number(c.value(row))>0?'gain':Number(c.value(row))<0?'loss':''):sortCol===c?'sorted':''}>{terms && c.label==='Cost' ?
               terms.issue ? <span>{show(c,row)}<br/><small>{terms.issue}</small></span> :
                 <button className="linkish sign-agent" disabled={game.view.busy || game.view.save.state==='conflict'} onClick={()=>setOffer({p,salary:terms.salary})}>Sign · {show(c,row)}</button>
-              : show(c,row)}</td>)}
+              : c.label==='Team' ? <Mentions>{show(c,row)}</Mentions> : show(c,row)}</td>)}
             {showTrade && <td>{canTrade && <button className="linkish start-deal" disabled={game.view.busy} onClick={() => tradeFor(p.id)}>
               {p.contract?.teamId === l.userTeam ? 'Offer' : 'Acquire'}
             </button>}</td>}
@@ -275,9 +276,9 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
     {comparing && <Dialog wide title="Player comparison" onClose={() => setComparing(false)}>
       <p className="muted">Current ratings and contracts · IPL career totals</p>
       <div className="gm-scroll"><table className="stats">
-        <thead><tr><th>Player</th>{selected.map(({p}) => <th key={p.id}>{p.name}</th>)}</tr></thead>
+        <thead><tr><th>Player</th>{selected.map(({p}) => <th key={p.id}><PlayerLink id={p.id}>{p.name}</PlayerLink></th>)}</tr></thead>
         <tbody>{[...cols.slice(2,3), ...skills, ...contracts.slice(1), matches, ...batting.slice(1,5), ...bowling.slice(1,3), bowling[4]!].map((c,i) =>
-          <tr key={i}><td>{c.title ?? c.label}</td>{selected.map(r => <td key={r.p.id}>{show(c,r)}</td>)}</tr>)}</tbody>
+          <tr key={i}><td>{c.title ?? c.label}</td>{selected.map(r => <td key={r.p.id}><Mentions>{show(c,r)}</Mentions></td>)}</tr>)}</tbody>
       </table></div>
     </Dialog>}
   </>;

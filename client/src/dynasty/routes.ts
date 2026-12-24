@@ -5,6 +5,8 @@ export type Page =
   | { kind: 'tab'; tab: HubTab }
   | { kind: 'team' | 'player'; id: string }
   | { kind: 'scorecard'; year: number; id: string }
+  | { kind: 'world'; year: number; competition: number; entity: 'club' | 'player' | 'match'; id: string }
+  | { kind: 'international'; country: string; date: string }
   | { kind: 'missing' };
 const aliases: Partial<Record<HubTab, string>> = {
   home: 'dashboard',
@@ -19,6 +21,10 @@ export function pagePath(page: Page) {
   switch (page.kind) {
     case 'tab':
       return slug(page.tab);
+    case 'international':
+      return 'international/' + encodeURIComponent(page.country) + '/' + encodeURIComponent(page.date);
+    case 'world':
+      return ['world', page.year, page.competition, page.entity, encodeURIComponent(page.id)].join('/');
     case 'missing':
       return 'missing';
     case 'scorecard':
@@ -50,6 +56,32 @@ export function readLeagueRoute(
   const tab = tabs.get(kind ?? 'dashboard');
   if (parts.length <= 1 && tab) return { id: league, page: { kind: 'tab', tab } };
   try {
+    if (
+      kind === 'world' &&
+      parts.length === 5 &&
+      arg &&
+      /^\d{4}$/.test(arg) &&
+      last &&
+      /^\d$/.test(last) &&
+      (parts[3] === 'match' || parts[3] === 'player' || parts[3] === 'club') &&
+      parts[4]
+    ) {
+      return {
+        id: league,
+        page: {
+          kind: 'world',
+          year: Number(arg),
+          competition: Number(last),
+          entity: parts[3],
+          id: decodeURIComponent(parts[4]),
+        },
+      };
+    }
+    if (kind === 'international' && parts.length === 3 && arg && last)
+      return {
+        id: league,
+        page: { kind: 'international', country: decodeURIComponent(arg), date: decodeURIComponent(last) },
+      };
     if (parts.length === 2 && (kind === 'team' || kind === 'player') && arg)
       return { id: league, page: { kind, id: decodeURIComponent(arg) } };
     if (parts.length === 3 && kind === 'scorecard' && arg && /^\d{4}$/.test(arg) && last)

@@ -1,3 +1,4 @@
+import { Mentions, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { useMemo } from 'react';
 import { tradeReviews } from '../../../shared/dynasty/audit.ts';
@@ -26,11 +27,11 @@ export function Audit({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}){
     </details>
     {!rows.length&&<p>No completed trades match these filters.</p>}
     {rows.map((d,i)=><section className="club-card" key={i}>
-      <div className="trade-bar deal-heading"><h2>{d.date||d.season+' offseason'} · {d.sides.map(s=>s.team).join(' / ')}</h2><strong>{d.verdict}</strong></div>
+      <div className="trade-bar deal-heading"><h2>{d.date||d.season+' offseason'} · <Mentions>{d.sides.map(s=>s.team).join(' / ')}</Mentions></h2><strong>{d.verdict}</strong></div>
       <div className="gm-data gm-scroll"><table className="stats"><thead><tr>
         {['Club','Received','Games','Runs','Wkts','Impact','Cash ±','Wages'].map(k=><th key={k}>{k}</th>)}
       </tr></thead><tbody>{d.sides.map(s=><tr key={s.team} className={s.team===l.userTeam?'mine':''}>
-        <td>{s.team}</td><td>{s.arrivals.length?s.arrivals.map(id=><div key={id}><PName p={l.players[id]!} onOpen={onPlayer}/></div>):'Cash only'}</td>
+        <td><TeamLink id={s.team}>{s.team}</TeamLink></td><td>{s.arrivals.length?s.arrivals.map(id=><div key={id}><PName p={l.players[id]!} onOpen={onPlayer}/></div>):'Cash only'}</td>
         <td>{s.matches}</td><td>{s.runs}</td><td>{s.wickets}</td><td><b>{s.impact}</b></td>
         <td>{s.cash<0?'−':s.cash>0?'+':''}{formatCr(Math.abs(s.cash))}</td><td>{formatCr(s.cost)}</td>
       </tr>)}</tbody></table></div>

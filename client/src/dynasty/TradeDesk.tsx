@@ -1,7 +1,8 @@
+import { Mentions, TeamLink } from './LeagueLinks.tsx';
 import { starFloor } from '../../../shared/dynasty/tradeValue.ts';
 import { isMegaSeason } from '../../../shared/dynasty/rules.ts';
 import { TransferWindow } from './Career.tsx';
-import { useState } from 'react';
+import { usePageState } from './useLeaguePage.ts';
 import { nextFixture } from '../../../shared/dynasty/league.ts';
 import { squadOf } from '../../../shared/dynasty/owners.ts';
 import { isAvailable, overall } from '../../../shared/dynasty/lineup.ts';
@@ -18,7 +19,7 @@ interface Props {
 
 export function TradeDesk({ page, game, view, tradeFor, onPlayer }: Props) {
   const l = view.league;
-  const [pick,setPick] = useState<string[]>([]);
+  const [pick,setPick] = usePageState<string[]>('tradeDesk.pick',[]);
   const drafts = l.savedTrades ?? [];
   const date = nextFixture(l)?.date ?? null;
   const canMove = (id: string) => !moved(l,id) && isAvailable(l.players[id]!,date);
@@ -33,8 +34,8 @@ export function TradeDesk({ page, game, view, tradeFor, onPlayer }: Props) {
         draft.give.every(id => l.players[id]?.contract?.teamId === l.userTeam && canMove(id)) &&
         draft.get.every(id => l.players[id]?.contract?.teamId === draft.partner && canMove(id));
       return <section className="office-line" key={i}>
-        <div><strong>{draft.season} · {draft.partner}</strong>
-          <p>Send {names(draft.give)} · Receive {names(draft.get)}</p>
+        <div><strong>{draft.season} · <TeamLink id={draft.partner}>{draft.partner}</TeamLink></strong>
+          <p>Send <Mentions>{names(draft.give)}</Mentions> · Receive <Mentions>{names(draft.get)}</Mentions></p>
           <small>{draft.cash ? (draft.cash > 0 ? 'Pay ' : 'Receive ') + formatCr(Math.abs(draft.cash)) : 'No cash'}{!current && ' · No longer available'}</small>
         </div>
         <button className="btn btn-line" disabled={!current || view.busy} onClick={() => tradeFor(draft)}>Open draft</button>
@@ -61,7 +62,7 @@ export function TradeDesk({ page, game, view, tradeFor, onPlayer }: Props) {
       {floor > 0 && <p>Star minimum · {formatCr(floor)} in cash or player value. Clubs below that budget need to send players back.</p>}
       {!offers.length && <p className="muted">{give.length ? 'No club can take that package for cash. Try a player swap in Trade.' : 'Choose players to see offers.'}</p>}
       {offers.map(o => <div className="office-line" key={o.partner}>
-        <span>{teamName(o.partner)}</span><b>{formatCr(-o.cash)}</b>
+        <span><TeamLink id={o.partner}>{teamName(o.partner)}</TeamLink></span><b>{formatCr(-o.cash)}</b>
         <button className="btn btn-line" disabled={view.busy} onClick={() => tradeFor(o)}>Review</button>
       </div>)}
     </section>

@@ -1,3 +1,4 @@
+import { LeagueLink, MatchLink, TeamLink } from './LeagueLinks.tsx';
 import {menu as mainMenu,pageLinks,parentPage,labels,subLabels} from './navigation.ts'
 import {messages} from './Office.tsx'
 import { board } from '../../../shared/dynasty/jobs.ts';
@@ -157,14 +158,15 @@ function ScoreStrip({ l, onMatch }: { l: League; onMatch: Props['onMatch'] }) {
     if (el) el.scrollLeft = Math.max(0, (el.querySelector<HTMLElement>('[data-next]')?.offsetLeft ?? el.scrollWidth) - el.clientWidth / 2);
   }, [games.find(f => !f.result)?.id]);
   return <div className="gm-strip" role="region" aria-label={teamName(l.userTeam) + " fixtures"} ref={strip}>{games.map(f =>
-    <button key={f.id} className={f.result ? 'final-score' : ''}
-      data-next={f === games[played.length] || undefined} aria-label={niceDate(f.date)+', '+f.home+' vs '+f.away+(f.result?', open scorecard':', preview match')} onClick={() => onMatch(f)}>
-      <span>{niceDate(f.date)}<small>{f.result ? f.result.winner==='NR'?'NR':f.result.superOver ? 'SO' : 'Final' : f===games[played.length]?'Next':stageName(l, f)}</small></span>
+    <div key={f.id} className={f.result ? 'strip-game final-score' : 'strip-game'}
+      data-next={f === games[played.length] || undefined}>
+      <MatchLink id={f.id} className="game-date" aria-label={niceDate(f.date)+', '+f.home+' vs '+f.away+(f.result?', open scorecard':', preview match')} onClick={() => onMatch(f)}>
+      <span>{niceDate(f.date)}<small>{f.result ? f.result.winner==='NR'?'NR':f.result.superOver ? 'SO' : 'Final' : f===games[played.length]?'Next':stageName(l, f)}</small></span></MatchLink>
       {[f.home, f.away].map(id => {
         const i = f.result?.innings.find(x => x.teamId === id);
-        return <span key={id} className={f.result?.winner === id ? 'won' : ''}><i style={teamStyle(id)} aria-hidden="true"/>{id}<b>{i ? inningsScore(i) : '–'}</b></span>;
+        return <span key={id} className={f.result?.winner === id ? 'won' : ''}><i style={teamStyle(id)} aria-hidden="true"/><TeamLink id={id} className="strip-team"/><b>{i ? inningsScore(i) : '–'}</b></span>;
       })}
-    </button>)}</div>;
+    </div>)}</div>;
 }
 
 function Search({ l, pages, go, player, team, close }: {
@@ -176,10 +178,10 @@ function Search({ l, pages, go, player, team, close }: {
   useEffect(() => { input.current?.focus(); }, []);
   const match = (text: string) => text.toLowerCase().includes(q.toLowerCase().trim());
   const choices = [
-    ...pages.filter(([id, name]) => match(name) || (!!labels[id] && match(labels[id]!))).map(([id, name]) => ({ name: labels[id]??name, hint: Object.keys(mainMenu).find(group=>mainMenu[group]?.includes(parentPage(id))) || 'Page', action: () => go(id) })),
-    ...Object.keys(l.teams).filter(id => match(id + ' ' + teamName(id))).map(id => ({ name: teamName(id), hint: id, action: () => team(id) })),
+    ...pages.filter(([id, name]) => match(name) || (!!labels[id] && match(labels[id]!))).map(([id, name]) => ({ to:{kind:'tab' as const,tab:id}, name: labels[id]??name, hint: Object.keys(mainMenu).find(group=>mainMenu[group]?.includes(parentPage(id))) || 'Page', action: () => go(id) })),
+    ...Object.keys(l.teams).filter(id => match(id + ' ' + teamName(id))).map(id => ({ to:{kind:'team' as const,id}, name: teamName(id), hint: id, action: () => team(id) })),
     ...Object.values(l.players).filter(p => match(p.name)).slice(0, 30).map(p => ({
-      name: p.name, hint: p.role + ' · ' + (p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned')), action: () => player(p.id),
+      to:{kind:'player' as const,id:p.id}, name: p.name, hint: p.role + ' · ' + (p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned')), action: () => player(p.id),
     })),
   ];
   const choose = (n: number) => { if (choices[n]) { close(); choices[n].action(); } };
@@ -194,8 +196,8 @@ function Search({ l, pages, go, player, team, close }: {
           document.getElementById('result-' + next)?.scrollIntoView({ block: 'nearest' });
         }
       }}/>
-    <div className="gm-results">{choices.map((c, i) => <button id={'result-' + i} key={i} className={index === i ? 'active' : ''}
-      onClick={() => choose(i)}>{c.name}<small>{c.hint}</small></button>)}
+    <div className="gm-results">{choices.map((c, i) => <LeagueLink to={c.to} id={'result-' + i} key={i} className={index === i ? 'active' : ''}
+      onClick={() => choose(i)}>{c.name}<small>{c.hint}</small></LeagueLink>)}
       {!choices.length && <p>No results in this league.</p>}</div>
   </Dialog>;
 }
@@ -310,7 +312,7 @@ export function Shell({ detail, switchLeague, game, view, editing, options, phas
           </div>
         </>}
       </div>
-      <div className="gm-date"><button className="current-club" title={teamName(l.userTeam)} onClick={() => onTeam(l.userTeam)}><Paddle id={l.userTeam} size="s"/>{teamName(l.userTeam)}</button><strong>{l.season}</strong> <span>{phase}</span></div>
+      <div className="gm-date"><TeamLink id={l.userTeam} className="current-club" title={teamName(l.userTeam)} onClick={() => onTeam(l.userTeam)}><Paddle id={l.userTeam} size="s"/>{teamName(l.userTeam)}</TeamLink><strong>{l.season}</strong> <span>{phase}</span></div>
       {unread>0&&<button className="quick-inbox" aria-label={'Inbox, '+unread+' new'} onClick={()=>go('inbox')}><Icon name="news"/>{unread}</button>}
       <button className="gm-search" aria-label="Search league" onClick={() => setPopup('search')}><Icon name="search"/><span>Search players, teams, pages</span><kbd>/</kbd></button>
       <span className={'save save-' + view.save.state} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>

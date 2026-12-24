@@ -1,3 +1,5 @@
+import { WorldPage } from './WorldPage.tsx';
+import { LeagueLinks, LeagueMentions, TeamLink, Mentions } from './LeagueLinks.tsx';
 import { PageState, useLeaguePage } from './useLeaguePage.ts';
 import { DetailPage } from './DetailPage.tsx';
 import {Jersey} from './Jersey.tsx'
@@ -227,15 +229,16 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const hub = <Hub onEditing={setEditing} game={game} view={view} tab={tab} setTab={navigate} onPlayer={setPlayer} onMatch={setMatch} onTeam={setTeam} />;
   function detailPage() {
     if (page.kind === 'tab') return null;
+    if (page.kind === 'world' || page.kind === 'international') return <WorldPage l={l} page={page} back={back}/>;
     if (page.kind === 'scorecard') return <Scorecard key={page.year + page.id} l={l} year={page.year} id={page.id} onClose={back} onPlayer={setPlayer}/>;
     if (page.kind === 'team' && Object.hasOwn(l.teams, page.id)) {
       return <TeamPage key={page.id} l={l} id={page.id} onClose={back} onPlayer={setPlayer}/>;
     }
     if (page.kind === 'player' && Object.hasOwn(l.players, page.id)) {
       const club = l.players[page.id]!.contract?.teamId;
-      return <PlayerPage key={page.id} game={game} l={l} id={page.id} onClose={back}>
+      return <PlayerPage key={page.id} game={live ? undefined : game} l={l} id={page.id} onClose={back}>
         {club && <div className="mail-tools">
-          <button className="btn btn-line" onClick={() => setTeam(club)}>View team</button>
+          <TeamLink className="btn btn-line" id={club}>View team</TeamLink>
           {club === l.userTeam && l.phase === 'season' && <button className="btn btn-line" onClick={() => navigate('trainingPlans')}>Training & tactics</button>}
         </div>}
       </PlayerPage>;
@@ -244,7 +247,7 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   }
   const detail = detailPage();
   const broadcast = view.broadcast;
-  const body = broadcast ? <LivePlayoff match={broadcast} game={game} onScorecard={f => { game.leaveBroadcast(); setMatch(f); }} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
+  const body = live && detail ? <main className="dyn-page">{detail}</main> : broadcast ? <LivePlayoff match={broadcast} game={game} onScorecard={f => { game.leaveBroadcast(); setMatch(f); }} /> : view.live?.rtm ? <MatchCard game={game} view={view} /> : live
     ? <Auction g={{ ...view.auction!, leave: onLeave }} />
     : detail ?? (tab !== 'home' ? hub
       : l.phase === 'auction' ? (view.live ? <AuctionSummary game={game} view={view} onPlayer={setPlayer} /> : <PreAuction options={options} setOptions={setOptions} game={game} view={view} onPlayer={setPlayer} />)
@@ -256,22 +259,26 @@ function Play({ game, onLeave }: { game: DynastyGame; onLeave: () => void }) {
   const content = <>
       {broadcast && (
         <header className="bar dyn-bar" style={teamStyle(l.userTeam)}>
-          <Paddle id={l.userTeam} size="s" /><span className="dyn-title"><strong>{l.name}</strong><small>{l.season}, {PHASE[l.phase]}</small></span>
+          <TeamLink id={l.userTeam} className="club-badge"><Paddle id={l.userTeam} size="s" /></TeamLink><span className="dyn-title"><strong>{l.name}</strong><small>{l.season}, {PHASE[l.phase]}</small></span>
           <span className={`save save-${view.save.state}`} role="status">{view.save.state === 'saving' ? 'Saving' : view.save.state === 'saved' ? 'Saved' : 'Not saved'}</span>
           <button className="btn btn-quiet" onClick={game.leaveBroadcast}>Back</button>
         </header>
       )}
       {(view.save.state === 'failed' || view.save.state === 'conflict') && <div className="banner banner-warn" role="alert"><span>{view.save.text}</span>{view.save.state === 'conflict' ? <button className="btn btn-line" onClick={() => location.reload()}>Reload</button> : <button className="btn btn-line" onClick={() => setMenu(true)}>Export</button>}</div>}
-      {view.message && !live && <p key={view.message.id} className={`toast toast-${view.message.tone}`} role="status">{view.message.text}</p>}
+      {view.message && !live && <p key={view.message.id} className={`toast toast-${view.message.tone}`} role="status"><Mentions>{view.message.text}</Mentions></p>}
       {body}
   </>;
   return (
     <GameDataContext.Provider value={data}>
+      <LeagueLinks value={{league:l,visit,separate:!!broadcast || (!!live && !detail)}}>
+      <LeagueMentions league={l}>
       <PageState value={entry}>
       {live || broadcast ? content :
         <Shell detail={!!detail} switchLeague={() => { if (view.save.state === 'failed' || view.save.state === 'conflict') setMenu(true); else onLeave(); }} editing={editing} options={options} view={view} game={game} phase={PHASE[l.phase]!} tab={tab} navigate={navigate} menu={() => setMenu(true)}
           onPlayer={setPlayer} onTeam={setTeam} onMatch={setMatch}>{content}</Shell>}
       </PageState>
+      </LeagueMentions>
+      </LeagueLinks>
       {menu && (
         <Dialog title={l.name} onClose={() => { setMenu(false); setCopied(''); }}>
           <p>Saved after every match and decision. Seed <code>{l.seed}</code>.</p>

@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { direction } from '../../../shared/dynasty/direction.ts';
@@ -52,7 +53,7 @@ export function Finder({l,tradeFor,onPlayer}:{l:League;tradeFor:(o:TradeOffer)=>
       <section><h2>Available deals · {offers.length}</h2>
         <p className="muted">{!give.length?'Select players to ask every franchise for terms.':!offers.length?'No legal offers. Try changing the role, priority or players.':shop?'Comparing every priority, including cash.':'One quote per interested team. Review the full terms before confirming.'}</p>
         {offers.map(({offer:o,saving,reason})=><div className="office-line" key={JSON.stringify(o)}><div>
-          <strong>{o.partner} · {direction(l,o.partner).mode}</strong> · {reason}
+          <strong><TeamLink id={o.partner}>{o.partner}</TeamLink> · {direction(l,o.partner).mode}</strong> · {reason}
           {o.get.map(id=>{const p=l.players[id]!;return <div key={id}><PName p={p} onOpen={onPlayer}/> · {tradeStatus(p)} · {p.role} · {p.age} yrs · {overall(p)} OVR / {projection(l,p).pot} POT
             <small> · {formatCr(p.contract!.salary)} through {p.contract!.until}</small></div>;})}
           <small>{o.cash===0?'Even swap':(o.cash>0?'Pay ':'Receive ')+formatCr(Math.abs(o.cash))} · Purse {saving>=0?'+':'−'}{formatCr(Math.abs(saving))}</small>

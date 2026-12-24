@@ -1,3 +1,4 @@
+import { Mentions, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import {motivations} from '../../../shared/dynasty/morale.ts';
 import { worldSource } from '../../../shared/dynasty/worldPlayers.ts';
@@ -49,11 +50,11 @@ export function Odds({l}:{l:League}) {
   const [runs,setRuns] = useState(185), [against,setAgainst] = useState(160);
   return <details className="adv"><summary>Playoff race · {mine.top.toFixed(1)}% to qualify · {mine.title.toFixed(1)}% to win</summary>
     <p className="muted">500 simulations using XI strength, remaining fixtures and current net run rate with estimated tie breaks. The wins column shows extra wins with at least a 75% qualification rate in five or more trials.</p>
-    <p className="scout-note">{scenario || raceStatus(bounds.find(b=>b.id===l.userTeam)!,playoffPlaces(l))}</p>
+    <p className="scout-note"><Mentions>{scenario || raceStatus(bounds.find(b=>b.id===l.userTeam)!,playoffPlaces(l))}</Mentions></p>
     <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Left</th><th>Wins</th><th>Top {playoffPlaces(l)}</th><th>Top 2</th><th>Title</th><th>Status</th></tr></thead>
-      <tbody>{projections.map((r,i)=><tr key={r.teamId}><td><button className="linkish" onClick={()=>setChosen(r.teamId)}>{r.teamId}</button></td><td>{r.left}</td><td>{r.target??'—'}</td><td>{r.top.toFixed(1)}%</td><td>{r.topTwo.toFixed(1)}%</td><td>{r.title.toFixed(1)}%</td><td>{raceStatus(bounds[i]!,playoffPlaces(l))}</td></tr>)}</tbody></table></div>
-    <h3>{chosen} · Remaining schedule</h3>
-    <p>{open.filter(f=>f.home===chosen || f.away===chosen).map(f=>f.date.slice(5)+' '+(f.home===chosen?'vs '+f.away:'at '+f.home)).join(' · ') || 'League schedule complete'}</p>
+      <tbody>{projections.map((r,i)=><tr key={r.teamId}><td><TeamLink id={r.teamId}/> <button className="linkish" aria-label={"Remaining games for "+r.teamId} onClick={()=>setChosen(r.teamId)}>▾</button></td><td>{r.left}</td><td>{r.target??'—'}</td><td>{r.top.toFixed(1)}%</td><td>{r.topTwo.toFixed(1)}%</td><td>{r.title.toFixed(1)}%</td><td>{raceStatus(bounds[i]!,playoffPlaces(l))}</td></tr>)}</tbody></table></div>
+    <h3><TeamLink id={chosen}/> · Remaining schedule</h3>
+    <p><Mentions>{open.filter(f=>f.home===chosen || f.away===chosen).map(f=>f.date.slice(5)+' '+(f.home===chosen?'vs '+f.away:'at '+f.home)).join(' · ') || 'League schedule complete'}</Mentions></p>
     <small>Select any team above. Status allows for unfavourable tiebreaks. Odds are estimates, including 0% and 100%.</small>
     {!!mine.left && <><h3>Next match · two full innings</h3><div className="filters">
       <label className="field">Runs for<input type="number" value={runs} min="0" onChange={e=>setRuns(Math.max(0,+e.target.value))}/></label>
@@ -79,12 +80,12 @@ export function FranchiseReport({l,year,onPlayer}:Props & {year:number}) {
   }).sort((a,b)=>b.efficiency-a.efficiency);
   const spent=rows.reduce((n,x)=>n+x.salary,0);
   return <details className="adv"><summary>Franchise analytics · value and head-to-head</summary>
-    {stand && <p>{year} best stand · {stand.runs} for {stand.teamId} by {stand.pair.map(id=>l.players[id]?.name).join(' & ')}</p>}
+    {stand && <p>{year} best stand · {stand.runs} for <TeamLink id={stand.teamId}>{stand.teamId}</TeamLink> by <Mentions>{stand.pair.map(id=>l.players[id]?.name).join(' & ')}</Mentions></p>}
     <label className="field">Franchise<select value={team} onChange={e=>setTeam(e.target.value)}>{Object.keys(l.teams).map(id=><option key={id}>{id}</option>)}</select></label>
     <p>Career · {wins} wins from {matches.length} games ({(wins*100/Math.max(1,matches.length)).toFixed(1)}%)</p>
     <div className="skill-grid">{Object.keys(l.teams).filter(id=>id!==team).map(id=>{
       const h=matches.filter(([a,b])=>a===id||b===id), w=h.filter(x=>x[2]===team).length;
-      return <div key={id}><span>vs {id}</span><strong>{w}–{h.length-w}</strong></div>;
+      return <div key={id}><span>vs <TeamLink id={id}/></span><strong>{w}–{h.length-w}</strong></div>;
     })}</div>
     <p>{year} · {formatCr(spent)} tracked salaries · {spent ? (rows.reduce((n,x)=>n+x.points,0)*100/spent).toFixed(1) : '—'} points per crore</p>
     <p className="muted">Best to worst value by runs plus 22 per wicket. Historic splits and salary tracking start with this update.</p>

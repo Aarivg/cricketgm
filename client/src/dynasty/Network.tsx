@@ -1,3 +1,5 @@
+import { WorldLink } from './WorldPage.tsx';
+import { PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { seasonProgress } from '../../../shared/dynasty/season.ts';
 import { useState } from 'react';
 import {
@@ -28,7 +30,7 @@ function Setup({ l, game }: Props) {
       <h2>Give your reserves match time</h2>
       <p>
         Choose one overseas club. Its coach runs the team while you play the IPL. You can send young players there
-        and sign one player per season for {l.userTeam}.
+        and sign one player per season for <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>.
       </p>
       <div className="gm-panel">
         <div className="gm-filters">
@@ -72,7 +74,7 @@ function Setup({ l, game }: Props) {
           one unused prospect for free
         </label>
         <p className="muted">
-          The club stays with {l.userTeam} for the whole career. You can change loan settings anytime.
+          The club stays with <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink> for the whole career. You can change loan settings anytime.
         </p>
         {confirm ? (
           <div className="gm-filters">
@@ -103,7 +105,7 @@ export function Network(props: Props) {
   if (a.owner !== l.userTeam)
     return (
       <p>
-        {a.club} belongs to {a.owner}. You have no affiliate duties at {l.userTeam}.
+        <WorldLink competition={a.index} year={l.season} entity="club" id={a.club}>{a.club}</WorldLink> belongs to <TeamLink id={a.owner}/>. You have no affiliate duties at <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>.
       </p>
     );
   const automatic = delegated(l, 'affiliate');
@@ -221,7 +223,7 @@ export function Network(props: Props) {
           <>
             <div className="affiliate-row">
               <div>
-                <strong>{best.member.name}</strong> · {roles[candidate.role]} · Scout rating {rating.low}–
+                <strong><PlayerLink id={candidate.id}>{best.member.name}</PlayerLink></strong> · {roles[candidate.role]} · Scout rating {rating.low}–
                 {rating.high}
                 <p>
                   {best.member.games

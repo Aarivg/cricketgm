@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { useMemo } from 'react';
 import { forecasts } from '../../../shared/dynasty/analytics.ts';
@@ -24,7 +25,7 @@ export function Preview({l,onTeam,onPlayer}:{l:League;onTeam:(id:string)=>void;o
       </tr></thead><tbody>{rows.map((r,i)=>{
         const actual=end?.table.find(t=>t.teamId===r.team);
         return <tr key={r.team} className={r.team===l.userTeam?'mine':''}><td>{i+1}</td>
-          <td><button className="linkish" onClick={()=>onTeam(r.team)}>{r.team}</button></td>
+          <td><TeamLink id={r.team} className="linkish" onClick={()=>onTeam(r.team)}>{r.team}</TeamLink></td>
           <td>{r.wins.toFixed(1)}</td><td>{r.low}–{r.high}</td><td>{r.top.toFixed(1)}%</td>
           <td><b>{r.title.toFixed(1)}%</b></td>
           {end?<><td>{end.champion===r.team?'Champions':'#'+actual?.rank}</td><td>{actual?.wins}</td></>:preview&&<td>{live.find(x=>x.teamId===r.team)?.title.toFixed(1)}%</td>}
@@ -36,7 +37,7 @@ export function Preview({l,onTeam,onPlayer}:{l:League;onTeam:(id:string)=>void;o
           const p=l.players[x.id]!,review=p.progress.find(c=>c.season===year);
           const stats=p.seasons.find(s=>s.season===year);
           return <div className="office-line" key={x.id}>
-            <div><b>{x.team}</b> · <PName p={p} onOpen={onPlayer}/><div className="muted">{p.role} · {x.starter?'Projected XI':'Rotation'} · {x.ovr} OVR · {x.pot} POT</div></div>
+            <div><b><TeamLink id={x.team}>{x.team}</TeamLink></b> · <PName p={p} onOpen={onPlayer}/><div className="muted">{p.role} · {x.starter?'Projected XI':'Rotation'} · {x.ovr} OVR · {x.pot} POT</div></div>
             <span>{stats?stats.m+' games · '+stats.runs+' runs · '+stats.wkts+' wkts':'No appearances'}{review?' · '+review.to+' OVR':''}</span>
           </div>;
         })}

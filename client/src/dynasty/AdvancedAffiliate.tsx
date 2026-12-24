@@ -1,3 +1,5 @@
+import { WorldLink } from './WorldPage.tsx';
+import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { reportMonths } from '../../../shared/dynasty/affiliate.ts';
 import { alumni } from '../../../shared/dynasty/affiliate.ts';
 
@@ -77,7 +79,7 @@ export function AdvancedAffiliate(props: { l: League; game: DynastyGame; onPlaye
           <summary>Rival loans</summary>
           {a.rivals?.map((r) => (
             <p key={r.year + r.id}>
-              {r.year} · {r.team} → {r.club} · {r.name} · Academy {r.investment} ·{' '}
+              {r.year} · <TeamLink id={r.team}/> → <WorldLink year={r.year} competition={r.index} entity="club" id={r.club}>{r.club}</WorldLink> · <Mentions>{r.name}</Mentions> · Academy {r.investment} ·{' '}
               {r.end === undefined ? 'Active' : 'Recalled'}
             </p>
           ))}
@@ -103,9 +105,9 @@ export function AdvancedAffiliate(props: { l: League; game: DynastyGame; onPlaye
           {Object.values(l.players)
             .filter((p) => p.contract?.teamId === a.owner && (p.injury?.left ?? 0) > 1)
             .map((p) => (
-              <button key={p.id} onClick={() => props.game.rehab(p.id)}>
-                Treat {p.name} · ₹25L
-              </button>
+              <p key={p.id}><PlayerLink id={p.id}>{p.name}</PlayerLink> <button onClick={() => props.game.rehab(p.id)}>
+                Treat · ₹25L
+              </button></p>
             ))}
         </details>
         <h3>Manager reports</h3>
@@ -122,14 +124,14 @@ export function AdvancedAffiliate(props: { l: League; game: DynastyGame; onPlaye
               </summary>
               {best && (
                 <p>
-                  Review {best.name} for promotion · {best.runs} runs and {best.wickets} wickets
+                  Review <Mentions>{best.name}</Mentions> for promotion · {best.runs} runs and {best.wickets} wickets
                 </p>
               )}
               {club
                 .filter((p) => p.id.startsWith('loan-'))
                 .map((p) => (
                   <p key={p.id}>
-                    {p.name} · {p.games} games · {p.runs} runs · {p.wickets} wickets ·{' '}
+                    <Mentions>{p.name}</Mentions> · {p.games} games · {p.runs} runs · {p.wickets} wickets ·{' '}
                     {p.games < Math.round(fraction * 4) ? 'Review playing time' : 'Continue assignment'}
                   </p>
                 ))}

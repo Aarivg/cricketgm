@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { useState } from 'react';
@@ -68,7 +69,7 @@ export function ThreeWay(props: { l: League; game: DynastyGame; onPlayer: (id: s
               </option>
             ))}
           </select>
-          → {clubs[(i + 1) % 3]}
+          → <TeamLink id={clubs[(i + 1) % 3]}>{clubs[(i + 1) % 3]}</TeamLink>
         </div>
       ))}
       <label className="check">

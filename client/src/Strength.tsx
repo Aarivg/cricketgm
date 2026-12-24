@@ -1,3 +1,4 @@
+import { Mentions, PlayerLink, TeamLink } from './dynasty/LeagueLinks.tsx';
 import { useMemo } from 'react';
 import { strengthRanks, teamStrength, type TeamStrength } from '../../shared/strength.ts';
 import type { PublicAuction } from '../../shared/engine.ts';
@@ -60,7 +61,7 @@ export function StrengthBoard({ st, me, onTeam, name }: { st: Pick<Strengths, 's
   const n = order.length;
   return (
     <div className="strength">
-      {me && st.ranks[me] && <p className="strength-me">Your overall <strong>{fmt(st.strengths[me]!.overall)}</strong> is {ordinal(st.ranks[me]!)} of {n}{st.ranks[me] === 1 ? ', the best in the league' : `, ${fmt(st.strengths[order[0]!]!.overall - st.strengths[me]!.overall)} behind ${order[0]}`}.</p>}
+      {me && st.ranks[me] && <p className="strength-me">Your overall <strong>{fmt(st.strengths[me]!.overall)}</strong> is {ordinal(st.ranks[me]!)} of {n}<Mentions>{st.ranks[me] === 1 ? ', the best in the league' : `, ${fmt(st.strengths[order[0]!]!.overall - st.strengths[me]!.overall)} behind ${order[0]}`}</Mentions>.</p>}
       <div className="scroll"><table className="stats card strength-table">
         <thead><tr><th>#</th><th>Team</th><th>Overall</th><th>Bat</th><th>Bowl</th><th>Depth</th>{st.lastByTeam && <th>Last buy</th>}</tr></thead>
         <tbody>{order.map((id) => {
@@ -69,10 +70,10 @@ export function StrengthBoard({ st, me, onTeam, name }: { st: Pick<Strengths, 's
           return (
             <tr key={id} className={id === me ? 'mine' : ''}>
               <td>{st.ranks[id]}</td>
-              <td>{onTeam ? <button className="linkish team-code" style={teamStyle(id)} onClick={() => onTeam(id)}>{id}</button> : <span className="team-code" style={teamStyle(id)}>{id}</span>}</td>
+              <td>{onTeam ? <TeamLink id={id} className="linkish team-code" style={teamStyle(id)} onClick={() => onTeam(id)}>{id}</TeamLink> : <span className="team-code" style={teamStyle(id)}><TeamLink id={id}>{id}</TeamLink></span>}</td>
               <td><strong>{fmt(s.overall)}</strong>{!s.complete && <span className="muted" title="XI not complete yet"> *</span>}</td>
               <td>{fmt(s.batting)}</td><td>{fmt(s.bowling)}</td><td>{fmt(s.depth)}</td>
-              {st.lastByTeam && <td>{e ? <span className={d > 0 ? 'delta up' : d < 0 ? 'delta down' : 'delta'}>{signed(d)}{name ? <small>{name(e.playerId)}</small> : null}</span> : <span className="muted">-</span>}</td>}
+              {st.lastByTeam && <td>{e ? <span className={d > 0 ? 'delta up' : d < 0 ? 'delta down' : 'delta'}>{signed(d)}{name ? <small><PlayerLink id={e.playerId}>{name(e.playerId)}</PlayerLink></small> : null}</span> : <span className="muted">-</span>}</td>}
             </tr>
           );
         })}</tbody>
@@ -87,7 +88,7 @@ export function SaleNote({ e, name }: { e: SaleEffect; name: string }) {
   const d = e.after.overall - e.before.overall;
   return (
     <p className="sale-effect" role="status">
-      <Paddle id={e.teamId} size="s" /> {name} takes {e.teamId} from {fmt(e.before.overall)} to <strong>{fmt(e.after.overall)}</strong> ({signed(d)})
+      <TeamLink id={e.teamId} className="club-badge"><Paddle id={e.teamId} size="s" /></TeamLink> <PlayerLink id={e.playerId}>{name}</PlayerLink> takes <TeamLink id={e.teamId}>{e.teamId}</TeamLink> from {fmt(e.before.overall)} to <strong>{fmt(e.after.overall)}</strong> ({signed(d)})
       {e.rankAfter !== e.rankBefore ? `, ${ordinal(e.rankBefore)} to ${ordinal(e.rankAfter)}` : `, still ${ordinal(e.rankAfter)}`}.
     </p>
   );

@@ -4,6 +4,10 @@ import { leagueURL, readLeagueRoute, type Page } from '../client/src/dynasty/rou
 
 const tabs = [...menuKeys, ...Object.values(related).flat()];
 const pages: Page[] = [
+  { kind: 'world', year: 2027, competition: 2, entity: 'club', id: 'London Spirit' },
+  { kind: 'world', year: 2028, competition: 7, entity: 'match', id: '0' },
+  { kind: 'world', year: 2029, competition: 0, entity: 'player', id: 'id/#42' },
+  { kind: 'international', country: 'South Africa', date: '2029-01-01' },
   ...tabs.map((tab) => ({ kind: 'tab' as const, tab })),
   { kind: 'player', id: 'Cricketer #1/50%?' },
   { kind: 'team', id: 'DC' },

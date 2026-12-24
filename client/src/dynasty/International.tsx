@@ -1,3 +1,4 @@
+import { PlayerLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { nation, worldEvent } from '../../../shared/dynasty/international.ts';
 import type { League, DPlayer } from '../../../shared/dynasty/types.ts';
@@ -36,6 +37,6 @@ export function International({l,onPlayer}:{l:League;onPlayer:(id:string)=>void}
       <small>{s.games} matches · {s.runs} runs · {s.hundreds} hundreds · {s.wickets} wickets</small>
       {s.cup && <small>{s.cup} · {s.cupRuns} runs · {s.cupWickets} wickets</small>}
     </span></li>)}</ul>
-    {players.filter(p=>p.nationalEnd===year).map(p=><p key={p.id}>{p.name} retires from international duty.</p>)}
+    {players.filter(p=>p.nationalEnd===year).map(p=><p key={p.id}><PlayerLink id={p.id}>{p.name}</PlayerLink> retires from international duty.</p>)}
   </details>;
 }

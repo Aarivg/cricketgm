@@ -1,3 +1,4 @@
+import { Mentions, TeamLink } from './LeagueLinks.tsx';
 import { useState } from 'react';
 import { draftRestriction, draftTag, fantasyBoard } from '../../../shared/dynasty/fantasy.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
@@ -25,7 +26,7 @@ export function FantasyDraft(props: Props) {
             <h2>Draft history</h2>
             {history.map((t) => (
               <p key={t.season + t.playerId}>
-                {t.season} · {t.note} · {t.teamId} · <PName p={l.players[t.playerId]!} onOpen={onPlayer} /> ·{' '}
+                {t.season} · <Mentions>{t.note}</Mentions> · <TeamLink id={t.teamId}>{t.teamId}</TeamLink> · <PName p={l.players[t.playerId]!} onOpen={onPlayer} /> ·{' '}
                 {formatCr(t.amount!)}
               </p>
             ))}
@@ -73,10 +74,10 @@ function Board({ l, game, onPlayer, go }: Props) {
         picks.
       </p>
       <p>
-        <strong>First round</strong> · {order.join(' → ')}
+        <strong>First round</strong> · <Mentions>{order.join(' → ')}</Mentions>
       </p>
       <section className="gm-panel">
-        <h2 aria-live="polite">
+        <h2 aria-live="polite"><Mentions>
           {done
             ? 'Review rosters'
             : l.userTeam +
@@ -85,7 +86,7 @@ function Board({ l, game, onPlayer, go }: Props) {
               ' · Pick ' +
               (picks.length + 1) +
               ' · ' +
-              formatCr(salary)}
+              formatCr(salary)}</Mentions>
         </h2>
         <p className="muted">Preview only until you apply. Return here before the first match to continue.</p>
         <div className="gm-filters">
@@ -198,7 +199,7 @@ function Board({ l, game, onPlayer, go }: Props) {
       {picks.map(({ team, player, salary }, i) =>
         !club || team === club ? (
           <p key={player.id}>
-            #{i + 1} · {team} · <PName p={player} onOpen={onPlayer} /> · {player.role} · {formatCr(salary)}
+            #{i + 1} · <TeamLink id={team}>{team}</TeamLink> · <PName p={player} onOpen={onPlayer} /> · {player.role} · {formatCr(salary)}
           </p>
         ) : null,
       )}

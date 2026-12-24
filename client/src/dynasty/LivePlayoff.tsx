@@ -1,4 +1,5 @@
-import {elapsedIndex,liveTable} from '../../../shared/dynasty/playback.ts'
+import { MatchLink, Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
+import {elapsedIndex} from '../../../shared/dynasty/playback.ts'
 import {useMemo} from 'react';
 import {nextFixture,playMatch} from '../../../shared/dynasty/league.ts';
 import {curve} from '../../../shared/dynasty/wins.ts'
@@ -50,14 +51,14 @@ function Feed({ l, shown, conditions }: { l: League; shown: LiveBall[]; conditio
         const prev = shown[i-1];
         const { call, line } = commentary(l,b,prev?.innings === b.innings ? prev : undefined);
         return <li key={i}>
-          <span className="live-time"><b>{b.teamId}</b>{ballLabel(b)}</span>
+          <span className="live-time"><b><TeamLink id={b.teamId}>{b.teamId}</TeamLink></b>{ballLabel(b)}</span>
           <Ball ball={b} />
-          <div><strong>{call}</strong><p>{line}</p></div>
+          <div><strong><Mentions>{call}</Mentions></strong><p><Mentions>{line}</Mentions></p></div>
           <span className="live-total">{b.runs}/{b.wkts}</span>
         </li>;
       })}
       {big && !entries.length && <li>Boundaries and wickets will appear here.</li>}
-      {!big && <li><div><strong>Toss and conditions</strong><p>{conditions}.</p></div></li>}
+      {!big && <li><div><strong>Toss and conditions</strong><p><Mentions>{conditions}</Mentions>.</p></div></li>}
     </ol>
   </section>;
 }
@@ -69,7 +70,7 @@ function RunChart({ shown, max }: { shown: LiveBall[]; max: number }) {
   const y = (runs: number) => 115 - runs / ceiling * 103;
   return <section className="live-panel live-chart">
     <div className="live-heading"><h2>Run progress</h2>
-      <div>{innings.map((a,i) => a.length > 0 && <span key={i} className={'curve curve-'+i}>{a[0]!.teamId} {a.at(-1)!.runs}/{a.at(-1)!.wkts}</span>)}</div>
+      <div>{innings.map((a,i) => a.length > 0 && <span key={i} className={'curve curve-'+i}><Mentions>{a[0]!.teamId}</Mentions> {a.at(-1)!.runs}/{a.at(-1)!.wkts}</span>)}</div>
     </div>
     <svg viewBox="0 0 460 142" role="img" aria-label="Cumulative runs by over, with dots at each wicket">
       {[0,.5,1].map(t => <g key={t}>
@@ -93,11 +94,11 @@ function Matchup({ l, ball }: { l: League; ball: LiveBall }) {
     <div className="live-heading"><h2>At the crease</h2><small>Last delivery</small></div>
     <div className="live-line muted"><span>Batting</span><span>R</span><span>B</span><span>4s</span><span>6s</span><span>SR</span></div>
     {[batter,partner].map(p => <div className="live-line" key={p.id}>
-      <strong>{l.players[p.id]!.name}{p.how ? <em> out</em> : p === batter && <b> *</b>}</strong>
+      <strong><PlayerLink id={p.id}>{l.players[p.id]!.name}</PlayerLink>{p.how ? <em> out</em> : p === batter && <b> *</b>}</strong>
       <b>{p.r}</b><span>{p.b}</span><span>{p.f}</span><span>{p.s}</span><span>{rate(p.r,p.b,100)}</span>
     </div>)}
     <div className="live-line live-bowl muted"><span>Bowling</span><span>O</span><span>R</span><span>W</span><span>Econ</span></div>
-    <div className="live-line live-bowl"><strong>{l.players[bowler.id]!.name}</strong><span>{overs(bowler.b)}</span>
+    <div className="live-line live-bowl"><strong><PlayerLink id={bowler.id}>{l.players[bowler.id]!.name}</PlayerLink></strong><span>{overs(bowler.b)}</span>
       <span>{bowler.r}</span><b>{bowler.w}</b><span>{rate(bowler.r,bowler.b,6)}</span></div>
   </section>;
 }
@@ -174,13 +175,13 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
     batting + ' batting first · ' + fielding + ' bowling';
   return <main className="dyn-page live-playoff">
     <div className="live-heading live-title">
-      <div><h1>{stageName(l,f)} <span>{f.home} v {f.away}</span></h1>
+      <div><h1>{stageName(l,f)} <span><TeamLink id={f.home}>{f.home}</TeamLink> v <TeamLink id={f.away}>{f.away}</TeamLink></span></h1>
         <p>{ground(venueFor(l,f)).name} · {niceDate(f.date)} {l.season}</p></div>
       <span className="live-status" data-live={playing && !done}>{stateText}</span>
     </div>
     <section className="live-board" style={teamStyle(batting)}>
       <div className="live-score">
-        <div><Paddle id={batting}/><strong>{runs}/{wkts}</strong><span>{overs(balls)} <small>ov</small></span></div>
+        <div><TeamLink id={batting} className="club-badge"><Paddle id={batting}/></TeamLink><strong>{runs}/{wkts}</strong><span>{overs(balls)} <small>ov</small></span></div>
         <div className="live-pace"><span>{inningsName(inn)} · {phase}</span>
           <span>CRR <b>{rate(runs,balls,6)}</b></span>
           {!!target && <span>Target <b>{target}</b></span>}
@@ -194,11 +195,11 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
           {Array.from({ length: 6-over.filter(b => !b.wide).length },(_,i) => <span key={'empty'+i} className="live-ball empty"/>)}
         </div>
       </div>
-      <div className="live-situation" role="status">{situation}</div>
+      <div className="live-situation" role="status">{done ? <MatchLink id={f.id} target="_self" onClick={() => onScorecard(f)}>{situation}</MatchLink> : <Mentions>{situation}</Mentions>}</div>
     </section>
     {done ? <div className="live-controls">
-      <strong>Player of the match · {l.players[result.best]!.name}</strong>
-      <button className="btn btn-line" onClick={() => onScorecard(f)}>Scorecard</button>
+      <strong>Player of the match · <PlayerLink id={result.best}>{l.players[result.best]!.name}</PlayerLink></strong>
+      <MatchLink id={f.id} className="btn btn-line" target="_self" onClick={() => onScorecard(f)}>Scorecard</MatchLink>
       <button className="btn btn-main" onClick={game.leaveBroadcast}>{match.after.phase === 'recap' ? 'Season recap' : match.after.phase === 'playoffs' ? 'Continue playoffs' : 'Back to season'}</button>
     </div> : <div className="live-controls">
       <button className="btn btn-main" onClick={toggle}>
@@ -221,16 +222,26 @@ export function LivePlayoff({ match, game, onScorecard }: Props) {
     <div className="live-columns">
       <div className="live-stats">
         {last ? <Matchup l={l} ball={last}/> : <section className="live-panel">
-          <h2>Opening pair</h2><p>{l.players[feed[0]!.batter!.id]!.name} and {l.players[feed[0]!.partner!.id]!.name} open for {batting}.</p>
-          <p>{l.players[feed[0]!.bowler!.id]!.name} has the new ball for {fielding}.</p>
+          <h2>Opening pair</h2><p><PlayerLink id={feed[0]!.batter!.id}>{l.players[feed[0]!.batter!.id]!.name}</PlayerLink> and <PlayerLink id={feed[0]!.partner!.id}>{l.players[feed[0]!.partner!.id]!.name}</PlayerLink> open for <TeamLink id={batting}>{batting}</TeamLink>.</p>
+          <p><PlayerLink id={feed[0]!.bowler!.id}>{l.players[feed[0]!.bowler!.id]!.name}</PlayerLink> has the new ball for <TeamLink id={fielding}>{fielding}</TeamLink>.</p>
         </section>}
         <Odds points={curve(shown,l.rules.season.maxOvers*6)} team={shown[0]?.teamId}/><RunChart shown={shown} max={l.rules.season.maxOvers*6}/>
         {(inn > 1 || change) && !!result.impact?.length && <section className="live-panel live-impact">
           <h2>Impact players</h2>
-          {result.impact.map(s => <p key={s.teamId}>{s.teamId} · {l.players[s.in]!.name} replaces {l.players[s.out]!.name}</p>)}
+          {result.impact.map(s => <p key={s.teamId}><TeamLink id={s.teamId}>{s.teamId}</TeamLink> · <PlayerLink id={s.in}>{l.players[s.in]!.name}</PlayerLink> replaces <PlayerLink id={s.out}>{l.players[s.out]!.name}</PlayerLink></p>)}
         </section>}
+        {!!parallel.length && <aside className="live-panel">
+          <strong>Elsewhere today</strong>
+          {parallel.map(x => {
+            const index = elapsedIndex(feed, at, x.feed), ball = x.feed[index-1];
+            const score = ball ? ball.teamId+' '+ball.runs+'/'+ball.wkts+' · '+overs(ball.balls)+' ov' : 'Starting soon';
+            return <p key={x.id}><TeamLink id={x.home}/> v <TeamLink id={x.away}/> · {index >= x.feed.length && done && match.after.fixtures.some(g=>g.id===x.id&&g.result)
+              ? <MatchLink id={x.id}>{score} · Final {x.result.winner}</MatchLink>
+              : score}</p>;
+          })}
+        </aside>}
       </div>
-      {f.stage==='league'&&<details><summary>Live playoff race · completed results only</summary>{liveTable(l,[...parallel,{id:f.id,feed,result}],at,f.id).map(t=><p key={t.teamId}>{t.rank}. {t.teamId} · {t.points} pts · maximum {t.ceiling} · {t.status}</p>)}</details>}{!!parallel.length&&<aside><strong>Elsewhere today</strong>{parallel.map(x=>{const index=elapsedIndex(feed,at,x.feed),b=x.feed[index-1];return <p key={x.id}>{x.home} v {x.away} · {b?b.teamId+' '+b.runs+'/'+b.wkts+' · '+Math.floor(b.balls/6)+'.'+b.balls%6+' ov'+(index>=x.feed.length?' · Final '+x.result.winner:''):'Starting soon'}</p>})}</aside>}<Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
+      <Feed l={l} shown={shown} conditions={inn===1?result.conditions.split(' · Rain delay')[0]!:result.conditions}/>
     </div>
   </main>;
 }

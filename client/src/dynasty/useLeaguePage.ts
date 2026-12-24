@@ -110,15 +110,19 @@ export function useLeaguePage(id: string) {
     setView({ page: next, entry: { path: location.href, filters: {}, back: !replace } });
   }
   const tab =
-    page.kind === 'tab'
-      ? page.tab
-      : page.kind === 'team'
-        ? 'table'
-        : page.kind === 'player'
-          ? 'roster'
-          : page.kind === 'scorecard'
-            ? 'fixtures'
-            : 'home';
+    page.kind === 'world'
+      ? 'worldLeagues'
+      : page.kind === 'international'
+        ? 'nationalOffice'
+        : page.kind === 'tab'
+          ? page.tab
+          : page.kind === 'team'
+            ? 'table'
+            : page.kind === 'player'
+              ? 'roster'
+              : page.kind === 'scorecard'
+                ? 'fixtures'
+                : 'home';
   return {
     page,
     entry,

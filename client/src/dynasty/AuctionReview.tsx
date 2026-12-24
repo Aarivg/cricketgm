@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { reasons, type AuctionReport } from '../../../shared/dynasty/auctionReport.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
@@ -31,12 +32,12 @@ export function AuctionReview({l,report,onPlayer}:Props & {report:AuctionReport}
   const mine=report.grades.find(t=>t.team===l.userTeam);
   return <>
     <details className="adv">
-      <summary>Auction grades · {mine?.team} {mine?.grade}</summary>
+      <summary>Auction grades · <TeamLink id={mine?.team}/> {mine?.grade}</summary>
       <p className="muted">Grades reward filling a role or upgrading depth by 5+ OVR, and buying below comparable sales. A dash means no purchases.</p>
       <div className="gm-scroll gm-data"><table className="stats">
         <thead><tr><th>Club</th><th>Grade</th><th>Buys</th><th>Needs met</th><th>Spent</th><th>Purse used</th><th>Est. savings</th></tr></thead>
         <tbody>{report.grades.map(t=><tr key={t.team} className={t.team===l.userTeam?'mine':''}>
-          <td>{t.team}</td><td><strong>{t.grade}</strong></td><td>{t.buys}</td><td>{t.needs}</td>
+          <td><TeamLink id={t.team}>{t.team}</TeamLink></td><td><strong>{t.grade}</strong></td><td>{t.buys}</td><td>{t.needs}</td>
           <td>{formatCr(t.spent)}</td><td>{t.budget?Math.round(100*t.spent/t.budget)+'%':'—'}</td>
           <td>{t.value<0?'−':''}{formatCr(Math.abs(t.value))}</td>
         </tr>)}</tbody>
@@ -49,7 +50,7 @@ export function AuctionReview({l,report,onPlayer}:Props & {report:AuctionReport}
         <thead><tr><th>Player</th><th>Club</th><th>OVR</th><th>Paid</th><th>Estimate</th><th>Saved</th></tr></thead>
         <tbody>{report.bargains.map(d=><tr key={d.id} className={d.team===l.userTeam?'mine':''}>
           <td>{l.players[d.id]?<PName p={l.players[d.id]!} onOpen={onPlayer}/>:d.id}</td>
-          <td>{d.team}</td><td>{d.ovr}</td><td>{formatCr(d.price)}</td><td>{formatCr(d.estimate)}</td>
+          <td><TeamLink id={d.team}>{d.team}</TeamLink></td><td>{d.ovr}</td><td>{formatCr(d.price)}</td><td>{formatCr(d.estimate)}</td>
           <td><strong>{formatCr(d.estimate-d.price)}</strong></td>
         </tr>)}</tbody>
       </table></div>:<p>No discounted signings with enough comparable sales.</p>}

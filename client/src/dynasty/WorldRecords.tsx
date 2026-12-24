@@ -1,3 +1,5 @@
+import { WorldLink } from './WorldPage.tsx';
+import { MatchLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
@@ -141,6 +143,8 @@ export function WorldRecords(props: { l: League; game: DynastyGame; onPlayer: (i
             </option>
           ))}
         </select>
+        {games[match] && (league<0 ? h?.matches?.[match] && <MatchLink id={h.matches[match].id} year={season}>{games[match].label}</MatchLink> :
+          <WorldLink year={season} competition={league} entity="match" id={String(match)}>{games[match].label}</WorldLink>)}
         <Grid
           headers={['Team', 'Name', 'Runs', 'Balls', 'Dismissal', 'W', 'Bowled', 'Against']}
           rows={games[match]?.rows ?? []}

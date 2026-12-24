@@ -1,3 +1,4 @@
+import { PlayerLink } from './LeagueLinks.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 
@@ -55,7 +56,7 @@ export function TradeBuilder(props: { l: League; game: DynastyGame; onPlayer: (i
             .filter((p) => p.contract?.teamId === t)
             .map((p) => (
               <p key={p.id}>
-                {p.name} · {p.contract!.salary}L →{' '}
+                <PlayerLink id={p.id}>{p.name}</PlayerLink> · {p.contract!.salary}L →{' '}
                 <select
                   value={routes[p.id] ?? ''}
                   onChange={(e) => {

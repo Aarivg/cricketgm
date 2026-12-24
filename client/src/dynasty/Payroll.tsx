@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
@@ -14,7 +15,7 @@ export function Payroll(props: { l: League; game: DynastyGame; onPlayer: (id: st
   const paid = years.map((y) => squad.reduce((n, p) => n + (p.contract!.until >= y ? p.contract!.salary : 0), 0));
   return (
     <section>
-      <h2>{l.userTeam} · Future payroll</h2>
+      <h2><TeamLink id={l.userTeam}>{l.userTeam}</TeamLink> · Future payroll</h2>
       <p>
         Guaranteed contracts only. Next mega auction in {nextMegaAfter(l.rules, l.season)}. Future room excludes
         retention charges and new purchases. Extensions take effect next year.

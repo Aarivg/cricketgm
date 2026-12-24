@@ -1,3 +1,4 @@
+import { PlayerLink } from './dynasty/LeagueLinks.tsx';
 import { createContext, useContext, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { brand, DATASET, RULES, player, team } from '../../shared/data.ts';
 import { rosterOf } from '../../shared/engine.ts';
@@ -98,7 +99,7 @@ export function Roster({ state, highlight }: { state: TeamState; highlight?: Rea
               {list.map((r) => (
                 <li key={r.playerId}>
                   <span className="r-rating" title="Rating">{r.p.rating}</span>
-                  <span className="r-name">{r.p.name}{r.p.overseas && <abbr title={`Overseas, ${r.p.country}`}>OS</abbr>}{highlight?.has(r.playerId) && <span className="r-xi"> XI</span>}</span>
+                  <span className="r-name"><PlayerLink id={r.p.id}>{r.p.name}</PlayerLink>{r.p.overseas && <abbr title={`Overseas, ${r.p.country}`}>OS</abbr>}{highlight?.has(r.playerId) && <span className="r-xi"> XI</span>}</span>
                   <span className={r.retained ? 'r-price muted' : 'r-price'}>{r.retained ? 'Kept' : 'Won'} {formatCr(r.price)}</span>
                 </li>
               ))}

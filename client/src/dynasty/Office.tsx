@@ -1,3 +1,4 @@
+import { Mentions } from './LeagueLinks.tsx';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import type { HubTab } from './Shell.tsx';
@@ -110,8 +111,8 @@ export function Inbox({ l, game, go, brief = false }: Props & { brief?: boolean 
     return (
       <div className={'letter' + (m.urgent ? ' decision' : '')} key={m.id}>
         <div>
-          <strong>{m.title}</strong>
-          <small>{m.body}</small>
+          <strong><Mentions>{m.title}</Mentions></strong>
+          <small><Mentions>{m.body}</Mentions></small>
         </div>
         <div className="mail-tools">
           {r && m.id === l.season + '-bid' + r.id && (

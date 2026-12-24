@@ -1,3 +1,4 @@
+import { Mentions, TeamLink } from './LeagueLinks.tsx';
 import { shirtNumbers } from '../../../shared/dynasty/legacy.ts';
 import { rivalry } from '../../../shared/dynasty/rivalry.ts';
 import { formatCr } from '../../../shared/money.ts';
@@ -25,8 +26,8 @@ export function TeamPage({ l, id, onClose, onPlayer }: { l: League; id: TeamId; 
       <p className="muted">{id === l.userTeam ? 'Your franchise.' : `AI owner: ${l.rules.styles[t.style].label.toLowerCase()}.`} {squad.length} players, {squad.filter((p) => p.overseas).length} overseas, {formatCr(t.purse)} in the purse.</p>
       <StrengthLine s={s} rank={ranks[id]!} of={n} />
       {id !== l.userTeam && <p className="muted">You are {ranks[l.userTeam]! < ranks[id]! ? 'ahead of' : 'behind'} them: {strengths[l.userTeam]!.overall.toFixed(1)} against {s.overall.toFixed(1)}.</p>}
-      {!!rivals.length && <details className="adv"><summary>Rivals · {rivals[0]!.id} leads the list</summary>
-        {rivals.map(r=><p key={r.id}><strong>{r.id} · {r.rating}/100</strong> · {r.wins}W {r.losses}L · {r.reasons.join(' · ')}</p>)}
+      {!!rivals.length && <details className="adv"><summary>Rivals · <TeamLink id={rivals[0]!.id}/> leads the list</summary>
+        {rivals.map(r=><p key={r.id}><strong><TeamLink id={r.id}>{r.id}</TeamLink> · {r.rating}/100</strong> · {r.wins}W {r.losses}L · <Mentions>{r.reasons.join(' · ')}</Mentions></p>)}
       </details>}
       <div className="split">
         <section><h3>Best XI on ratings</h3>

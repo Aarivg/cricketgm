@@ -1,3 +1,4 @@
+import { Mentions, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { needsSummary, squadOf } from '../../../shared/dynasty/owners.ts';
 import { leagueStrengths } from '../../../shared/dynasty/strength.ts';
@@ -26,7 +27,7 @@ export function Franchises({ l, onTeam }: { l: League; onTeam: (id: string) => v
       <table className="stats">
         <thead><tr><th>Franchise</th><th>Ovr</th><th>Bat</th><th>Bowl</th><th>Depth</th><th>Squad</th><th title="Overseas">OS</th><th>Salaries</th><th>Purse</th><th>Needs</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id} className={r.id === l.userTeam ? 'mine' : ''}>
-          <td><button className="gm-team" onClick={() => onTeam(r.id)}><Paddle id={r.id} size="s"/>{teamName(r.id)}</button></td>
+          <td><TeamLink id={r.id} className="gm-team" onClick={() => onTeam(r.id)}><Paddle id={r.id} size="s"/>{teamName(r.id)}</TeamLink></td>
           <td>{r.overall.toFixed(1)}{r.complete ? '' : '*'}</td><td>{r.batting.toFixed(1)}</td><td>{r.bowling.toFixed(1)}</td>
           <td>{r.depth.toFixed(1)}</td><td>{r.squad.length}</td><td>{r.squad.filter(p => p.overseas).length}</td>
           <td>{formatCr(r.salaries)}</td><td>{formatCr(r.purse)}</td><td>{needsSummary(r.squad)}</td>
@@ -63,7 +64,7 @@ export function Transactions({ l, onPlayer }: { l: League; onPlayer: (id: string
       </select>
     </div>
     <ul className="gm-ledger">{rows.slice(page*size,(page+1)*size).map((t,i) =>
-      <li key={i}><small>{t.season}</small><PName p={l.players[t.playerId]!} onOpen={onPlayer}/><span>{txText(t)}</span></li>)}</ul>
+      <li key={i}><small>{t.season}</small><PName p={l.players[t.playerId]!} onOpen={onPlayer}/><span><Mentions>{txText(t)}</Mentions></span></li>)}</ul>
     <Pager page={page} size={size} count={rows.length} change={setPage}/>
   </>;
 }
@@ -109,7 +110,7 @@ export function TeamStats({ l, onTeam }: { l: League; onTeam: (id: string) => vo
           </button>
         </th>)}</tr></thead>
         <tbody>{rows.map(({id,cells}) => <tr key={id} className={id === l.userTeam ? 'mine' : ''}>
-          <td><button className="gm-team" onClick={() => onTeam(id)}><Paddle id={id} size="s"/>{teamName(id)}</button></td>
+          <td><TeamLink id={id} className="gm-team" onClick={() => onTeam(id)}><Paddle id={id} size="s"/>{teamName(id)}</TeamLink></td>
           {cells.map((v,i) => <td key={i} className={sort.column === i ? 'sorted' : ''}>{v === null ? '—' : i >= 6 ? v.toFixed(2) : v}</td>)}
         </tr>)}</tbody></table>
     </div> : <p>No matches completed in this stage.</p>}

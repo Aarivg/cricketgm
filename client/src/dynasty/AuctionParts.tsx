@@ -1,3 +1,4 @@
+import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { nation } from '../../../shared/dynasty/international.ts';
 import { worldSource,worldYouth } from '../../../shared/dynasty/worldPlayers.ts';
@@ -21,8 +22,8 @@ export function MatchCard({ game, view }: { game: DynastyGame; view: DynastyView
   const [amount,setAmount] = useState(String(win.amount));
   const blocked = teamBlock(s,l.userTeam,s.rtm === 'raise' ? Number(amount) : win.amount);
   return <main className="dyn-page"><section className="club-card">
-    <h2>Right to Match · {l.players[lot.playerId]!.name}</h2>
-    <p>{win.teamId} lead at {formatCr(win.amount)}. {owner} have {s.rights!.cards[owner]} cards left.</p>
+    <h2>Right to Match · <PlayerLink id={lot.playerId}>{l.players[lot.playerId]!.name}</PlayerLink></h2>
+    <p><TeamLink id={win.teamId}>{win.teamId}</TeamLink> lead at {formatCr(win.amount)}. <TeamLink id={owner}/> have {s.rights!.cards[owner]} cards left.</p>
     {s.rtm === 'raise' ? <>
       <p>{owner} want to match. Your final price is binding if they walk away.</p>
       <label className="field">Final price (₹ lakh)<input type="number" min={win.amount} value={amount} onChange={e => setAmount(e.target.value)} /></label>
@@ -83,8 +84,8 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
             </li>)}</ul>
           </details>}
           <details className="adv"><summary>Franchise plans &amp; availability</summary>
-            {Object.keys(l.teams).map(id => <p key={id}><strong>{id}</strong> · {formatCr(l.teams[id]!.purse)} · {strategy(l,id).label}<br/>{needsSummary(squadOf(l,id))}</p>)}
-            <p>Withdrawn this season · {Object.values(l.players).filter(p => p.availableAfter === l.season+'-12-31').map(p => p.name).join(', ') || 'None'}</p>
+            {Object.keys(l.teams).map(id => <p key={id}><strong><TeamLink id={id}>{id}</TeamLink></strong> · {formatCr(l.teams[id]!.purse)} · {strategy(l,id).label}<br/>{needsSummary(squadOf(l,id))}</p>)}
+            <p>Withdrawn this season · <Mentions>{Object.values(l.players).filter(p => p.availableAfter === l.season+'-12-31').map(p => p.name).join(', ') || 'None'}</Mentions></p>
           </details>
           <GameSettings pace={pace} breaks={breaks} onChange={(pace, breaks) => setOptions({ pace, breaks })} />
           <button className="btn btn-main btn-wide" onClick={() => game.openAuction(pace, breaks)}>Enter the auction</button>
@@ -93,7 +94,7 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
               <span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]} · {plan.setNames[o.setId]}</small></span>
               <span className="r-price">{formatCr(o.basePrice)}</span><button className="star star-s" aria-label={'Remove target '+p.name} aria-pressed="true" onClick={()=>game.toggleWatch(p.id)}>★</button>
             </li>)}</ul></>}
-          {l.notes.length > 0 && <><h2>What rivals did</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><Paddle id={n.teamId} size="s" /><span><strong>{l.rules.styles[l.teams[n.teamId]!.style].label}</strong> {n.text}</span></li>)}</ul></>}
+          {l.notes.length > 0 && <><h2>What rivals did</h2><ul className="notes">{l.notes.map((n, i) => <li key={i}><TeamLink id={n.teamId} className="club-badge"><Paddle id={n.teamId} size="s" /></TeamLink><span><strong>{l.rules.styles[l.teams[n.teamId]!.style].label}</strong> {n.text}</span></li>)}</ul></>}
         </section>
         <section>
           <h2>Pool <span className="count">{list.length===pool.length?pool.length:list.length+' / '+pool.length}</span></h2>
@@ -138,7 +139,7 @@ export function AuctionSummary({ game, view, onPlayer }: { game: DynastyGame; vi
     <div className="dyn-page">
       <h1>The hammer is down</h1>
       {view.live!.history.some(h => h.matched) && <details className="adv"><summary>Right to Match sales</summary>
-        <ul className="plain">{view.live!.history.filter(h => h.matched).map(h => <li key={h.playerId}>{h.teamId} matched {formatCr(h.price!)} for <PName p={l.players[h.playerId]!} onOpen={onPlayer} /></li>)}</ul>
+        <ul className="plain">{view.live!.history.filter(h => h.matched).map(h => <li key={h.playerId}><TeamLink id={h.teamId}>{h.teamId}</TeamLink> matched {formatCr(h.price!)} for <PName p={l.players[h.playerId]!} onOpen={onPlayer} /></li>)}</ul>
       </details>}
       <p className="lede">{sold.length} sold for {formatCr(sold.reduce((n, h) => n + h.price!, 0))} across the league. <Src kind="sim" /></p>
       <AuctionReview l={l} report={report} onPlayer={onPlayer}/>
@@ -152,7 +153,7 @@ export function AuctionSummary({ game, view, onPlayer }: { game: DynastyGame; vi
         </section>
         <section>
           <h2>Biggest sales</h2>
-          <ul className="notes">{top.map(({ h, why }) => <li key={h.playerId}><Paddle id={h.teamId!} size="s" /><span><strong>{l.players[h.playerId]!.name}, {formatCr(h.price!)}</strong> {why}</span></li>)}</ul>
+          <ul className="notes">{top.map(({ h, why }) => <li key={h.playerId}><TeamLink id={h.teamId!} className="club-badge"><Paddle id={h.teamId!} size="s" /></TeamLink><span><strong><PlayerLink id={h.playerId}>{l.players[h.playerId]!.name}</PlayerLink>, {formatCr(h.price!)}</strong> {why}</span></li>)}</ul>
         </section>
       </div>
     </div>

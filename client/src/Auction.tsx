@@ -1,3 +1,4 @@
+import { Mentions, PlayerLink, TeamLink } from './dynasty/LeagueLinks.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RULES, brand } from '../../shared/data.ts';
 import { leadingBid, nextBid, teamBlock } from '../../shared/engine.ts';
@@ -68,18 +69,18 @@ export function Auction({ g }: { g: GameView }) {
           <h2>Purses &amp; needs</h2>
           <ul className="team-rows">
             {Object.keys(a.teams).sort((x, y) => a.teams[y]!.purse - a.teams[x]!.purse).map((id) => (
-              <li key={id}><button onClick={() => setInspect(id)} className={id === g.me ? 'mine' : ''}>
+              <li key={id}><TeamLink id={id} target="_self" onClick={() => setInspect(id)} className={id === g.me ? 'mine' : ''}>
                 <Paddle id={id} size="s" />
                 <span className="tr-text">{ownerOf(id)}{g.away.includes(id) && ' (away)'}<small>{a.teams[id]!.squadCount} in squad, {a.teams[id]!.overseasCount} overseas{a.rights && ` · ${a.rights.cards[id] ?? 0} RTM`}</small><small>{needs(id)}</small></span>
                 <span className="tr-purse">{formatCr(a.teams[id]!.purse)}</span>
-              </button></li>
+              </TeamLink></li>
             ))}
           </ul>
         </section>
       </div>
 
       {inspect && (
-        <Dialog wide title={brand(inspect).name} onClose={() => setInspect(null)}>
+        <Dialog wide title={<TeamLink id={inspect}>{brand(inspect).name}</TeamLink>} onClose={() => setInspect(null)}>
           <p className="muted">{g.owners[inspect] ? `Run by ${g.owners[inspect] === 'You' ? 'you' : g.owners[inspect]}` : `AI: ${data.ownerNote(inspect)}`}</p>
           <TeamFacts state={a.teams[inspect]!} limits={a.limits} /><StrengthLine s={st.strengths[inspect]!} rank={st.ranks[inspect]!} of={nTeams} /><Roster state={a.teams[inspect]!} />
         </Dialog>
@@ -151,8 +152,8 @@ function Stage({ g, onInspect, shortcuts, st }: { g: GameView; onInspect: (id: T
       <div className="lot-line"><span>{data.setName(lot.setId)}</span><span>Lot {lot.index + 1} of {a.order.length}</span></div>
 
       <div className="player" key={lot.id}>
-        <h1>{p.name}</h1>
-        {lot.status === 'sold' && a.history.at(-1)?.matched && <strong>Right to Match · {a.history.at(-1)?.teamId}</strong>}
+        <h1><PlayerLink id={p.id}>{p.name}</PlayerLink></h1>
+        {lot.status === 'sold' && a.history.at(-1)?.matched && <strong>Right to Match · <Mentions>{a.history.at(-1)?.teamId}</Mentions></strong>}
         {lot.status === 'open' && g.me && a.rights?.options[p.id]?.teamId === g.me && !!a.rights.cards[g.me] && <span>RTM · {a.rights.options[p.id]!.limit ? formatCr(a.rights.options[p.id]!.limit) : 'Off'} · {a.rights.cards[g.me]} left</span>}
         <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><Origin p={p} />{p.tags.map((t) => <span key={t} className="tag">{t}</span>)}
           {g.dynasty && <button className="star" aria-pressed={g.dynasty.watch.has(p.id)} onClick={() => g.dynasty!.toggleWatch(p.id)}>{g.dynasty.watch.has(p.id) ? '★ Target' : '☆ Add target'}</button>}</p>
@@ -167,7 +168,7 @@ function Stage({ g, onInspect, shortcuts, st }: { g: GameView; onInspect: (id: T
         <div className="price">
           <span className="price-label">{lot.status === 'sold' ? 'Sold for' : lead ? 'Last bid' : 'Base price'}</span>
           <span className="price-num" data-testid="price"><Cr v={lead?.amount ?? lot.basePrice} /></span>
-          <span className="price-lead">{lead ? <><Paddle id={lead.teamId} size="s" /><span>{brand(lead.teamId).name}{g.owners[lead.teamId] ? ` (${g.owners[lead.teamId]})` : ''}</span></> : lot.status === 'unsold' ? 'Nobody bid' : 'Waiting for the first paddle'}</span>
+          <span className="price-lead">{lead ? <><TeamLink id={lead.teamId} className="club-badge"><Paddle id={lead.teamId} size="s" /></TeamLink><span><TeamLink id={lead.teamId}>{brand(lead.teamId).name}</TeamLink>{g.owners[lead.teamId] ? ` (${g.owners[lead.teamId]})` : ''}</span></> : lot.status === 'unsold' ? 'Nobody bid' : 'Waiting for the first paddle'}</span>
         </div>
         <div className="clock">
           <span className="call" role="status">{callText[call]}</span>
@@ -186,10 +187,10 @@ function Stage({ g, onInspect, shortcuts, st }: { g: GameView; onInspect: (id: T
           const out = open && !up && teamBlock(a as AuctionState, id) !== null;
           return (
             <li key={id} className={up ? 'up' : out ? 'out' : ''}>
-              <button onClick={() => onInspect(id)} aria-label={`${brand(id).name}, ${formatCr(a.teams[id]!.purse)} left${up ? ', highest bid' : out ? ', cannot bid' : ''}${id === g.me ? ', your franchise' : ''}`}>
+              <TeamLink id={id} target="_self" onClick={() => onInspect(id)} className="floor-team" aria-label={`${brand(id).name}, ${formatCr(a.teams[id]!.purse)} left${up ? ', highest bid' : out ? ', cannot bid' : ''}${id === g.me ? ', your franchise' : ''}`}>
                 <Paddle id={id} size="m" />
                 <span className="floor-note">{id === g.me ? 'You' : g.owners[id] ? g.owners[id]!.slice(0, 6) : croreDigits(a.teams[id]!.purse)}</span>
-              </button>
+              </TeamLink>
             </li>
           );
         })}
@@ -232,7 +233,7 @@ function RecentBids({ g, ownerOf }: { g: GameView; ownerOf: (id: TeamId) => stri
   return (
     <ol className="bids" data-testid="bids">
       {bids.slice(0, 12).map((b, i) => (
-        <li key={b.amount} className={i === 0 ? 'top' : ''}><Paddle id={b.teamId} size="s" /><span>{ownerOf(b.teamId)}</span><strong>{formatCr(b.amount)}</strong></li>
+        <li key={b.amount} className={i === 0 ? 'top' : ''}><TeamLink id={b.teamId} className="club-badge"><Paddle id={b.teamId} size="s" /></TeamLink><span><TeamLink id={b.teamId}>{ownerOf(b.teamId)}</TeamLink></span><strong>{formatCr(b.amount)}</strong></li>
       ))}
     </ol>
   );
@@ -263,7 +264,7 @@ function Lots({ a, d }: { a: GameView['auction']; d: GameView['dynasty'] }) {
             return (
               <li key={o.playerId} className={first ? 'set-first' : ''}>
                 {first && <h3>{setName(o.setId)}</h3>}
-                <div><span className="r-rating">{p.rating}</span><span className="r-name">{p.name}{p.overseas && <abbr title={`Overseas, ${p.country}`}>OS</abbr>}</span><span className="r-price muted">{formatCr(o.basePrice)}</span><Star id={p.id} /></div>
+                <div><span className="r-rating">{p.rating}</span><span className="r-name"><PlayerLink id={p.id}>{p.name}</PlayerLink>{p.overseas && <abbr title={`Overseas, ${p.country}`}>OS</abbr>}</span><span className="r-price muted">{formatCr(o.basePrice)}</span><Star id={p.id} /></div>
               </li>
             );
           })}
@@ -273,7 +274,7 @@ function Lots({ a, d }: { a: GameView['auction']; d: GameView['dynasty'] }) {
         <ol className="lots">
           {(view === 'sold' ? sold : unsold).map((h) => {
             const p = player(h.playerId);
-            return <li key={h.playerId}><div><span className="r-rating">{p.rating}</span><span className="r-name">{p.name}{p.overseas && <abbr title={`Overseas, ${p.country}`}>OS</abbr>}</span><span className="r-price">{h.teamId ? `${h.teamId} ${formatCr(h.price!)}` : 'Unsold'}</span></div></li>;
+            return <li key={h.playerId}><div><span className="r-rating">{p.rating}</span><span className="r-name"><PlayerLink id={p.id}>{p.name}</PlayerLink>{p.overseas && <abbr title={`Overseas, ${p.country}`}>OS</abbr>}</span><span className="r-price">{h.teamId ? `${h.teamId} ${formatCr(h.price!)}` : 'Unsold'}</span></div></li>;
           })}
           {!(view === 'sold' ? sold : unsold).length && <li className="muted">None so far.</li>}
         </ol>

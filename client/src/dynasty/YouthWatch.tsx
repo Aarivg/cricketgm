@@ -6,6 +6,7 @@ import { worldIntake } from '../../../shared/dynasty/worldPlayers.ts';
 import { domestic } from '../../../shared/dynasty/development.ts';
 import { Grid } from './Grid.tsx';
 
+import { PlayerLink } from './LeagueLinks.tsx';
 export function YouthWatch(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
   const { l } = props;
   const [age, set] = useState(23);
@@ -42,9 +43,8 @@ export function YouthWatch(props: { l: League; game: DynastyGame; onPlayer: (id:
         rows={pool
           .filter((p) => p.age - 1 < age)
           .map((p) => [
-            <button className="linkish" onClick={() => props.game.shortlist(p.id)}>
-              {l.shortlist?.includes(p.id) ? '★' : '☆'} {p.name}
-            </button>,
+            <span><button aria-label={"Shortlist "+p.name} className="linkish" onClick={() => props.game.shortlist(p.id)}>
+              {l.shortlist?.includes(p.id) ? '★' : '☆'}</button> <PlayerLink id={p.id}>{p.name}</PlayerLink></span>,
             p.country,
             p.role,
             p.age - 1,

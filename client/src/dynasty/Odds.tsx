@@ -1,3 +1,4 @@
+import { TeamLink } from './LeagueLinks.tsx';
 export function Odds({ points, team }: { points?: number[]; team?: string }) {
   if (!points?.length || !team) return null;
   const path = points.map((n, i) => [(i * 500) / Math.max(1, points.length - 1), 100 - n].join(',')).join(' ');
@@ -5,7 +6,7 @@ export function Odds({ points, team }: { points?: number[]; team?: string }) {
     <figure style={{ margin: '12px 0', maxWidth: 620 }}>
       <figcaption>
         <strong>
-          {team} win probability · {points.at(-1)}%
+          <TeamLink id={team}>{team}</TeamLink> win probability · {points.at(-1)}%
         </strong>{' '}
         · {Math.min(...points)}–{Math.max(...points)}% range
       </figcaption>

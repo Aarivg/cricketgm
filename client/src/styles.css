@@ -317,7 +317,7 @@ abbr { text-decoration: none; }
 
 /* The floor: ten paddles, the leader's goes up */
 .floor { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); margin-top: 8px; padding-top: 16px; border-bottom: 3px solid var(--rail); }
-.floor button { background: none; border: 0; padding: 0 0 4px; width: 100%; display: grid; justify-items: center; min-height: 58px; align-content: end; }
+.floor :is(button, .floor-team) { background: none; border: 0; padding: 0 0 4px; width: 100%; display: grid; justify-items: center; min-height: 58px; align-content: end; }
 .floor .paddle { transition: transform 0.22s cubic-bezier(0.2, 1.6, 0.4, 1); font-size: clamp(0.78rem, 3.3vw, 1.1rem); }
 .floor .paddle-face { font-size: inherit; width: 2.55em; }
 .floor .up .paddle { transform: translateY(-14px); }
@@ -353,8 +353,8 @@ kbd { display: none; }
 .bids strong { margin-left: auto; font: 700 1.35rem/1 var(--display); }
 .bids .top { color: var(--chalk); font-weight: 650; }
 .team-rows { display: grid; gap: 4px; }
-.team-rows button { width: 100%; display: flex; align-items: center; gap: 10px; background: var(--stand); border: 0; border-radius: 6px; padding: 6px 10px; text-align: left; min-height: 50px; }
-.team-rows button:hover { background: var(--rail); }
+.team-rows :is(button, a) { width: 100%; display: flex; align-items: center; gap: 10px; background: var(--stand); border: 0; border-radius: 6px; padding: 6px 10px; text-align: left; min-height: 50px; }
+.team-rows :is(button, a):hover { background: var(--rail); }
 .team-rows .mine { box-shadow: inset 0 0 0 2px var(--flood); }
 .tr-text { flex: 1; min-width: 0; line-height: 1.2; font-weight: 600; }
 .tr-text small { display: block; color: var(--haze); font-weight: 400; }
@@ -563,10 +563,10 @@ kbd { display: none; }
 .scroll { overflow-x: auto; }
 .scroll .stats { min-width: 480px; } .scroll .stats.card { min-width: 0; }
 .fxs { display: grid; gap: 4px; }
-.fx button { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 4px 10px; width: 100%; background: var(--stand); border: 0; border-radius: 6px; padding: 8px 10px; text-align: left; align-items: center; color: inherit; }
-.fx button:not(:disabled):hover { background: var(--rail); }
-.fx button:disabled { cursor: default; }
-.fx.mine button { box-shadow: inset 4px 0 0 var(--flood); }
+.fx .fixture-row { display: grid; grid-template-columns: 74px 1fr 1fr; gap: 4px 10px; width: 100%; background: var(--stand); border: 0; border-radius: 6px; padding: 8px 10px; text-align: left; align-items: center; color: inherit; }
+.fx .fixture-row:not(:disabled):hover { background: var(--rail); }
+.fx .fixture-row:disabled { cursor: default; }
+.fx.mine .fixture-row { box-shadow: inset 4px 0 0 var(--flood); }
 .fx-when { line-height: 1.2; font-size: 0.9rem; } .fx-when small { display: block; color: var(--haze); }
 .fx-team { display: flex; align-items: center; gap: 8px; font: 650 1.15rem/1 var(--display); color: var(--haze); }
 .fx-team small { font: 400 0.78rem var(--body); margin-left: 4px; }
@@ -729,7 +729,7 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
   .vs-v { text-transform: uppercase; font: 750 2rem var(--display); }
   .sim-row .btn, .dyn-page .btn-main { min-height: 2.85rem; }
   .stats td { padding-block: .5rem; }
-  .fx button { padding: .7rem .85rem; }
+  .fx .fixture-row { padding: .7rem .85rem; }
   .auction-prep { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); align-items: start; }
   .auction-prep > section:first-child { position: sticky; top: 1rem; max-height: calc(100dvh - 2rem); overflow: auto; scrollbar-width: thin; padding: 1.15rem; background: #f6f8fa; border-radius: .9rem; }
   .auction-prep .facts div { padding: .75rem; }
@@ -764,8 +764,8 @@ label.btn:focus-within { outline: 3px solid var(--flood); outline-offset: 2px; }
 .draw h3 { margin: 0; }
 .draw small { color: var(--haze); }
 .draw-team { width: 100%; display: flex; align-items: center; gap: .5em; padding: .5rem; margin: .45rem 0; border: 1px solid var(--rail); border-radius: .5rem; background: var(--night); color: var(--chalk); }
-.draw-team > span:last-child { margin-left: auto; }
-.draw-team[aria-pressed=true] { border-color: var(--flood); color: var(--flood); background: #dcf2e7; }
+.draw-team > :last-child { margin-left: auto; padding: 3px 6px; }
+.draw-team[data-won=true] { border-color: var(--flood); color: var(--flood); background: #dcf2e7; }
 .draw-team:disabled { opacity: 1; cursor: default; }
 
 .heritage { margin: 1.6rem 0; }

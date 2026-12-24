@@ -1,8 +1,10 @@
+import { LeagueLink } from './LeagueLinks.tsx';
+import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 
-import { useState } from 'react';
+
 import { nation, calendar, eligibleNation } from '../../../shared/dynasty/international.ts';
 import { overall } from '../../../shared/dynasty/lineup.ts';
 export function NationalOffice(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
@@ -14,7 +16,7 @@ export function NationalOffice(props: { l: League; game: DynastyGame; onPlayer: 
           .filter((n): n is string => !!n),
       ),
     ].sort(),
-    [country, set] = useState(l.national?.country ?? countries[0] ?? 'India'),
+    [country, set] = usePageState('national.country', l.national?.country ?? countries[0] ?? 'India'),
     plan = l.national?.year === l.season && l.national.country === country ? l.national : null,
     ids = plan?.ids ?? [],
     captain = plan?.captain ?? '';
@@ -75,7 +77,7 @@ export function NationalOffice(props: { l: League; game: DynastyGame; onPlayer: 
                       line.matches
                         ?.filter((m) => m.winner)
                         .map(
-                          (m) => [m.date, [m.date, m.stage, m.opponent, m.score, m.against, m.winner]] as const,
+                          (m) => [m.date, [m.date, m.stage, m.opponent, <LeagueLink to={{kind:"international",country,date:m.date}}>{m.score}</LeagueLink>, m.against, <LeagueLink to={{kind:"international",country,date:m.date}}>{m.winner}</LeagueLink>]] as const,
                         ) ?? [],
                   ) ?? [],
               ),

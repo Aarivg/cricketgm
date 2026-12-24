@@ -1,3 +1,4 @@
+import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { starFloor } from '../../../shared/dynasty/tradeValue.ts';
 import { useRef, useState } from 'react';
@@ -19,9 +20,9 @@ function Terms({ l, offer, club = l.userTeam }: { l: League; offer: TradeOffer; 
   const names = (ids: string[], cash: number) =>
     [...ids.map(id => l.players[id]!.name), ...(cash > 0 ? [formatCr(cash)] : [])].join(' + ') || '—';
   return <dl className="kv">
-    <div><dt>{mine ? 'You send' : club + ' send'}</dt><dd>{names(offer.give, offer.cash)}</dd></div>
-    <div><dt>{mine ? 'You get' : offer.partner + ' send'}</dt><dd>{names(offer.get, -offer.cash)}</dd></div>
-    {!!offer.share&&<div><dt>Salary retained</dt><dd>{offer.share>0?club:offer.partner} pays {Math.abs(offer.share)}% of remaining wages</dd></div>}
+    <div><dt><Mentions>{mine ? 'You send' : club + ' send'}</Mentions></dt><dd><Mentions>{names(offer.give, offer.cash)}</Mentions></dd></div>
+    <div><dt><Mentions>{mine ? 'You get' : offer.partner + ' send'}</Mentions></dt><dd><Mentions>{names(offer.get, -offer.cash)}</Mentions></dd></div>
+    {!!offer.share&&<div><dt>Salary retained</dt><dd><Mentions>{offer.share>0?club:offer.partner}</Mentions> pays {Math.abs(offer.share)}% of remaining wages</dd></div>}
     {!!offer.bonus&&<div><dt>Conditional fee</dt><dd>{formatCr(offer.bonus)} · {offer.clause==='appearances'?'5 appearances by first arrival':offer.clause}</dd></div>}
   </dl>;
 }
@@ -31,7 +32,7 @@ function Estimate({l,offer:{give,get}}: {l:League;offer:TradeOffer}) {
     <strong>Estimated player value</strong>
     <dl className="kv">{[...give,...get].map(id=>{
       const p=l.players[id]!;
-      return <div key={id}><dt>{p.name}</dt><dd>{formatCr(tradeValue(l,p))}</dd></div>;
+      return <div key={id}><dt><PlayerLink id={p.id}>{p.name}</PlayerLink></dt><dd>{formatCr(tradeValue(l,p))}</dd></div>;
     })}</dl>
     <small>Estimates include age, form and contract length. Returning players count toward the minimum for a star.</small>
   </div>;
@@ -55,7 +56,7 @@ function Roster({ l, id, selected, toggle, onPlayer, after, cash }: {
   const balance = (now: number, next?: number) => <>{formatCr(now)}{next !== undefined && now !== next &&
     <strong className={next < 0 ? 'trade-error' : ''}> → {formatCr(next)}</strong>}</>;
   return <section className="club-card trade-roster">
-    <header className="deal-side"><Paddle id={id} size="s"/><h2>{teamName(id)}</h2>
+    <header className="deal-side"><TeamLink id={id} className="club-badge"><Paddle id={id} size="s"/></TeamLink><h2><TeamLink id={id}>{teamName(id)}</TeamLink></h2>
       <strong>{id === l.userTeam ? 'Send' : 'Receive'} {selected.length}/2</strong></header>
     <div className="muted">{squad.length} players · {needsSummary(squad)}</div>
     <dl className="kv">
@@ -161,7 +162,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
       <p>Exclude these players from new incoming proposals and suggested trades. You can still offer them manually.</p>
       <div className="row" style={{flexWrap:'wrap'}}>{squadOf(l,l.userTeam).map(p=>{
         const ids=l.protectedPlayers??[], checked=ids.includes(p.id);
-        return <label key={p.id}><input type="checkbox" checked={checked} onChange={()=>game.updateOffice({protectedPlayers:checked?ids.filter(id=>id!==p.id):[...ids,p.id]})}/> {p.name}</label>
+        return <label key={p.id}><input type="checkbox" checked={checked} onChange={()=>game.updateOffice({protectedPlayers:checked?ids.filter(id=>id!==p.id):[...ids,p.id]})}/> <PlayerLink id={p.id}>{p.name}</PlayerLink></label>
       })}</div>
     </details>}
     {page === 'Build trade' && <div className="trade-bar deal-tools">
@@ -181,9 +182,9 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
       const terms = reviewTrade(l,q);
       return <article key={q.id} className="club-card trade-grid trade-inbox">
         <div>
-          <h2>Offer from {q.partner}</h2>
+          <h2>Offer from <TeamLink id={q.partner}>{q.partner}</TeamLink></h2>
           <span className="trade-due">Before round {q.deadline}{deadline && ' · ' + niceDate(deadline.date)}</span>
-          <p>{q.reason}</p>
+          <p><Mentions>{q.reason}</Mentions></p>
           <div className="trade-bar">
             <button className="btn btn-main" disabled={view.busy || !!terms.issue} onClick={() => respond(q,true)}>Accept offer</button>
             <button className="btn btn-line" disabled={view.busy} onClick={() => respond(q,false)}>Counter</button>
@@ -225,7 +226,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
       </div>}
       <section className="club-card trade-grid trade-offer">
         <div>
-          <h2>{reply ? 'Counteroffer to' : 'Offer to'} {partner}</h2>
+          <h2>{reply ? 'Counteroffer to' : 'Offer to'} <TeamLink id={partner}>{partner}</TeamLink></h2>
           <Terms l={l} offer={offer} />
           {!!(give.length + get.length) && <Estimate l={l} offer={offer}/>}
           <div className="filters">
@@ -255,7 +256,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
         </div>
         <div>
           <p role="status" className={issue ? (give.length + get.length ? 'trade-error' : 'muted') : 'trade-ready'}>
-            {issue || partner + ' accepts these terms.'}
+            <Mentions>{issue || partner + ' accepts these terms.'}</Mentions>
           </p>
           {valid && review.ok && (!reply || issue) && review.counter !== cash && review.counter <= l.career.budget &&
             <button className="btn btn-line" onClick={() => setCash(review.counter)}>
@@ -292,18 +293,18 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
     {!!l.inquiries?.length && <details className="adv">
       <summary>Offer history · {l.season}</summary>
       {[...l.inquiries].reverse().map(q => <div key={q.id} className="club-card">
-        <h3>Round {q.round} · {q.partner} · {q.status}</h3>
+        <h3>Round {q.round} · <TeamLink id={q.partner}>{q.partner}</TeamLink> · {q.status}</h3>
         <Terms l={l} offer={q} />
       </div>)}
     </details>}
     <div className="trade-bar">
       <h2>League trades</h2>
-      <label className="check"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />Only {l.userTeam}</label>
+      <label className="check"><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)} />Only <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink></label>
     </div>
     {!history.length && <p className="muted">No completed trades yet.</p>}
     {[...history].reverse().map(t => <article className="club-card" key={t.season + '-' + (t.give[0] ?? t.get[0])}>
-      <h3>{niceDate(t.date)} {t.season} · {t.club} ↔ {t.partner}</h3><Terms l={l} offer={t} club={t.club} />
-      {t.reason && <p className="muted">{t.reason}</p>}
+      <h3>{niceDate(t.date)} {t.season} · <TeamLink id={t.club}>{t.club}</TeamLink> ↔ <TeamLink id={t.partner}>{t.partner}</TeamLink></h3><Terms l={l} offer={t} club={t.club} />
+      {t.reason && <p className="muted"><Mentions>{t.reason}</Mentions></p>}
     </article>)}
     </>}
   </div>;

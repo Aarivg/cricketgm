@@ -1,3 +1,4 @@
+import { MatchLink, Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import { DetailPage } from './DetailPage.tsx';
 import { forecast } from '../../../shared/dynasty/match.ts';
@@ -37,7 +38,7 @@ export const rate = (a: number, b: number, k: number) => (b ? ((a / b) * k).toFi
 export const formWord = (f: number) => (f >= 3 ? 'Hot' : f >= 1 ? 'Good' : f > -1 ? 'Steady' : f > -3 ? 'Dipping' : 'Cold');
 
 export function PName({ p, onOpen }: { p: DPlayer; onOpen: (id: string) => void }) {
-  return <button className="pname" onClick={() => onOpen(p.id)}>{p.name}{p.overseas && <abbr title={`Overseas${nation(p) ? `, ${nation(p)}` : ''}`}>OS</abbr>}{p.origin === 'prospect' && <abbr className="fic" title="Fictional prospect">Fictional</abbr>}</button>;
+  return <PlayerLink id={p.id} className="pname" onClick={() => onOpen(p.id)}>{p.name}{p.overseas && <abbr title={`Overseas${nation(p) ? `, ${nation(p)}` : ''}`}>OS</abbr>}{p.origin === 'prospect' && <abbr className="fic" title="Fictional prospect">Fictional</abbr>}</PlayerLink>;
 }
 
 export const TX: Record<Transaction['type'], string> = {
@@ -58,7 +59,7 @@ export function PlayerPage({ game, l, id, onClose, children }: { game?: DynastyG
     <DetailPage title={p.name+(p.contract&&l.jerseys?.[p.contract.teamId]?.[p.id]?' · #'+l.jerseys[p.contract.teamId]![p.id]!.number:'')} onClose={onClose}>
       {game && <button className="btn btn-line" aria-pressed={!!l.shortlist?.includes(id)} disabled={game.view.busy}
         onClick={() => game.shortlist(id)}>{l.shortlist?.includes(id) ? '★ Shortlisted' : '☆ Add to shortlist'}</button>}
-      <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag">{teamName(p.contract.teamId)}</span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
+      <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><span className="tag">{p.overseas ? `Overseas${nation(p) ? `, ${nation(p)}` : ''}` : 'Domestic'}</span>{p.contract && <span className="tag"><TeamLink id={p.contract.teamId}>{teamName(p.contract.teamId)}</TeamLink></span>}{p.retired && <span className="tag">Out of the game since {p.retired}</span>}</p>
       <div className="gm-tabs">{['Overview','Stats','Development','Scouting','History'].map(name =>
         <button key={name} aria-pressed={page === name} onClick={() => setPage(name)}>{name}</button>)}</div>
       {page === 'Overview' && <>
@@ -89,7 +90,7 @@ export function PlayerPage({ game, l, id, onClose, children }: { game?: DynastyG
       <p className="muted">Simulated personality · {personality(p)}</p>
       {mood && <section className="grade-detail">
         <h3>{moodText(mood)} <span>{mood.score}/100</span></h3>
-        <p>{mood.team} · {mood.year} · Played {mood.played} of {mood.games} available games</p>
+        <p><TeamLink id={mood.team}>{mood.team}</TeamLink> · {mood.year} · Played {mood.played} of {mood.games} available games</p>
         <div className="roster-overview">{Object.entries({'Playing time':mood.opportunity,'Role':mood.role,Salary:mood.pay,Results:mood.results}).map(([k,v])=>
           <span key={k}>{k} <b className={v<0?'loss':'gain'}>{v>0?'+':''}{v}</b></span>)}</div>
         {mood.role<0 && <small>{p.bowlStyle && p.role!=='BAT' && p.role!=='WK'?'Wants a longer spell.':'Wants to bat higher up the order.'}</small>}
@@ -121,14 +122,14 @@ export function PlayerPage({ game, l, id, onClose, children }: { game?: DynastyG
       {p.seasons.length ? (
         <div className="scroll"><table className="stats"><thead><tr><th>Season</th><th>Team</th><th>M</th><th>Runs</th><th>HS</th><th>Avg</th><th>SR</th><th>Wkts</th><th>Econ</th><th>Best</th></tr></thead>
           <tbody>
-            {[...p.seasons].reverse().flatMap(clubLines).map((s) => <tr key={s.season+s.teamId}><td>{s.season}</td><td>{s.teamId}</td><StatCells s={s} /></tr>)}
+            {[...p.seasons].reverse().flatMap(clubLines).map((s) => <tr key={s.season+s.teamId}><td>{s.season}</td><td><TeamLink id={s.teamId}>{s.teamId}</TeamLink></td><StatCells s={s} /></tr>)}
             {(p.seasons.length > 1 || p.seasons[0]?.stints) && <tr className="total"><td>Career</td><td /><StatCells s={{ m: sum('m'), runs: sum('runs'), outs: sum('outs'), balls: sum('balls'), wkts: sum('wkts'), conceded: sum('conceded'), bowlBalls: sum('bowlBalls'), hs: Math.max(...p.seasons.map((x) => x.hs)), ...bestOf(p.seasons) }} /></tr>}
           </tbody></table></div>
       ) : <p className="muted">No matches yet.</p>}
       </>}
       {page === 'History' && <>
       <h3>Moves</h3>
-      {moves.length ? <ul className="plain">{[...moves].reverse().map((t, i) => <li key={i}><strong>{t.season}</strong> {txText(t)}</li>)}</ul> : <p className="muted">No moves yet.</p>}
+      {moves.length ? <ul className="plain">{[...moves].reverse().map((t, i) => <li key={i}><strong>{t.season}</strong> <Mentions>{txText(t)}</Mentions></li>)}</ul> : <p className="muted">No moves yet.</p>}
       </>}
     </DetailPage>
   );
@@ -146,13 +147,14 @@ export function MatchLine({ l, f, onOpen }: { l: League; f: Fixture; onOpen: (f:
   const inn = (id: TeamId) => f.result?.innings.find((i) => i.teamId === id);
   return (
     <li className={mine ? 'fx mine' : 'fx'}>
-      <button onClick={() => onOpen(f)} aria-label={f.result ? `Scorecard: ${f.home} v ${f.away}, ${f.result.winner} won by ${f.result.margin}` : undefined}>
-        <span className="fx-when">{niceDate(f.date)}<small>{stageName(l, f)}</small></span>
+      <div className="fixture-row">
+        <MatchLink id={f.id} className="fx-when" onClick={() => onOpen(f)} aria-label={f.result ? `Scorecard: ${f.home} v ${f.away}, ${f.result.winner} won by ${f.result.margin}` : undefined}>
+        {niceDate(f.date)}<small>{stageName(l, f)}</small></MatchLink>
         {[f.home, f.away].map((id, n) => (
-          <span key={id} className={f.result?.winner === id ? 'fx-team won' : 'fx-team'}><Paddle id={id} size="s" /><span>{inn(id) ? inningsScore(inn(id)!) : n ? 'Away' : 'Home'}<small>{inn(id) ? `(${overs(inn(id)!.balls)})` : ''}</small></span></span>
+          <span key={id} className={f.result?.winner === id ? 'fx-team won' : 'fx-team'}><TeamLink className="club-badge" id={id}><Paddle id={id} size="s" /></TeamLink><span>{inn(id) ? inningsScore(inn(id)!) : n ? 'Away' : 'Home'}<small>{inn(id) ? `(${overs(inn(id)!.balls)})` : ''}</small></span></span>
         ))}
-        <span className="fx-note">{f.result?.winner==='NR'?'Points shared':f.result ? `${f.result.winner} won${f.result.superOver ? ' the super over' : ` by ${f.result.margin.split(',')[0]}`}` : mine ? 'Your match' : ''}</span>
-      </button>
+        <MatchLink id={f.id} className="fx-note">{f.result?.winner==='NR'?'Points shared':f.result ? `${f.result.winner} won${f.result.superOver ? ' the super over' : ` by ${f.result.margin.split(',')[0]}`}` : mine ? 'Your match' : ''}</MatchLink>
+      </div>
     </li>
   );
 }
@@ -169,35 +171,35 @@ export function Scorecard({ l, id, year, onClose, onPlayer }: {
   if (f && !m) {
     const venue = venueFor(l, f);
     return <DetailPage title={title} onClose={onClose}>
-      <h3>{teamName(f.home)} vs {teamName(f.away)}</h3>
+      <h3><TeamLink id={f.home}>{teamName(f.home)}</TeamLink> vs <TeamLink id={f.away}>{teamName(f.away)}</TeamLink></h3>
       <p>{stageName(l,f)} · {niceDate(f.date)}</p>
       <p className="ground-report"><strong>{ground(venue).name}</strong> · {ground(venue).profile}</p>
       <p>{forecast(l.seed+'|match|'+id,venue,l.rules).text}</p>
     </DetailPage>;
   }
   const name = (id: string) => l.players[id]?.name ?? id;
-  const player = (id: string) => l.players[id] ? <button className="pname" onClick={() => onPlayer(id)}>{name(id)}</button> : id;
+  const player = (id: string) => l.players[id] ? <PlayerLink id={id} className="pname" onClick={() => onPlayer(id)}>{name(id)}</PlayerLink> : id;
   const innings = m?.innings ?? old?.card;
   return (
     <DetailPage title={title} onClose={onClose}>
       {f && m ? <>
-      <p><strong>{m.winner==='NR'?'No result · Points shared':teamName(m.winner)+' won'} {m.winner==='NR'?null:m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. {m.conditions}. Player of the match: {player(m.best)}. <Src kind="sim" /></p>
-      <Odds points={m.odds} team={m.innings[0].teamId}/>{m.recap && <p className="scout-note">{m.recap}</p>}
-      {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: {m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}.</p>}
-      {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: {m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}.</p>}
+      <p><strong><Mentions>{m.winner==='NR'?'No result · Points shared':teamName(m.winner)+' won'}</Mentions> <Mentions>{m.winner==='NR'?null:m.superOver ? `in the super over, ${Math.max(...m.superOver.runs)} to ${Math.min(...m.superOver.runs)}` : `by ${m.margin}`}</Mentions>.</strong> {stageName(l, f)}, {niceDate(f.date)}, {ground(venueFor(l,f)).name}. <Mentions>{m.conditions}</Mentions>. Player of the match: {player(m.best)}. <Src kind="sim" /></p>
+      <Odds points={m.odds} team={m.innings[0].teamId}/>{m.recap && <p className="scout-note"><Mentions>{m.recap}</Mentions></p>}
+      {(m.impact?.length ?? 0) > 0 && <p className="muted">Impact Players: <Mentions>{m.impact!.map((x) => `${x.teamId} brought on ${name(x.in)} for ${name(x.out)}`).join('; ')}</Mentions>.</p>}
+      {(m.injuries?.length ?? 0) > 0 && <p className="muted">Injured: <Mentions>{m.injuries!.map((x) => `${name(x.id)} (${x.teamId}), ${x.what}, out for ${x.matches} ${x.matches === 1 ? 'match' : 'matches'}`).join('; ')}</Mentions>.</p>}
       </> : old && <>
-        <p><strong>{old.score}</strong> · {niceDate(old.date)} · {old.winner === 'NR' ? 'No result' : teamName(old.winner) + (old.superOver ? ' won in a Super Over' : ' won by ' + old.margin)}</p>
+        <p><strong><Mentions>{old.score}</Mentions></strong> · {niceDate(old.date)} · <Mentions>{old.winner === 'NR' ? 'No result' : teamName(old.winner) + (old.superOver ? ' won in a Super Over' : ' won by ' + old.margin)}</Mentions></p>
         <p>Player of the match: {player(old.best)}</p>
         <Odds points={old.odds} team={old.first}/>
         {!innings && <p>Only the match summary was saved for this game.</p>}
       </>}
       {innings?.map((i) => (
         <section key={i.teamId} className="inn">
-          <h3><Paddle id={i.teamId} size="s" /> {inningsScore(i)} <span className="muted">in {overs(i.balls)} overs</span></h3>
+          <h3><TeamLink id={i.teamId} className="club-badge"><Paddle id={i.teamId} size="s" /></TeamLink> {inningsScore(i)} <span className="muted">in {overs(i.balls)} overs</span></h3>
           <p className="muted">{i.phases.map((p, k) => (p.balls ? `${l.rules.match.phases[k]!.name} ${p.runs}/${p.wkts}` : '')).filter(Boolean).join(', ')}. Extras {i.extras}.</p>
           <div className="split">
             <table className="stats card"><thead><tr><th>Batting</th><th>R</th><th>B</th><th>4s</th><th>6s</th></tr></thead><tbody>
-              {i.bat.map((b) => <tr key={b.id}><td>{player(b.id)}<small>{b.how ? (b.by ? `${b.how}, b ${name(b.by)}` : b.how) : 'not out'}</small></td><td>{b.r}</td><td>{b.b}</td><td>{b.f}</td><td>{b.s}</td></tr>)}
+              {i.bat.map((b) => <tr key={b.id}><td>{player(b.id)}<small><Mentions>{b.how ? (b.by ? `${b.how}, b ${name(b.by)}` : b.how) : 'not out'}</Mentions></small></td><td>{b.r}</td><td>{b.b}</td><td>{b.f}</td><td>{b.s}</td></tr>)}
             </tbody></table>
             <table className="stats card"><thead><tr><th>Bowling</th><th>O</th><th>R</th><th>W</th></tr></thead><tbody>
               {i.bowl.map((b) => <tr key={b.id}><td>{player(b.id)}</td><td>{overs(b.b)}</td><td>{b.r}</td><td>{b.w}</td></tr>)}
@@ -214,7 +216,7 @@ export function PeerGraph({l,p}:{l:League,p:DPlayer}){
  const path=trajectory(l,p)
  if(path.length<2)return <p className="muted">Rating curves appear after two season reviews.</p>
  const x=(i:number)=>36+480*i/(path.length-1),y=(n:number)=>175-1.6*n
- return <figure className="peer-chart"><figcaption><b>{p.name}</b> · OVR by age {path[0]?.peer&&<span> / {path[0].peer} · closest career</span>}</figcaption>
+ return <figure className="peer-chart"><figcaption><b><PlayerLink id={p.id}>{p.name}</PlayerLink></b> · OVR by age {path[0]?.peer&&<span> / {path[0].peer} · closest career</span>}</figcaption>
  <svg viewBox="0 0 550 206" role="img" aria-label={'Rating history by age, '+path.map(v=>v.age+' years '+v.rating+' OVR').join(', ')}>
  {[0,25,50,75,100].map(n=><g key={n}><path stroke="#dce2ea" d={'M34 '+y(n)+'h490'}/><text x={2} y={y(n)+4}>{n}</text></g>)}
  {path.map((v,i)=>{const prev=path[i-1];return <g key={i}>

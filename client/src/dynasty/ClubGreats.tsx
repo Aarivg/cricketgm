@@ -1,3 +1,4 @@
+import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { usePageState } from './useLeaguePage.ts';
 import type { League } from '../../../shared/dynasty/types.ts';
 import type { DynastyGame } from './game.ts';
@@ -47,7 +48,7 @@ export function ClubGreats(props: { l: League; game: DynastyGame; onPlayer: (id:
         .filter(([, q]) => q.retired)
         .map(([id, q]) => (
           <p key={id}>
-            {q.retired} · {team} retire #{q.number} in honour of {l.players[id]?.name}
+            {q.retired} · <TeamLink id={team}>{team}</TeamLink> retire #{q.number} in honour of <PlayerLink id={id}>{l.players[id]?.name}</PlayerLink>
           </p>
         ))}
       {team === l.userTeam && (
@@ -63,7 +64,7 @@ export function ClubGreats(props: { l: League; game: DynastyGame; onPlayer: (id:
                   props.game.jersey(p.id, Number(new FormData(e.currentTarget).get('number')), !!p.retired);
                 }}
               >
-                {p.name}{' '}
+                <PlayerLink id={p.id}>{p.name}</PlayerLink>{' '}
                 <input
                   name="number"
                   type="number"
@@ -80,7 +81,7 @@ export function ClubGreats(props: { l: League; game: DynastyGame; onPlayer: (id:
         </details>
       )}
       <h3>Greatest XI</h3>
-      <p>{xi.map((id) => l.players[id]?.name).join(' · ') || 'Awaiting a complete eligible XI'}</p>
+      <p><Mentions>{xi.map((id) => l.players[id]?.name).join(' · ') || 'Awaiting a complete eligible XI'}</Mentions></p>
       <p>
         Honorary numbers commemorate retired players with 3,000 club points. Each run earns one point and each
         wicket earns 22.
