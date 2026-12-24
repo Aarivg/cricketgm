@@ -174,7 +174,17 @@ try {
   assert.ok((await p.innerText('.live-title')).includes('DC'));
   await p.click('.live-controls >> text=End over');
   await p.waitForSelector('.live-feed a[href*="/player/"]');
-  assert.equal(await p.locator('.live-columns > details').count(), 0);
+  assert.equal(await p.getByText(/Live playoff race/i).count(), 0);
+  const feed = p.locator('.live-feed');
+  assert.equal(await feed.locator('h2').innerText(), 'Ball by ball');
+  const deliveries = feed.locator('.live-time');
+  const deliveryCount = await deliveries.count();
+  await p.click('.live-controls >> text=Next ball');
+  await deliveries.nth(deliveryCount).waitFor();
+  assert.equal(await deliveries.count(), deliveryCount + 1);
+  await feed.getByRole('button', { name: 'Highlights' }).click();
+  await feed.getByRole('button', { name: 'All balls' }).click();
+  assert.equal(await deliveries.count(), deliveryCount + 1);
   const commentary = await p.locator('.live-feed').boundingBox();
   const stats = await p.locator('.live-stats').boundingBox();
   assert.ok(commentary && stats && commentary.y < stats.y, 'Play by play first on mobile');

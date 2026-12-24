@@ -43,8 +43,8 @@ function Feed({ l, shown, conditions }: { l: League; shown: LiveBall[]; conditio
   useEffect(() => { if (list.current) list.current.scrollTop = 0; }, [shown.length,big]);
   const entries = shown.map((b,i) => ({ b,i })).filter(({b}) => !big || b.wicket || b.scored >= 4);
   return <section className="live-panel live-feed">
-    <div className="live-heading"><h2>Play by play</h2>
-      <button className="live-filter" aria-pressed={big} onClick={() => setBig(!big)}>Highlights</button>
+    <div className="live-heading"><h2>{big ? 'Highlights' : 'Ball by ball'}</h2>
+      <button className="live-filter" onClick={() => setBig(!big)}>{big ? 'All balls' : 'Highlights'}</button>
     </div>
     <ol ref={list} tabIndex={0} aria-label="Latest deliveries first">
       {entries.reverse().map(({b,i}) => {
