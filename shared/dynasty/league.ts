@@ -128,7 +128,7 @@ function worldOpening(l:League,original:LotEntry[],labels:Record<string,string>)
   return {...l,players,auction};
 }
 
-export const RECALL_NAME = 'Accelerated round: unsold players';
+export const RECALL_NAME = 'Final round · Top 10 unsold';
 /** Players good enough to be called back if they go unsold, best first. */
 export const recallList = (players: League['players'], order: readonly LotEntry[], r: DynastyRules): string[] =>
   order.map((o) => players[o.playerId]!).filter((p) => overall(p) >= r.pricing.recallFrom)
@@ -139,7 +139,7 @@ function planFor(l: League, kind: 'mini' | 'mega', order: LotEntry[], setNames: 
   const setup: AuctionSetup = {
     datasetId: `dynasty:${l.id}:${l.season}`,
     limits: { maxSquad: squad.max, maxOverseas: squad.maxOverseas, minSquad: squad.min, minFillCost: squad.minFillCostLakh, maxRecall: l.rules.pricing.recallMax },
-    order, recall: recallList(l.players, order, l.rules),
+    order: order.map(o => ({ ...o, recallRating: overall(l.players[o.playerId]!) })), recall: recallList(l.players, order, l.rules),
     teams: teamIds(l).map((id) => {
       const s = squadOf(l, id);
       return { id, purse: l.teams[id]!.purse, squadCount: s.length, overseasCount: s.filter((p) => p.overseas).length };

@@ -161,7 +161,7 @@ describe('the accelerated round', () => {
   const silent = playInstantly(openAuction(l), [], (x) => x.lot!.setId === RECALL_SET, 0);
   it('calls back the best unsold players once, best first', () => {
     const again = silent.order.slice(l.auction!.setup.order.length);
-    expect(again.length).toBeGreaterThan(20);
+    expect(again).toHaveLength(10);
     expect(again.length).toBeLessThanOrEqual(DEFAULT_RULES.pricing.recallMax);
     const r = again.map((o) => rating(l, o.playerId));
     expect(r).toEqual([...r].sort((a, b) => b - a));
@@ -170,12 +170,12 @@ describe('the accelerated round', () => {
     expect(end.phase).toBe('complete');
     expect(end.order).toHaveLength(silent.order.length);
   });
-  it('sells every good player some team needs and can afford, near his base price', () => {
+  it('sells every recalled good player some team needs and can afford, near his base price', () => {
     for (const seed of ['acc-1', 'acc-2', 'acc-3', 'acc-4', 'acc-5']) {
       const lg = newLeague(seed, 'MI'), s = runAuction(lg);
       const sold = new Map(s.history.filter((h) => h.teamId).map((h) => [h.playerId, h]));
-      // Nobody rated 72 or more is left unsold while a team still has a place, an overseas place if needed, the money and a use for him.
-      for (const o of lg.auction!.setup.order) {
+      // Check demand for players who actually made the final ten.
+      for (const o of s.order.filter(x => x.setId === RECALL_SET)) {
         const p = lg.players[o.playerId]!;
         if (overall(p) < DEFAULT_RULES.pricing.recallBuyFrom || sold.has(p.id)) continue;
         const buyers = Object.values(s.teams).filter((t) => t.squadCount < 25 && (!p.overseas || t.overseasCount < 8)
@@ -188,16 +188,16 @@ describe('the accelerated round', () => {
       }
     }
   });
-  it('never calls back more players than there are places, or more overseas players than overseas places', () => {
-    let seen = false;
-    const s = playInstantly(openAuction(l), TEAM_IDS, (x) => x.lot!.setId === RECALL_SET, 0, ((v) => (a: AuctionState, t: string) => v(a, t).limit)(ownerValuation(l, () => [])));
-    if (s.phase === 'live') {
-      seen = true;
-      const again = s.order.slice(l.auction!.setup.order.length), teams = Object.values(s.teams);
-      expect(again.length).toBeLessThanOrEqual(teams.reduce((n, t) => n + 25 - t.squadCount, 0));
-      expect(again.filter((o) => o.overseas).length).toBeLessThanOrEqual(teams.reduce((n, t) => n + Math.min(8 - t.overseasCount, 25 - t.squadCount), 0));
-    }
-    expect(seen).toBe(true);
+  it('keeps the top ten available even if the only buyer passes with one spot left', () => {
+    const setup = l.auction!.setup;
+    const order = setup.order.filter(o => !o.overseas).slice(0, 15);
+    const start = createAuction({ seed: 'one', pace: 'quick', breaks: false, now: 0 }, {
+      ...setup, order, recall: order.map(o => o.playerId).reverse(),
+      teams: [{...setup.teams[0]!, squadCount:24, purse:10000}],
+    });
+    const end = playInstantly(start, [], () => false, 0);
+    const expected = [...order].reverse().sort((a,b) => rating(l,b.playerId) - rating(l,a.playerId)).slice(0,10);
+    expect(end.order.slice(order.length)).toEqual(expected.map(o => ({...o,setId:RECALL_SET})));
   });
   it('goes cheaper than the first call', () => {
     const v = ownerValuation(l), s = openAuction(l);
@@ -213,6 +213,22 @@ describe('the accelerated round', () => {
     let s = createAuction({ seed: 'x', pace: 'quick', breaks: false, now: 0 }, { ...l.auction!.setup, order, recall: order.map((o) => o.playerId), teams: l.auction!.setup.teams.map((t) => ({ ...t, overseasCount: 8 })) });
     while (s.phase !== 'complete' && s.lot!.index < 3) s = s.lot!.status === 'open' ? settle(s, s.lot!.deadline) : advance(s, s.lot!.deadline);
     expect(s.order.slice(3).every((o) => !o.overseas)).toBe(true);
+  });
+  it('updates a saved first pass but preserves an older final round already in progress', () => {
+    const old = structuredClone(l);
+    const setup = old.auction!.setup;
+    old.rules.pricing.recallMax = setup.limits.maxRecall = 40;
+    old.rules.pricing.recallFrom = 70;
+    setup.recall = setup.recall!.filter(id => rating(old,id) >= 70);
+    for (const o of setup.order) delete o.recallRating;
+    const saved = openSave(old);
+    if (!saved.ok) throw new Error(saved.message);
+    const first = openLiveAuction(saved.league, openAuction(old))!;
+    expect(first.limits.maxRecall).toBe(10);
+    expect(first.recall).toHaveLength(setup.order.length);
+    const final = playInstantly(openAuction(old), [], x => x.lot!.setId === RECALL_SET, 0);
+    expect(final.order.length).toBeGreaterThan(setup.order.length + 10);
+    expect(openLiveAuction(saved.league, final)?.order).toEqual(final.order);
   });
   it('survives a reload, and rejects a tampered running order', () => {
     const copy = JSON.parse(JSON.stringify(silent));

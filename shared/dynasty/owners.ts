@@ -184,6 +184,9 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       f = x >= worst + g0.depthUpgrade ? Math.min(f, 1 + (x - worst - g0.depthUpgrade) * 0.4) : Math.min(f, -1);
     }
     if (p.overseas && osLeft <= 2 && x < bar + 2) f -= 4;
+    // A domestic reserve can fill a thin squad even without displacing a starter.
+    if (!r.ipl && !p.overseas && rated.get(p.id)! >= g0.recallBuyFrom &&
+        rated.get(p.id)! < priorityRating && squadNeeds(squad,p)) f = Math.max(f, 0.1);
     return f;
   }
 
@@ -408,6 +411,16 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       }
     }
     let v = value(s, teamId);
+    // With only ten recalls, classic owners cannot count on a second look at
+    // domestic depth. Open at base for a useful fit if reserves are covered.
+    if (!r.ipl && !v.limit && !player.overseas && s.lot.setId !== RECALL_SET &&
+        rating >= r.pricing.recallBuyFrom && rating < priorityRating) {
+      const room = views.get(teamId)!;
+      if (room.places > plan(s,teamId).holdSpots && plan(s,teamId).rank && squadNeeds(room.squad,player) &&
+          room.purse - Math.max(fillReserve(s,room),openReserve(room,player)) >= s.lot.basePrice) {
+        v = {limit:s.lot.basePrice, why:['domestic depth at base price']};
+      }
+    }
     if (r.ipl && s.lot.setId!==RECALL_SET) {
       const discount = bargain(s,teamId);
       if (discount && discount.limit>v.limit) v=discount;

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { chooseAiMove } from '../shared/ai.ts';
 import { RULES, TEAM_IDS } from '../shared/data.ts';
-import { RECALL_SET, advance, nextBid, placeBid, quieten, settle, updatePaceForHumans } from '../shared/engine.ts';
+import { RECALL_SET, reserveAfterBuying, advance, nextBid, placeBid, quieten, settle, updatePaceForHumans } from '../shared/engine.ts';
 import { AuctionRunner } from '../shared/runner.ts';
 import { overall } from '../shared/dynasty/lineup.ts';
 import { ownerValuation, paceOf, squadOf, type Plan } from '../shared/dynasty/owners.ts';
@@ -54,17 +54,25 @@ describe('AI pacing on the real 2027 pool', () => {
 
   // Tiers: T1 rated 80+, T2 77 to 79, T3 74 to 76, T4 70 to 73, then weaker players, then the accelerated round.
   it('keeps several teams bidding in every useful tier, with places and money left after the stars', () => {
-    for (const { r } of runs) {
+    for (const { l, r } of runs) {
       const teams = (tier: string) => new Set(r.bids.filter((b) => b.tier === tier).map((b) => b.teamId)).size;
       expect(teams('T1')).toBeGreaterThanOrEqual(7);
       expect(teams('T2')).toBeGreaterThanOrEqual(7);
       expect(new Set(r.bids.filter((b) => b.tier === 'T3' || b.tier === 'T4').map((b) => b.teamId)).size).toBeGreaterThanOrEqual(4);
-      expect(teams(RECALL_SET)).toBeGreaterThanOrEqual(3);
+      // A manager sitting out can be the only eligible buyer for all ten.
+      const last = r.atTier.get(RECALL_SET)!;
+      const recalled = last.order.filter(o => o.setId === RECALL_SET);
+      expect(recalled).toHaveLength(10);
+      const unsold = new Set(last.history.filter(h => h.status === 'unsold').map(h => h.playerId));
+      expect(recalled.every(o => unsold.has(o.playerId))).toBe(true);
+      const eligible = l.auction!.setup.order.filter(o => unsold.has(o.playerId) &&
+        Object.values(last.teams).some(t => t.squadCount < last.limits.maxSquad &&
+          (!o.overseas || t.overseasCount < last.limits.maxOverseas) &&
+          t.purse - reserveAfterBuying(last.limits,t.squadCount) >= o.basePrice));
+      const rating = (o: {playerId: string}) => overall(l.players[o.playerId]!);
+      expect(recalled.map(rating)).toEqual(eligible.map(rating).sort((a,b) => b-a).slice(0,10));
       const after = r.atTier.get('T3')!;
       expect(AI.filter((t) => 25 - after.teams[t]!.squadCount >= 2 && after.teams[t]!.purse >= 200).length).toBeGreaterThanOrEqual(5);
-      const late = r.sales.filter((x) => x.recall);
-      expect(late.length).toBeGreaterThanOrEqual(3);
-      expect(late.reduce((t, x) => t + x.rating, 0) / late.length).toBeGreaterThanOrEqual(70);
     }
   });
   it('holds about two places, and a share of the purse through the marquee tier, for teams that start with four or more open', () => {

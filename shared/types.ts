@@ -63,7 +63,7 @@ export interface LotResult {
   status: 'sold' | 'unsold'; teamId: TeamId | null; price: number | null; bidCount: number;
 }
 /** One entry in the running order. Carries the facts the rules need, so the engine never looks players up. */
-export interface LotEntry { playerId: string; setId: string; basePrice: number; overseas: boolean }
+export interface LotEntry { recallRating?: number; playerId: string; setId: string; basePrice: number; overseas: boolean }
 export interface SquadLimits {
   maxSquad: number; maxOverseas: number;
   /** Smallest legal squad. A bid must leave `minFillCost` for every place still needed to reach it. 0 turns this off. */

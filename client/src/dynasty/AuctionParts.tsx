@@ -112,11 +112,11 @@ export function PreAuction({ game, view, onPlayer, options, setOptions }: {
           {!!l.shortlist?.length && <label className="check"><input type="checkbox" checked={shortlisted} onChange={e=>setShortlisted(e.target.checked)}/><span>Career shortlist only<small>Star a player here to target him in this auction.</small></span></label>}
           {l.season > 2027 && <label className="check"><input type="checkbox" checked={debut} onChange={e=>setDebut(e.target.checked)} /><span>First auction only<small>{pool.filter(x=>x.p.joined===l.season).length} new names, including {pool.filter(x=>x.p.joined===l.season && (x.p.id.startsWith('youth-') || worldYouth(x.p.id))).length} from published U19 squads</small></span></label>}
           {l.season > 2027 && <label className="check"><input type="checkbox" checked={circuit} onChange={e=>setCircuit(e.target.checked)} /><span>Domestic scouting board<small>Rank by simulated domestic form. Open a name for competition stats.</small></span></label>}
-          <p className="muted">Nominate an unsold player for first recall in the accelerated round.</p>
+          <p className="muted">The 10 highest-rated unsold players with an eligible bidder return once at their base price. Nominations break ties.</p>
           <ul className="rows auction-list">
             {list.slice(0, show).map(({ o, p }) => (
               <li key={p.id}><span className="r-rating">{overall(p)}</span><span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{nation(p)??(p.overseas ? 'Overseas' : 'India')} · {ROLE_LABEL[p.role]}, {p.age} · {archetype(p)} · {plan.setNames[o.setId]}{p.availableAfter && `, out until after ${niceDate(p.availableAfter)}`}</small></span><span className="r-price">{formatCr(o.basePrice)}</span>
-                <button className="btn btn-line recall-btn" aria-label={'Nominate ' + p.name + ' for recall'} disabled={plan.setup.recall?.[0] === p.id} onClick={() => game.nominate(p.id)}>{plan.setup.recall?.[0] === p.id ? 'First' : 'Recall'}</button>
+                <button className="btn btn-line recall-btn" aria-label={'Nominate ' + p.name + ' for recall'} disabled={plan.setup.recall?.[0] === p.id} onClick={() => game.nominate(p.id)}>{plan.setup.recall?.[0] === p.id ? 'Priority' : 'Recall'}</button>
                 <button className="star star-s" aria-pressed={watch.has(p.id)} aria-label={`Target ${p.name}`} onClick={() => game.toggleWatch(p.id)}>{watch.has(p.id) ? '★' : '☆'}</button></li>
             ))}
             {!list.length && <li className="muted">Nobody in the pool matches.</li>}

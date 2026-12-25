@@ -266,19 +266,11 @@ function callBack(s: AuctionState): AuctionState {
   // Only players some team could still sign: a place, an overseas place if needed, and the base price.
   const open = Object.values(s.teams).filter((t) => t.squadCount < s.limits.maxSquad);
   const signable = (o: LotEntry) => open.some((t) => (!o.overseas || t.overseasCount < s.limits.maxOverseas) && t.purse - reserveAfterBuying(s.limits, t.squadCount) >= o.basePrice);
-  // Each player called back is matched to a team that could sign him: a place, an overseas place if needed, and his base price
-  // on top of the money it must keep for a legal squad. Nobody is called for a place someone else has already been matched to.
-  const room = open.map((t) => ({ id: t.id, places: s.limits.maxSquad - t.squadCount, overseas: s.limits.maxOverseas - t.overseasCount, money: t.purse, squad: t.squadCount }));
-  const again: string[] = [];
-  for (const id of s.recall) {
-    const o = facts.get(id);
-    if (again.length >= (s.limits.maxRecall ?? s.recall.length)) break;
-    if (!o || !unsold.has(id) || !signable(o)) continue;
-    const team = room.filter((t) => t.places > 0 && (!o.overseas || t.overseas > 0) && t.money - reserveAfterBuying(s.limits, t.squad) >= o.basePrice)
-      .sort((a, b) => b.money - a.money || (a.id < b.id ? -1 : 1))[0];
-    if (!team) continue;
-    again.push(id); team.places--; team.squad++; team.money -= o.basePrice; if (o.overseas) team.overseas--;
-  }
+  // Nominations decide ties only. A pass leaves the same spot open for the next player.
+  const again = [...new Set(s.recall)]
+    .filter(id => unsold.has(id) && facts.has(id) && signable(facts.get(id)!))
+    .sort((a,b) => (facts.get(b)!.recallRating ?? 0) - (facts.get(a)!.recallRating ?? 0))
+    .slice(0, s.limits.maxRecall ?? s.recall.length);
   return { ...s, recall: [], order: [...s.order, ...again.map((id) => ({ ...facts.get(id)!, setId: RECALL_SET }))] };
 }
 

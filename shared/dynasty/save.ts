@@ -7,7 +7,7 @@ import { canMatch, RECALL_SET } from '../engine.ts';
 import type { AuctionState, LotEntry } from '../types.ts';
 import {franchiseId} from './rules.ts';
 import { TEAM_IDS } from '../data.ts';
-import { lineupProblems, subsProblems } from './lineup.ts';
+import { overall, lineupProblems, subsProblems } from './lineup.ts';
 import { RECALL_NAME, SCHEMA, recallList, teamIds } from './league.ts';
 import { DEFAULT_RULES, capFor, rulesProblems, rulesSchema } from './rules.ts';
 import type { League } from './types.ts';
@@ -137,7 +137,7 @@ const innings = z.object({ stand,
   bowl: z.array(z.object({ id: z.string(), b: int, r: int, w: int })),
 });
 const row = z.object({ teamId, rank: int, played: int, wins: int, losses: int, points: int, runsFor: int, ballsFor: int, runsAgainst: int, ballsAgainst: int, nrr: num });
-const lot = z.object({ playerId: z.string(), setId: z.string(), basePrice: money, overseas: z.boolean() });
+const lot = z.object({ recallRating: num.optional(), playerId: z.string(), setId: z.string(), basePrice: money, overseas: z.boolean() });
 const limits = z.object({ maxSquad: int, maxOverseas: int, minSquad: int, minFillCost: money, maxRecall: int.optional() });
 const leader = z.object({ playerId: z.string(), teamId, value: int }).nullable();
 const record = z.object({ value: int, text: z.string(), playerId: z.string().nullable(), teamId, season: int }).optional();
@@ -372,6 +372,19 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
   }
   const problems = leagueProblems(league);
   if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
+  // Upgrade older auction plans without disturbing nomination priority.
+  const pricing = league.rules.pricing;
+  if (pricing.recallMax === 40 && pricing.recallFrom === 70) {
+    pricing.recallMax = DEFAULT_RULES.pricing.recallMax;
+    pricing.recallFrom = DEFAULT_RULES.pricing.recallFrom;
+    if (league.auction) {
+      const { setup, setNames } = league.auction;
+      setup.limits.maxRecall = pricing.recallMax;
+      setup.recall = [...new Set([...(setup.recall ?? []), ...recallList(league.players, setup.order, league.rules)])];
+      for (const o of setup.order) o.recallRating = overall(league.players[o.playerId]!);
+      setNames[RECALL_SET] = RECALL_NAME;
+    }
+  }
   return { ok: true, league, upgraded: from !== target };
 }
 
@@ -416,11 +429,16 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
   s.limits.maxOverseas=setup.limits.maxOverseas;
   const again = s.order.slice(setup.order.length).map((o) => o.playerId);
   const unsold = new Set(s.history.filter((h) => h.status === 'unsold').map((h) => h.playerId));
-  if (again.length > (setup.limits.maxRecall ?? 0) || new Set(again).size !== again.length || !again.every((id) => unsold.has(id)) || !again.every((id) => setup.recall?.includes(id))) return null;
-  // An auction saved before there was an accelerated round gains one, unless it is already over.
-  if (!s.recall && s.phase !== 'complete' && setup.recall) { s.recall = setup.recall; s.limits = setup.limits; }
-  // A save from before the round could call back more players: if it has not started yet, it uses the new number.
-  if (s.recall?.length && (s.limits.maxRecall ?? 0) < (setup.limits.maxRecall ?? 0)) s.limits = { ...s.limits, maxRecall: setup.limits.maxRecall };
+  // Preserve already-started legacy rounds, including their completed purchases.
+  const legacy = s.limits.maxRecall === 40 && again.length && !s.order[0]?.recallRating;
+  const limit = legacy ? 40 : setup.limits.maxRecall ?? 0;
+  if (again.length > limit || new Set(again).size !== again.length || !again.every(id => unsold.has(id) && setup.recall?.includes(id))) return null;
+  if (again.length) s.recall = [];
+  else if (s.phase !== 'complete') {
+    s.recall = setup.recall;
+    s.limits = setup.limits;
+    s.order = setup.order;
+  }
   for (const t of setup.teams) {
     const now = s.teams[t.id];
     const won = s.history.filter((h) => h.teamId === t.id);
