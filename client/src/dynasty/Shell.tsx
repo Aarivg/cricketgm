@@ -62,7 +62,7 @@ export const navigation = {
     rivalBlock: "Rival trade blocks",
     tradeBuilder: "Multi-club packages",
     scoutSearch: "Scouting searches",
-    pathways: "Domestic pathways",
+    pathways: "World scouting",
     threeWay: 'Three-team trade',
     auctionClasses: 'Auction classes',
     bidBoard: 'Auction board',

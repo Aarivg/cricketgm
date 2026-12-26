@@ -1,5 +1,7 @@
 import { RenameLeague } from './RenameLeague.tsx';
-import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
+import { LeagueLink, Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
+import { changeDetails } from '../../../shared/dynasty/evolution.ts';
+import { featuredTours } from '../../../shared/dynasty/affiliate.ts';
 import { Jobs } from './Jobs.tsx';
 import { board } from '../../../shared/dynasty/jobs.ts';
 import { clubLines, clubSeason } from '../../../shared/dynasty/clubStats.ts';
@@ -123,6 +125,9 @@ function RatingChanges({ l, onPlayer }: { l: DynastyView['league']; onPlayer: (i
 
 export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: DynastyView; onPlayer: (id: string) => void }) {
   const l = view.league, r = l.rules, d = l.decisions;
+  const amendment = r.amendments?.find(c=>c.season===l.season);
+  const arrivals = Object.values(l.players).filter(p=>p.joined===l.season && !p.contract && !p.retired && p.origin==='newcomer')
+    .sort((a,b)=>overall(b)-overall(a));
   const e = purseEffect(l, l.userTeam, d);
   const [confirm, setConfirm] = useState(false);
   const squad = squadOf(l, l.userTeam).sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1));
@@ -143,6 +148,13 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
     <div className="dyn-page with-dock">
       <h1>{l.season} {e.mega ? 'retentions' : 'releases'}</h1>
       <p className="lede">{e.mega ? `Keep up to ${limit}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
+      {amendment && <div className="banner"><span><strong>Rule change</strong> · {changeDetails(amendment)}</span></div>}
+      {r.ipl && !r.format && <p><LeagueLink to={{kind:'tab',tab:'pathways'}}>World scouting</LeagueLink> · Invite real players before you lock your squad.</p>}
+      {r.poolStart && !r.format && !!arrivals.length && <details className="adv">
+        <summary>{arrivals.length} new registrations · {featuredTours(l.seed,l.season).join(' and ')} have extra places</summary>
+        <p>Up to four players from each featured competition can register this year, alongside the domestic and international intake.</p>
+        {arrivals.map(p=><div key={p.id}><PlayerLink id={p.id}>{p.name}</PlayerLink> · {p.role} · {p.age} yrs · {overall(p)} OVR · {p.id.startsWith('tour-') ? p.domestic?.[0]?.event : p.country}</div>)}
+      </details>}
       {!r.ipl && <details className="adv"><summary>Change to the IPL auction format</summary>
         <p>Switch this career to role sets, simulated overseas availability, rival swaps and six combined retention and RTM slots through 2028, then eight open slots plus two uncapped slots. This replaces custom retention prices permanently. The current expansion schedule and RTM toggle stay in place.</p>
         <button className="btn btn-line" onClick={game.useIpl}>Use IPL format from {l.season}</button>

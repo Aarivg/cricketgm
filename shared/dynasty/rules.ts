@@ -78,6 +78,9 @@ const term = z.object({ cheapBelowLakh: lakh, cheapSeasons: z.number().int().min
 export const franchiseId=z.string().trim().min(1).max(25).refine(x=>!(x in Object.prototype)&&!/[\u0000-\u001f:<>|]/.test(x))
 export const rulesSchema = z.object({
   rain:z.boolean().optional(),
+  poolStart:z.number().int().min(2027).optional(),
+  fixedRules:z.boolean().optional(),
+  amendments:z.array(z.object({season:z.number().int(),kind:z.enum(['impact','powerplay','squad','purse']),before:lakh,after:lakh})).optional(),
   tiers:z.object({upper:z.array(franchiseId),rounds:z.number().int().min(1).max(3)}).optional(),
   policy:z.object({spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),overseas:z.number().int().min(4).max(8)}).optional(),
   format:z.object({kind:z.enum(['history','custom']),start:z.number().int().min(2008).max(2027),clubs:z.array(franchiseId).min(8).max(20),upper:z.array(franchiseId),spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),rounds:z.number().int().min(1).max(4),color:z.string().regex(/^#[0-9a-f]{6}$/i)}).optional(),
@@ -169,5 +172,6 @@ export function nextMegaAfter(r: DynastyRules, season: number): number {
   while (!isMegaSeason(r, y)) y++;
   return y;
 }
-export const capFor = (r: DynastyRules, season: number) => r.purse.capLakh2028 + (season - (r.format?.start??2028)) * r.purse.growthPerSeasonLakh;
+export const capFor = (r: DynastyRules, season: number) => r.purse.capLakh2028 + (season - (r.format?.start??2028)) * r.purse.growthPerSeasonLakh
+  + 250 * (r.amendments?.filter(c=>c.kind==='purse' && c.season<=season).length ?? 0);
 export const isBowler = (role: Role) => role === 'AR' || role === 'PACE' || role === 'SPIN';

@@ -69,21 +69,30 @@ function registry(players: DPlayer[]) {
   }
   return known;
 }
+// Two circuits attract extra IPL registrations each winter. A strong season still matters.
+export function featuredTours(seed: string, season: number) {
+  const interest = (event: string) => roll(seed + '|scouting|' + season + '|' + event);
+  return [...tours].sort((a,b) => interest(b)-interest(a)).slice(0,2);
+}
 export function circuitIntake(l: League, knownPlayers: DPlayer[]) {
   if (l.season < 2027 || (!l.rules.ipl && !l.affiliate)) return [];
   const known = registry(knownPlayers),
     added: DPlayer[] = [];
+  const featured = l.rules.ipl && !l.rules.format ? featuredTours(l.seed,l.season+1) : [];
   for (const [index, event] of tours.entries()) {
     const network = partners(l).filter((n) => n.index === index);
     const result = tour(index, l.seed, l.season, 1, networkOf(l));
+    const places = featured.includes(event) ? 4 : 2;
+    const merit = (p: Member) => (p.runs + 20*p.wickets) *
+      (featured.length ? 0.85 + 0.3*roll(l.seed+'|interest|'+l.season+p.id) : 1);
     const top = result.roster
       .filter((p) => p.games >= 3 && !p.id.startsWith('loan-'))
-      .sort((a, b) => b.runs + 20 * b.wickets - a.runs - 20 * a.wickets);
+      .sort((a, b) => merit(b)-merit(a));
     const home = index === l.affiliate?.index ? l.affiliate.club : null;
     let count = 0,
       released = 0;
     for (const p of top) {
-      if (p.club === home ? released >= 1 : count >= 2) continue;
+      if (p.club === home ? released >= 1 : count >= places) continue;
       const q = profile(p, l.season + 1, l.seed, known);
       if (!q || known.has(q.id) || known.has(alias(q.name))) continue;
       const line = {

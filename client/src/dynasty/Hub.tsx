@@ -12,6 +12,8 @@ import { GlobalRanks } from './GlobalRanks.tsx';
 import { ClubGreats } from './ClubGreats.tsx';
 import { WorldRecords } from './WorldRecords.tsx';
 import { DuelReport } from './DuelReport.tsx';
+import { changeDetails } from '../../../shared/dynasty/evolution.ts';
+import { capFor } from '../../../shared/dynasty/rules.ts';
 import { Constitution } from './Constitution.tsx';
 import { Accounts } from './Accounts.tsx';
 import { MovementLog } from './MovementLog.tsx';
@@ -151,7 +153,7 @@ export function Hub({ tab, setTab, onEditing, ...p }: P & { onEditing: (editing:
       case 'franchise': return <><FranchiseHistory l={l} onPlayer={p.onPlayer}/><Legacy l={l} onPlayer={p.onPlayer}/></>;
       case 'hall': return l.history.length ? <Hall l={l} onPlayer={p.onPlayer}/> : <p>Hall of Fame voting opens after your first season. Players earn points for runs, wickets, caps and awards.</p>;
       case 'records': return <History key="records" {...p} initial="Records"/>;
-      case 'settings': return <RulesSummary l={l}/>;
+      case 'settings': return <RulesSummary l={l} setChanges={p.game.annualChanges}/>;
       case 'notes': case 'backup': case 'exportStats': case 'auto': case 'events': case 'expansion': case 'preferences':
       case 'manual': case 'shortcuts': case 'saves': case 'cleanup': case 'auction':
         return <OfficeTools onPlayer={p.onPlayer} key={tab} page={tab} view={p.view} game={p.game} go={setTab}/>;
@@ -544,11 +546,18 @@ export function History({ view, onPlayer, initial = 'Seasons' }: Pick<P, 'view' 
   );
 }
 
-export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
+export function RulesSummary({ l, setChanges }: { l: Pick<League, 'rules' | 'seed' | 'season'>; setChanges?: (enabled:boolean)=>void }) {
   const r = l.rules;
   return (
     <>
-      <p className="muted">These are this game's league rules, not official IPL regulations.</p>
+      <p className="muted">These rules apply to your simulation.</p>
+      {r.ipl && !r.format && <section className="gm-panel">
+        {setChanges && <label className="check"><input type="checkbox" checked={!r.fixedRules}
+          onChange={e=>setChanges(e.target.checked)}/> Allow future rule changes</label>}
+        <p>From 2029, each offseason has a 40% chance of one change. Existing changes stay in force.</p>
+        {!!r.amendments?.length && <><h3>Rule history</h3>
+          {[...r.amendments].reverse().map(c=><p key={c.season}><strong>{c.season}</strong> · {changeDetails(c)}</p>)}</>}
+      </section>}
       <dl className="kv">
         <div><dt>Squad</dt><dd>{r.squad.min} to {r.squad.max} players, {r.squad.maxOverseas} overseas at most</dd></div>
         <div><dt>Mega auctions</dt><dd>{r.auctionCycle.firstMegaSeason}, then every {r.auctionCycle.megaEverySeasons} seasons</dd></div>
@@ -556,9 +565,10 @@ export function RulesSummary({ l }: { l: Pick<League, 'rules' | 'seed'> }) {
         <div><dt>Retention</dt><dd>{r.ipl && !r.format ? 'Six through 2028 (up to five capped and two uncapped), then eight open slots plus two uncapped slots, including RTMs' : <>Up to {r.retention.maxPlayers}{r.ipl ? ' including RTMs · five capped and two uncapped maximum' : r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</>}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>{r.retention.rightToMatch ? 'Each unused retention grants one card for a released player at the mega auction.' : 'Off'}</dd></div>
+        <div><dt>Powerplay</dt><dd>{r.match.phases[0]!.toOver} overs</dd></div>
         <div><dt>Impact Player</dt><dd>{r.lineup.subs?'XI plus up to '+r.lineup.subs+' substitutes with one swap per side':'No impact substitutions'}</dd></div>
         <div><dt>Injuries</dt><dd>Short ones miss {r.injuries.short[0]} to {r.injuries.short[1]} matches, long ones {r.injuries.long[0]} to {r.injuries.long[1]}. All heal by the next season.</dd></div>
-        <div><dt>Purse</dt><dd>{formatCr(r.purse.capLakh2028)} in {r.format?.start??2028}, rising {formatCr(r.purse.growthPerSeasonLakh)} a season</dd></div>
+        <div><dt>Purse</dt><dd>{formatCr(capFor(r,Math.max(l.season,r.format?.start??2028)))} in {Math.max(l.season,r.format?.start??2028)} · {formatCr(r.purse.growthPerSeasonLakh)} annual growth</dd></div>
         <div><dt>Auction deals</dt><dd>Mega: {r.contracts.mega.seasons} seasons, or {r.contracts.mega.cheapSeasons} under {formatCr(r.contracts.mega.cheapBelowLakh)}. Mini: {r.contracts.mini.seasons}, or {r.contracts.mini.cheapSeasons}. All end by the next mega auction.</dd></div>
         <div><dt>Seed</dt><dd><code>{l.seed}</code></dd></div>
       </dl>

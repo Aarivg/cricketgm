@@ -41,7 +41,7 @@ it('interleaves world lots in the IPL preset and preserves opening purses and so
   const {order,teams}=l.auction!.setup;
   expect(original.auction!.setup.order).toHaveLength(296);
   expect(teams).toEqual(original.auction!.setup.teams);
-  expect(new Set(order.map(o=>o.playerId)).size).toBe(359);
+  expect(new Set(order.map(o=>o.playerId)).size).toBe(391);
   expect(order.filter(o=>!worldSource(o.playerId)).map(o=>o.playerId)).toEqual(openingOrder().order.map(o=>o.playerId));
   expect(capped(l.players['world-travis-head']!)).toBe(true);
   expect(capped(l.players['world-shashwat-rawat']!)).toBe(false);

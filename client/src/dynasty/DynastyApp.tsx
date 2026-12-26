@@ -169,7 +169,7 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
     <div className="gm-start"><div className="dyn-page with-dock new-dynasty">
       <header className="bar flush"><Brand /><button className="btn btn-quiet" onClick={onBack}>Back</button></header>
       <h1>New league</h1>
-      <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length+(rules.ipl?WORLD_OPENING:0)} in the pool, and each side’s real opening purse. {rules.ipl && <>Includes {WORLD_OPENING} additional real players with simulated auction entries.</>}</p>
+      <p className="lede">{SOURCE.teams.reduce((n, t) => n + t.retainedPlayers.length, 0)} retained players, {SOURCE.auctionPlayers.length+(rules.ipl?WORLD_OPENING:0)} in the pool, and each side’s real opening purse. {rules.ipl && <>Includes {WORLD_OPENING} additional real players. The seed affects who registers each year.</>}</p>
       <h2 id="dyn-pick">Pick your franchise</h2>
       <div className="team-grid" role="radiogroup" aria-labelledby="dyn-pick">
         {SOURCE.teams.map((t) => {
@@ -188,6 +188,7 @@ function NewDynasty({ initial, onBack, onCreate }: { initial?: TeamId; onBack: (
       <div className="filters"><label className="field"><span>Dynasty name</span><input value={name} maxLength={40} placeholder={team ? `${teamName(team)} dynasty` : 'Optional'} onChange={(e) => setName(e.target.value)} /></label>
         <label className="field"><span>Seed</span><input value={seed} maxLength={40} onChange={(e) => setSeed(e.target.value)} /></label></div>
       <p className="muted">The same seed and the same decisions always give the same results.</p>
+      {rules.ipl && <label className="check"><input type="checkbox" checked={!rules.fixedRules} onChange={e=>setRules({...rules,fixedRules:!e.target.checked})}/><span>Seasonal rule changes<small>From 2029, a 40% chance each year of a change to the powerplay, Impact Player bench, squad size or purse.</small></span></label>}
       <label className="check"><input type="checkbox" checked={rules.expansion.waves.length > 0} onChange={(e) => setRules({ ...rules, expansion: { ...rules.expansion, waves: e.target.checked ? DEFAULT_RULES.expansion.waves : [] } })} /><span>Expansion teams<small>Two clubs join at each of the first two mega auctions. With 12 teams, the playoffs grow from four spots to six. Change future drafts under Tools → Expansion draft.</small></span></label>
       <details className="adv"><summary>House rules</summary>
         <p className="muted">These are game settings, not predictions of official rules. 2027 always uses the file’s own limits.</p>

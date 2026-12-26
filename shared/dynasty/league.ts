@@ -19,7 +19,9 @@ import {curve,chaseImpact} from './wins.ts';
 import { circuitForm } from './development.ts';
 import { recruit,rivalBonus,bonus as staffing } from './staff.ts';
 import { personality } from './morale.ts';
-import { domesticPool,worldIntake, worldSource } from './worldPlayers.ts';
+import { INVITE_NOTE, INVITATIONS, registrations, eligibleRegister } from './register.ts';
+import { evolveRules } from './evolution.ts';
+import { careerPool,WORLD_PLAYERS,domesticPool,worldIntake, worldSource } from './worldPlayers.ts';
 import { auctionReport } from './auctionReport.ts';
 import { preseason } from './preview.ts';
 import { direction } from './direction.ts';
@@ -66,6 +68,7 @@ const active = (l: League) => Object.values(l.players).filter((p) => p.retired =
 export function createLeague(o: { id: string; name: string; seed: string; userTeam: TeamId; rules?: DynastyRules }): League {
   const rules = rulesSchema.parse(o.rules ?? DEFAULT_RULES);
   rules.lineup.maxOverseas = 4;
+  if (rules.ipl && !rules.format) rules.poolStart = 2027;
   if (!TEAM_IDS.includes(o.userTeam)) throw new RuleError('Unknown franchise');
   const players = Object.fromEntries(openingPlayers(o.seed).map((p) => [p.id, p]));
   // Preserve the source's lot order in the IPL preset.
@@ -89,7 +92,10 @@ export function prepareOpening(l:League):League {
 }
 
 function worldOpening(l:League,original:LotEntry[],labels:Record<string,string>):League {
-  const extra=worldIntake(2027,Object.values(l.players),l.seed);
+  const pool = l.rules.poolStart ? careerPool(WORLD_PLAYERS,l.seed,l.rules.poolStart) : WORLD_PLAYERS;
+  // Opening prep also runs on reload. Never draw additional lots for an existing auction.
+  const opening = !l.auction && l.rules.poolStart===2027 ? [...pool,...registrations(l.seed,2027,Object.values(l.players))] : pool;
+  const extra=worldIntake(2027,Object.values(l.players),l.seed,opening);
   if (!extra.length) return l;
   const players={...l.players};
   for (const p of extra) players[p.id]=p;
@@ -719,7 +725,16 @@ export function beginOffseason(l: League): League {
   }
   const known=Object.values(players);
   const intake=l.rules.format?.kind==="history"?archiveClass(season,l.seed,players):newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
-  if (l.rules.ipl&&l.rules.format?.kind!=='history') intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
+  if (l.rules.ipl && !l.rules.format) {
+    // Older saves keep their current rosters and only shuffle future classes.
+    const poolStart = l.rules.poolStart ?? season;
+    l = {...l,rules:evolveRules({...l.rules,poolStart},l.seed,season)};
+    intake.push(...worldIntake(season,known,l.seed,registrations(l.seed,season,known)));
+    intake.push(...worldIntake(season,known,l.seed,careerPool(WORLD_PLAYERS,l.seed,poolStart)),
+      ...worldIntake(season,known,l.seed,careerPool(domesticPool,l.seed,poolStart)));
+  } else if (l.rules.ipl && l.rules.format?.kind!=='history') {
+    intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
+  }
   // Keep academy players out of public bidding until graduation.
   const graduates = academyBoard(l);
   for (const {p} of graduates) {
@@ -1111,6 +1126,18 @@ function poolOrder(l: League): { order: LotEntry[]; setNames: Record<string, str
   if (l.rules.ipl) return auctionSets(pool.map(p => l.players[p.id]!).filter(p => !p.availableAfter?.endsWith('12-31')));
   return callOrder(pool.map((q) => l.players[q.id]!).map((p) => ({ playerId: p.id, role: p.role, rating: overall(p), basePrice: p.basePrice, overseas: p.overseas })));
 }
+export function inviteToAuction(l:League,id:string):League {
+  if (!l.rules.ipl || l.rules.format || l.phase!=='offseason') throw new RuleError('Invite players before locking retentions or releases.');
+  if (l.transactions.filter(t=>t.season===l.season && t.note===INVITE_NOTE).length>=INVITATIONS)
+    throw new RuleError('All scouting invitations have been used.');
+  const known=Object.values(l.players);
+  const row=eligibleRegister(l.season,known).find(p=>p.id===id);
+  if (!row) throw new RuleError('Player unavailable.');
+  const p=worldIntake(l.season,known,l.seed,[{...row,entry:l.season}])[0]!;
+  return next(l,{players:{...l.players,[id]:p},shortlist:[...new Set([...(l.shortlist??[]),id])],
+    transactions:[...l.transactions,{season:l.season,teamId:null,playerId:id,amount:null,type:'newcomer',note:INVITE_NOTE}]});
+}
+
 export function toggleShortlist(l: League, id: string): League {
   if (!Object.hasOwn(l.players,id) && !/^(world-|youth-|real-)/.test(id)) throw new RuleError('Unknown player.');
   const ids = l.shortlist ?? [];

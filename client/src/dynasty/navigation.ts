@@ -95,7 +95,7 @@ export const labels: Partial<Record<HubTab, string>> = {
   worldLeagues: 'World Leagues',
   nationalOffice: 'National Team',
   circuit: 'Domestic Circuit',
-  pathways: 'Domestic Pathways',
+  pathways: 'World Scouting',
   log: 'Match Log',
   stats: 'League Leaders',
   players: 'Player Ratings',

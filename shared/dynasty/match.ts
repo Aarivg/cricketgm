@@ -79,7 +79,7 @@ function* oversFor(xi: DPlayer[], r: DynastyRules, spinEdge: number, situation?:
     };
     const want = (p: DPlayer) => {
       const n = left.get(p.id)!;
-      const death = over > maxOvers*.75, power = over <= Math.round(maxOvers*.3);
+      const death = over > maxOvers*.75, power = over <= r.match.phases[0]!.toOver;
       const deathEdge = p.profile.skills.death - p.bowl;
       const matchup = p.bowlStyle === 'spin' ? 'spin' : 'pace';
       const weakness = live ? live.batter.bat - live.batter.profile.skills[matchup] : 0;
@@ -207,13 +207,13 @@ function playInnings(o: {
       }
       const me = bat[striker]!, p = order[striker]!;
       usage(p.id)[style]++;
-      if (over <= Math.round(overs*.3)) usage(p.id).powerplay++;
+      if (pi === 0) usage(p.id).powerplay++;
       if (over > overs*.75) usage(b.id).death++;
       // Batters take a few balls to settle, and tailenders' raw skill shows.
       const settle = Math.min(4, me.b * 0.22) - 2;
       const skills = p.profile.skills;
       const matchup =
-        (skills[style] - p.bat) * 0.5 + (over <= Math.round(overs * 0.3) ? (skills.powerplay - p.bat) * 0.45 : 0);
+        (skills[style] - p.bat) * 0.5 + (pi === 0 ? (skills.powerplay - p.bat) * 0.45 : 0);
       const t = attributes(p);
       const batKeys = ['Bat · Total', 'Bat · ' + phase, 'Bat · vs ' + style, 'Bat · No. ' + (striker+1), target ? 'Bat · Chasing' : 'Bat · First'];
       const batting = analysis[p.id] ??= {};
@@ -244,7 +244,7 @@ function playInnings(o: {
         const par = 8.4 + (over > 15 ? 1.4 : over > 6 ? 0 : 0.2);
         push = clamp(push * 0.6 + (need - par) * 0.055, -0.3, 0.55);
       }
-      const tactics=fieldPlan(o.bowl,over/overs,!!target&&target-runs>(overs*6-balls)*1.5);
+      const tactics=fieldPlan(o.bowl,over/overs,!!target&&target-runs>(overs*6-balls)*1.5,r.match.phases[0]!.toOver/overs);
 const deep=tactics<0;
       const fielders = deep
         ? [...o.bowl.xi].sort((x, y) => attributes(y).fielding - attributes(x).fielding).slice(0, 5)
@@ -291,7 +291,7 @@ const deep=tactics<0;
             const attack = target ? (target - runs) * 6 > 10 * (left - 1) : over >= 16;
             const fit = (q: DPlayer) => {
               const skills = q.profile.skills;
-              const hitting = attack || over <= Math.round(overs*.3) ? skills.powerplay : q.bat;
+              const hitting = attack || pi === 0 ? skills.powerplay : q.bat;
               return skills[style] + hitting + q.form;
             };
             let best = nextIn;
@@ -415,6 +415,7 @@ export function simulateMatch(m: MatchInput): MatchResult {
   const reduced = overs < r.season.maxOvers;
   const interruption=!m.knockout&&r.season.maxOvers===20&&weather>=.1&&weather<.125?[5,10,15][Math.floor((weather-.1)*120)]:undefined
   let par = reduced ? standardPar(a.runs,overs) : a.runs;
+  const powerplay = Math.round(r.match.phases[0]!.toOver * overs / r.season.maxOvers);
   const chaseRules = reduced
     ? {
         ...r,
@@ -423,8 +424,8 @@ export function simulateMatch(m: MatchInput): MatchResult {
           ...r.match,
           phases: r.match.phases.map((p, i) => ({
             ...p,
-            fromOver: [1, Math.round(0.3 * overs) + 1, 0.8 * overs + 1][i]!,
-            toOver: [Math.round(0.3 * overs), 0.8 * overs, overs][i]!,
+            fromOver: [1, powerplay + 1, 0.8 * overs + 1][i]!,
+            toOver: [powerplay, 0.8 * overs, overs][i]!,
           })),
         },
       }
@@ -492,12 +493,12 @@ function bestPlayer(m: MatchResult): string {
 
 export function overPreference(schedule:Side['overs'],over:number,id:string){const pair=schedule?.[String(over)];return pair?.[0]===id?500:pair?.[1]===id?250:0}
 
-export function fieldPlan(side:Side,phase:number,pressure:boolean){
+export function fieldPlan(side:Side,phase:number,pressure:boolean,powerEnd=0.3){
 const captain=side.xi.find(p=>p.id===side.skipper?.id);
 if(captain&&side.skipper?.style==='Attack')return 1
 if(captain&&side.skipper?.style==='Contain')return -1
 const leader=captain?attributes(captain).leadership:Math.max(...side.xi.map(p=>attributes(p).leadership));
-return leader<75?0:phase>.75||pressure?-1:phase<.3?1:0
+return leader<75?0:phase>.75||pressure?-1:phase<powerEnd?1:0
 }
 
 // ICC D/L Standard, zero wickets lost at the innings break. Resource units are tenths of a percent.
