@@ -1,3 +1,4 @@
+import { RenameLeague } from './RenameLeague.tsx';
 import { WorldPage } from './WorldPage.tsx';
 import { LeagueLinks, LeagueMentions, TeamLink, Mentions } from './LeagueLinks.tsx';
 import { PageState, useLeaguePage } from './useLeaguePage.ts';
@@ -19,7 +20,7 @@ import { Dialog, GameDataContext, Paddle, teamStyle } from '../ui.tsx';
 import { SOLO_ONLY, copyText, download, randomId } from '../util.ts';
 import { AuctionSummary, PreAuction, MatchCard, type AuctionOptions } from './AuctionParts.tsx';
 import { TeamPage } from './TeamPage.tsx';
-import { deleteSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
+import { deleteSlot, renameSlot, listSlots, readLeague, readLive, type Slot } from './db.ts';
 import { DynastyGame } from './game.ts';
 import { ExpansionDraft } from './Draft.tsx';
 import { Hub } from './Hub.tsx';
@@ -92,12 +93,12 @@ export function DynastyApp({ openId, onOpen, onExit }: { openId: string | null; 
       </div>
     </main>
   );
-  return <Slots slots={slots} error={error} onExit={onExit} onNew={team => setScreen({ at: 'new', team })} onResume={(id) => void resume(id)} onDeleted={refresh}
+  return <Slots slots={slots} error={error} onExit={onExit} onNew={team => setScreen({ at: 'new', team })} onResume={(id) => void resume(id)} onSlotsChanged={refresh}
     onImport={(l, live) => play(l, live, true)} />;
 }
 
-function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
-  slots: Slot[] | null; error: string | null; onExit: () => void; onNew: (team?: TeamId) => void; onResume: (id: string) => void; onDeleted: () => void; onImport: (l: League, live: AuctionState | null) => void;
+function Slots({ slots, error, onExit, onNew, onResume, onSlotsChanged, onImport }: {
+  slots: Slot[] | null; error: string | null; onExit: () => void; onNew: (team?: TeamId) => void; onResume: (id: string) => void; onSlotsChanged: () => void; onImport: (l: League, live: AuctionState | null) => void;
 }) {
   const [gone, setGone] = useState<Slot | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -131,6 +132,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
           <li key={s.id} style={teamStyle(s.userTeam)}>
             <Jersey id={s.userTeam}/><span className="r-name"><strong>{s.name}</strong><small>{s.season}, {PHASE[s.phase] ?? s.phase}. {s.titles ? `${s.titles} title${s.titles > 1 ? 's' : ''}. ` : ''}Saved {new Date(s.updated).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</small></span>
             <button className="btn btn-main" onClick={() => onResume(s.id)}>Resume<span className="sr"> {s.name}</span></button>
+            <RenameLeague name={s.name} onSave={async name => { await renameSlot(s, name); await onSlotsChanged(); }} />
             <button className="btn btn-quiet" aria-label={`Delete ${s.name}`} onClick={() => setGone(s)}>Delete</button>
           </li>
         ))}
@@ -149,7 +151,7 @@ function Slots({ slots, error, onExit, onNew, onResume, onDeleted, onImport }: {
           </button>)}
         </div>)}</div>
       </section>}
-      {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onDeleted); setGone(null); }}>Delete dynasty</button></div></Dialog>}
+      {gone && <Dialog title={`Delete ${gone.name}?`} onClose={() => setGone(null)}><p>This removes the {gone.season} save from this browser. It can’t be undone.</p><div className="row"><button className="btn btn-line" autoFocus onClick={() => setGone(null)}>Keep it</button><button className="btn btn-danger" onClick={() => { void deleteSlot(gone.id).then(onSlotsChanged); setGone(null); }}>Delete dynasty</button></div></Dialog>}
     </div></div>
   );
 }

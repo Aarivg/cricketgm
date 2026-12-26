@@ -1,3 +1,4 @@
+import { RenameLeague } from './RenameLeague.tsx';
 import { Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { Jobs } from './Jobs.tsx';
 import { board } from '../../../shared/dynasty/jobs.ts';
@@ -35,6 +36,7 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
       {finale && (
         <section className="finale">
           <h1>Your dynasty, {l.history[0]!.season} to {l.season}</h1>
+          <div className="row"><strong>{l.name}</strong><RenameLeague name={l.name} onSave={game.renameLeague} /></div>
           <p className="lede">{mine ? `${mine} title${mine > 1 ? 's' : ''}` : 'No titles'}{finals ? ` and ${finals} lost final${finals > 1 ? 's' : ''}` : ''} in {l.history.length} seasons. The real player pool is exhausted. No generated players will join.</p>
           <ol className="years">{l.history.map((x) => <li key={x.season} className={x.champion === (x.user.team??l.userTeam) ? 'won' : ''}><strong>{x.season}</strong><TeamLink id={x.champion} className="club-badge"><Paddle id={x.champion} size="s" /></TeamLink><small>{x.champion === (x.user.team??l.userTeam) ? 'You won' : `You: ${x.user.rank} of ${x.table.length}`}</small></li>)}</ol>
         </section>

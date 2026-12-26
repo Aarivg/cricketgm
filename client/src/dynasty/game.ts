@@ -187,6 +187,7 @@ export class DynastyGame {
     return true;
   }
   expansion = (year: number | null) => this.apply(l => planExpansion(l,year));
+  renameLeague = (name: string) => this.apply(l => ({ ...l, name, revision: l.revision + 1 }));
   updateOffice = (changes: Pick<League,'gmNotes' | 'savedTrades' | 'protectedPlayers'>) =>
     this.apply(l => ({ ...l, ...changes, revision:l.revision+1 }));
   editPlayer=(id:string,fields:Record<string,number>)=>this.apply(l=>editPlayer(l,id,fields));

@@ -62,3 +62,20 @@ export function writeLive(id: string, live: AuctionState, lastRevision: number):
   });
 }
 export const deleteSlot = (id: string) => tx<void>('readwrite', (s) => { for (const n of ['slots', 'leagues', 'live']) s(n).delete(id); });
+
+/** Change only the stored name and revision. Leave any live auction intact. */
+export function renameSlot(slot: Slot, name: string): Promise<void> {
+  return tx<void>('readwrite', (store, abort) => {
+    const read = store('leagues').get(slot.id) as IDBRequest<League | undefined>;
+    read.onsuccess = () => {
+      const league = read.result;
+      if (!league || league.revision !== slot.revision) {
+        abort(new ConflictError('This league changed in another tab. Refresh My leagues and try again.'));
+        return;
+      }
+      const change = { name, revision: league.revision + 1 };
+      store('leagues').put({ ...league, ...change }, slot.id);
+      store('slots').put({ ...slot, ...change, updated: Date.now() }, slot.id);
+    };
+  });
+}

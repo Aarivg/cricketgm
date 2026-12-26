@@ -294,6 +294,27 @@ try {
   }
   assert.deepEqual(l.history.map((h) => h.season), [2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034, 2035, 2036, 2037, 2038, 2039]);
   await p.waitForSelector('text=Your dynasty, 2027 to 2039'); await shot(p, 'finale');
+  const finalUrl = p.url();
+  await p.click('.finale [aria-label^="Rename "]');
+  await p.getByLabel('League name').fill('   ');
+  assert.ok(await p.getByRole('button', { name: 'Save name' }).isDisabled());
+  await p.getByLabel('League name').fill('  Delhi XI  ');
+  await p.getByLabel('League name').press('Enter');
+  await p.waitForSelector('.finale :text-is("Delhi XI")');
+  await saved(p);
+  assert.equal(p.url(), finalUrl);
+  await p.click('text=Menu');
+  await p.click('text=Save and leave');
+  await p.click('.slots [aria-label="Rename Delhi XI"]');
+  await p.getByLabel('League name').fill('Delhi Archive');
+  await p.click('dialog >> text=Save name');
+  await p.waitForSelector('.slots :text-is("Delhi Archive")');
+  await p.goto(finalUrl);
+  await p.reload();
+  await p.waitForSelector('.finale :text-is("Delhi Archive")');
+  const archive = await check(p, 'renamed completed league');
+  assert.equal(archive.id, l.id);
+  assert.deepEqual(archive.history, l.history);
   await p.click('text=See history and records'); await p.waitForSelector('h2:has-text("Hall of Fame")'); await shot(p, 'history-2039');
   assert.deepEqual(errors, [], 'no browser errors');
   console.log('PASS');
