@@ -37,11 +37,11 @@ export const pricingSchema = z.object({
   topLakh: lakh,
   /** Past this an owner thinks hard: only this share of any extra enthusiasm becomes money. Keeps bidding wars rare and finite. */
   softCapLakh: lakh, softCapSlope: frac,
-  /** Nobody pays more than this for one player, except the two owners in a bidding war. */
+  /** Ordinary limit before IPL star premiums and exceptional bidding wars. */
   ceilingLakh: lakh,
   /** Rating points over which prices climb. Smaller is steeper. */
   steepness: z.number().positive(),
-  /** The rating worth half of topLakh is worked out from the room's money and the pool, inside these bounds. */
+  /** The rating worth half of topLakh is worked out from the room's money and the pool, with a lower floor in later IPL seasons. */
   midFrom: z.number(), midTo: z.number(),
   /** Share of the room's spare money the curve is set to use up. */
   spendTarget: z.number().positive(),

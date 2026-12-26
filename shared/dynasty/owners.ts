@@ -29,6 +29,14 @@ export function ratingValue(ovr: number): number {
 export const marketPrice = (ovr: number, mid: number, r: DynastyRules): number =>
   30 + r.pricing.topLakh / (1 + Math.exp((mid - ovr) / r.pricing.steepness));
 
+/** IPL stars can draw competing offers above the ordinary ceiling. */
+export function bidCeiling(ovr: number, r: DynastyRules): number {
+  const g = r.pricing;
+  if (!r.ipl) return g.ceilingLakh;
+  const premium = clamp((ovr - g.warFromRating + 1) / 8, 0, 1);
+  return g.ceilingLakh + Math.max(0, g.topLakh - g.ceilingLakh) * premium;
+}
+
 /** How much one owner likes a player relative to the market, with the reasons. */
 export function taste(p: DPlayer, style: DynastyRules['styles'][StyleId], r: DynastyRules): { worth: number; why: string[] } {
   const why: string[] = [];
@@ -319,8 +327,14 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     // Price the quality actually available for the room's legal slots.
     // In a thin mini auction, retained squads compete for fewer replacements.
     const mega=l.auction?.kind==='mega';
-    const target=r.ipl ? (mega ? .67 : 1.55) : r.pricing.spendTarget;
-    if (r.ipl && !mega && l.season>2027) lo-=6;
+    // When the available players at ordinary prices cannot absorb the money
+    // in the room, teams compete harder for the same limited supply.
+    const shortfall = r.ipl && mega && money > 0
+      ? clamp(1 - costOf(pool,room,lo) / money, 0, 1) : 0;
+    const target = r.ipl ? (mega ? .67 + .4 * shortfall : 1.55) : r.pricing.spendTarget;
+    // As older stars retire, a fixed rating floor can strand a growing purse.
+    // Let the same supply calculation price the best players still available.
+    if (r.ipl && l.season > 2027) lo -= 14;
     for (let i = 0; i < 30; i++) {
       const m = (lo + hi) / 2;
       if (costOf(pool, room, m) > money * target) lo = m;
@@ -431,7 +445,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const target = primary && s.lot.index > primary.index && s.history[primary.index]?.teamId !== teamId ? backup.get(teamId) : primary;
     if (r.ipl && target && s.lot.index === target.index && v.limit) {
       const room = views.get(teamId)!;
-      const ceiling = v.limit>r.pricing.ceilingLakh ? v.limit : r.pricing.ceilingLakh;
+      const ceiling = Math.max(v.limit, bidCeiling(rating,r));
       v = { limit: Math.floor(Math.min(ceiling,room.purse-fillReserve(s,room),v.limit * 1.08)), why: [primary === target ? 'primary target' : 'backup target',...v.why] };
     }
     if (target && s.lot.index < target.index) {
@@ -448,7 +462,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     }
     // Owners near the soft cap differ on the last few increments. Keep
     // exceptional bidding wars separate from the ordinary budget curve.
-    if (r.ipl && v.limit>r.pricing.softCapLakh && v.limit<=r.pricing.ceilingLakh) {
+    if (r.ipl && v.limit>r.pricing.softCapLakh && v.limit<=bidCeiling(rating,r)) {
       const restraint=roll(`${s.seed}|walk-away|${teamId}|${player.id}`);
       v={...v,limit:Math.floor(v.limit*(1-.12*restraint))};
     }
@@ -479,7 +493,7 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
       const premium = conviction * fit * (.9+.2*roll(`${s.seed}|pursuit|${teamId}|${p.id}`));
       const bid = marketPrice(ovr,mid!,r)*premium*(p.availableAfter ? .78 : 1);
       const budget = v.purse*Math.min(1,Math.max(.4+(ovr-75)*.06,1.6/v.places));
-      const limit=Math.floor(Math.min(bid,budget,r.pricing.ceilingLakh,v.purse-Math.max(fillReserve(s,v),openReserve(v,p))));
+      const limit=Math.floor(Math.min(bid,budget,bidCeiling(ovr,r),v.purse-Math.max(fillReserve(s,v),openReserve(v,p))));
       if (limit>=lot.basePrice) return {limit,why:[specialist ? 'priority signing' : 'competition for proven quality']};
     }
     if (!useful) return null;
@@ -634,6 +648,19 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     // Owners with more to spend per open place than the room will stretch; tight ones hold back.
     const rich = richAtOpen.get(teamId) ?? 1;
     k *= rich;
+    if (r.ipl && l.season > 2027) {
+      // A club that missed its targets has more to spend per remaining spot.
+      // Compare cash left with the share of useful talent and places left.
+      const opening = l.teams[teamId]!.purse;
+      const initialPlaces = s.limits.maxSquad - base.get(teamId)!.length;
+      const remaining = Math.min(1 - pl.progress, v.places / Math.max(1,initialPlaces));
+      const surplus = v.purse - Math.max(fillReserve(s,v), opening * remaining);
+      const stretch = clamp(surplus / Math.max(1, opening), 0, .6);
+      if (stretch > 0 && (gap > 0 || improvement || listed)) {
+        k *= 1 + stretch;
+        if (stretch > .15) why.push('spare budget for a remaining target');
+      }
+    }
     if (rich >= 1.2) why.push('more to spend than most rivals');
 
     // Seeded temperament: how bold this team is today, how it sees this player, and now and then a star everyone must have.
@@ -662,7 +689,10 @@ export function ownerValuation(l: League, humans: () => readonly TeamId[] = () =
     const fight = war?.playerId === p.id ? war.limits.get(teamId) : undefined;
     if (fight) return { limit: Math.floor(Math.min(fight, v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p)))), why: ['caught up in a bidding war', ...why] };
     const full = 30 + (marketPrice(eyes, mid!, r) - 30) * k;
-    let limit = Math.floor(Math.min(full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * g.softCapSlope : full, g.ceilingLakh, cap));
+    const ceiling = bidCeiling(ovr,r);
+    const slope = ceiling > g.ceilingLakh ? Math.min(1,g.softCapSlope + .16) : g.softCapSlope;
+    const offer = full > g.softCapLakh ? g.softCapLakh + (full - g.softCapLakh) * slope : full;
+    let limit = Math.floor(Math.min(offer, ceiling, cap));
     // Owners still open the bidding for a useful player whose base price is a shade high, and take bargains in the accelerated round.
     const useful = must || pl.lastOption || (listed && limit >= lot.basePrice * 0.6);
     if (useful && limit < lot.basePrice && lot.basePrice <= v.purse - Math.max(fillReserve(s, v), toFill, openReserve(v, p))) { limit = lot.basePrice; if (must) why.push('needed for a legal squad'); }

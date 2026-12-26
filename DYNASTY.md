@@ -196,7 +196,7 @@ Each team has a lasting style: win now, youth rebuild, value hunting or star cha
 
 - **Market prices.** In the IPL preset, clubs estimate how much quality can actually fit into open squads. A thin mini-auction can attract higher offers than a deep mega auction. They aim to use most of the purse where the talent warrants it. No minimum spend is enforced.
 - **Scouting.** Owners weigh the last season’s batting and bowling with smaller adjustments for short samples. Projected upside, age, player availability, team strategy and competition for scarce roles affect bids.
-- **Competition.** Interested clubs challenge discounts from 70 OVR and compete more strongly from 75. Teams can walk away at different prices. Exceptional bidding wars can exceed the usual ₹21.5 Cr ceiling.
+- **Competition.** Interested clubs challenge discounts from 70 OVR and compete more strongly from 75. Teams can walk away at different prices. In the IPL preset, the ordinary ₹21.5 Cr bidding limit rises for players rated 80 and above, reaching ₹31 Cr at 87. Clubs that miss early targets can spend more on remaining needs while reserving enough money for a legal squad.
 - **Depth.** A player in a role a team has covered is still worth a place if he beats its weakest bench player in that role by 5 points. Owners only hold places back for better fits still to come: a player among an owner's best remaining fits for the places it has is bought now.
 - **Plans.** Clubs release reserves as the shortlist thins or a target no longer fits. They still need cash for a legal minimum squad.
 - **Overseas places.** The opening squads leave 28 overseas slots. With more strong imports than places, clubs can pass on a good player to pursue a stronger one later.

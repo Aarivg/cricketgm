@@ -32,6 +32,9 @@ it('keeps a competitive opening market within real squad, quota and purse constr
   expect(spent/purse).toBeGreaterThan(.85);
   expect(clubs.reduce((n,t)=>n+t.purse,spent)).toBe(purse);
   const sold=a.history.filter(h=>h.teamId);
+  const premium = sold.filter(h => h.price! > 2150);
+  expect(premium.length).toBeGreaterThan(0);
+  expect(premium.every(h => h.bidCount > 1 && overall(l.players[h.playerId]!) >= 80)).toBe(true);
   const top=sold.filter(h=>overall(l.players[h.playerId]!)>=75);
   expect(top.filter(h=>h.bidCount>1 && h.price!>100).length/top.length).toBeGreaterThan(.85);
   expect(clubs.every(t=>t.overseasCount<=8 && t.purse>=0 && t.squadCount<=25)).toBe(true);
@@ -65,3 +68,25 @@ it('preserves club grades, bargains and unsold calls through a career save',()=>
   expect(Math.min(...savings)).toBeGreaterThan(0);
   expect(savings).toEqual([...savings].sort((a,b)=>b-a));
 });
+
+it('spends large mega-auction purses on a limited pool while preserving roster reserves', () => {
+  const l = league();
+  l.season = 2037;
+  const plan = l.auction!;
+  plan.kind = 'mega';
+  // Stress the opening pool with empty squads and the later ₹180 Cr purse.
+  for (const p of Object.values(l.players)) p.contract = null;
+  for (const team of plan.setup.teams) {
+    team.purse = l.teams[team.id]!.purse = 18000;
+    team.squadCount = team.overseasCount = 0;
+  }
+  const a = runAuction(l,[l.userTeam]);
+  const clubs = Object.values(a.teams).filter(t => t.id !== l.userTeam);
+  expect(clubs.reduce((sum,t) => sum + t.purse,0)).toBeLessThan(18000 * clubs.length * .1);
+  for (const team of clubs) {
+    expect(team.purse).toBeLessThan(5000);
+    expect(team.purse).toBeGreaterThanOrEqual(Math.max(0,a.limits.minSquad-team.squadCount)*a.limits.minFillCost);
+    expect(team.purse + team.bought.reduce((sum,b) => sum+b.price,0)).toBe(18000);
+  }
+  expect(a.teams[l.userTeam]!.purse).toBe(18000);
+}, 30000);

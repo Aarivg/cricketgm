@@ -4,7 +4,7 @@ import type { DynastyGame } from './game.ts';
 import { Grid } from './Grid.tsx';
 import { PName } from './parts.tsx';
 import { formatCr } from '../../../shared/money.ts';
-import { IDEAL, squadOf, marketPrice, needsSummary } from '../../../shared/dynasty/owners.ts';
+import { IDEAL, bidCeiling, squadOf, marketPrice, needsSummary } from '../../../shared/dynasty/owners.ts';
 import { scoutingRange } from '../../../shared/dynasty/potential.ts';
 
 export function BidBoard(props: { l: League; game: DynastyGame; onPlayer: (id: string) => void }) {
@@ -37,7 +37,7 @@ export function BidBoard(props: { l: League; game: DynastyGame; onPlayer: (id: s
         p.basePrice,
         Math.round(
           Math.min(
-            l.rules.pricing.ceilingLakh,
+            bidCeiling(band.estimate, l.rules),
             marketPrice(band.estimate, 80, l.rules) * Math.min(1, 0.55 + rivals.length * 0.08),
           ),
         ),
