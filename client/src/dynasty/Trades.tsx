@@ -169,7 +169,7 @@ export function Trades({ game, view, onPlayer, target, initial }: Props) {
       {open ? <>
         <strong>Find a deal</strong>
         {(['Buy','Sell','Swap'] as const).map(k => <button key={k} className="btn btn-line" onClick={() => suggest(k)}>{k}</button>)}
-      </> : <p>Trading is closed for this season.</p>}
+      </> : <p>Trading is closed for this season.{l.rules.earlyDeadline && ' Both clubs need at least three league games left.'}</p>}
       {open && <label className="field">Trade partner
         <select value={partner} onChange={e => change({ partner: e.target.value, give, get: [] })}>
           {rivals.map(id => <option key={id} value={id}>{id} · {teamName(id)}</option>)}

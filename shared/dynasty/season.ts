@@ -139,6 +139,8 @@ export function standings(teams: readonly TeamId[], fixtures: readonly Fixture[]
       row.runsAgainst += them.runs; row.ballsAgainst += them.wkts === 10 ? (rain?rain.overs*6:full) : them.balls;
       if (f.result.winner === me.teamId) {
         row.wins++; row.points += r.season.pointsForWin;
+        if (r.bonusPoint && !rain && !f.result.superOver &&
+          (me===a ? a.runs-b.runs>=50 : full-b.balls>=24)) row.points++;
         const k = `${me.teamId}>${them.teamId}`;
         beat.set(k, (beat.get(k) ?? 0) + 1);
       } else row.losses++;

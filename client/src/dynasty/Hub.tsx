@@ -12,7 +12,7 @@ import { GlobalRanks } from './GlobalRanks.tsx';
 import { ClubGreats } from './ClubGreats.tsx';
 import { WorldRecords } from './WorldRecords.tsx';
 import { DuelReport } from './DuelReport.tsx';
-import { changeDetails } from '../../../shared/dynasty/evolution.ts';
+import { changeDetails, resultLabel } from '../../../shared/dynasty/evolution.ts';
 import { capFor } from '../../../shared/dynasty/rules.ts';
 import { Constitution } from './Constitution.tsx';
 import { Accounts } from './Accounts.tsx';
@@ -469,7 +469,7 @@ function Table({ view, onTeam, onMatch }: P) {
       <div className="gm-scroll"><MiniTable l={l} rows={rows} me={l.userTeam} cut={playoffPlaces(l)} onTeam={onTeam} /></div>
       <Odds l={l}/>
       <Bracket l={l} rows={rows} onMatch={onMatch}/>
-      <p className="muted">{playoffPlaces(l)===8?'Top eight qualify for single-elimination quarterfinals.':playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, net run rate, results against each other, then team code. A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
+      <p className="muted">{playoffPlaces(l)===8?'Top eight qualify for single-elimination quarterfinals.':playoffPlaces(l) === 6 ? 'Top six qualify. Seeds 1 and 2 host the semifinals after byes. Seeds 3 and 4 host 6 and 5.' : 'The top four reach the playoffs. First and second get two chances at the final.'} Level teams are split by wins, {l.rules.season.tieBreakers.indexOf('headToHead')<l.rules.season.tieBreakers.indexOf('netRunRate')?'head-to-head results, then net run rate':'net run rate, then head-to-head results'}. {l.rules.bonusPoint && 'A win by 50+ runs or with 24+ balls left earns a bonus point, excluding rain-adjusted matches and Super Overs.'} A side bowled out is charged its full {l.rules.season.maxOvers} overs in net run rate.</p>
       <div className="scroll"><table className="stats card"><thead><tr><th>Team</th><th>Scored</th><th>In overs</th><th>Conceded</th><th>In overs</th></tr></thead><tbody>{rows.map((r) => <tr key={r.teamId}><td><TeamLink id={r.teamId}>{r.teamId}</TeamLink></td><td>{r.runsFor}</td><td>{overs(r.ballsFor)}</td><td>{r.runsAgainst}</td><td>{overs(r.ballsAgainst)}</td></tr>)}</tbody></table></div>
       <h2>Team overalls <Src kind="sim" /></h2>
       <StrengthBoard st={leagueStrengths(l)} me={l.userTeam} onTeam={onTeam} />
@@ -554,9 +554,9 @@ export function RulesSummary({ l, setChanges }: { l: Pick<League, 'rules' | 'see
       {r.ipl && !r.format && <section className="gm-panel">
         {setChanges && <label className="check"><input type="checkbox" checked={!r.fixedRules}
           onChange={e=>setChanges(e.target.checked)}/> Allow future rule changes</label>}
-        <p>From 2029, each offseason has a 40% chance of one change. Existing changes stay in force.</p>
+        <p>From 2029, each offseason has a 40% chance of a vote. Vote on the season review page or let your club decide. A tie keeps the current rules.</p>
         {!!r.amendments?.length && <><h3>Rule history</h3>
-          {[...r.amendments].reverse().map(c=><p key={c.season}><strong>{c.season}</strong> · {changeDetails(c)}</p>)}</>}
+          {[...r.amendments].reverse().map(c=><p key={c.season}><strong>{c.season} · {resultLabel(c)}</strong> · {changeDetails(c)}</p>)}</>}
       </section>}
       <dl className="kv">
         <div><dt>Squad</dt><dd>{r.squad.min} to {r.squad.max} players, {r.squad.maxOverseas} overseas at most</dd></div>
@@ -565,6 +565,9 @@ export function RulesSummary({ l, setChanges }: { l: Pick<League, 'rules' | 'see
         <div><dt>Retention</dt><dd>{r.ipl && !r.format ? 'Six through 2028 (up to five capped and two uncapped), then eight total slots in any capped or uncapped mix, including RTMs' : <>Up to {r.retention.maxPlayers}{r.ipl ? ' including RTMs · five capped and two uncapped maximum' : r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</>}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>{r.retention.rightToMatch ? 'Each unused retention grants one card for a released player at the mega auction.' : 'Off'}</dd></div>
+        <div><dt>Trade deadline</dt><dd>{r.earlyDeadline?'Before either team’s final two league games':'Before either team finishes its league schedule'}</dd></div>
+        <div><dt>Win bonus</dt><dd>{r.bonusPoint?'One point for winning by 50+ runs or with 24+ balls left in a full match':'Off'}</dd></div>
+        <div><dt>Tiebreak after wins</dt><dd>{r.season.tieBreakers.indexOf('headToHead')<r.season.tieBreakers.indexOf('netRunRate')?'Head-to-head':'Net run rate'}</dd></div>
         <div><dt>Powerplay</dt><dd>{r.match.phases[0]!.toOver} overs</dd></div>
         <div><dt>Impact Player</dt><dd>{r.lineup.subs?'XI plus up to '+r.lineup.subs+' substitutes with one swap per side':'No impact substitutions'}</dd></div>
         <div><dt>Injuries</dt><dd>Short ones miss {r.injuries.short[0]} to {r.injuries.short[1]} matches, long ones {r.injuries.long[0]} to {r.injuries.long[1]}. All heal by the next season.</dd></div>

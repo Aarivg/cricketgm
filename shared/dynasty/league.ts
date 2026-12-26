@@ -724,7 +724,7 @@ export function beginOffseason(l: League): League {
   if (l.rules.ipl && !l.rules.format) {
     // Older saves keep their current rosters and only shuffle future classes.
     const poolStart = l.rules.poolStart ?? season;
-    l = {...l,rules:evolveRules({...l.rules,poolStart},l.seed,season)};
+    l = {...l,rules:{...evolveRules(l),poolStart}};
     intake.push(...worldIntake(season,known,l.seed,registrations(l.seed,season,known)));
     intake.push(...worldIntake(season,known,l.seed,careerPool(WORLD_PLAYERS,l.seed,poolStart)),
       ...worldIntake(season,known,l.seed,careerPool(domesticPool,l.seed,poolStart)));

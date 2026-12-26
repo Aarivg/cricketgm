@@ -80,7 +80,13 @@ export const rulesSchema = z.object({
   rain:z.boolean().optional(),
   poolStart:z.number().int().min(2027).optional(),
   fixedRules:z.boolean().optional(),
-  amendments:z.array(z.object({season:z.number().int(),kind:z.enum(['impact','powerplay','squad','purse']),before:lakh,after:lakh})).optional(),
+  bonusPoint:z.boolean().optional(),
+  earlyDeadline:z.boolean().optional(),
+  ballot:z.object({year:lakh,team:franchiseId,choice:z.boolean()}).optional(),
+  amendments:z.array(z.object({
+    season:lakh,kind:z.enum(['impact','powerplay','squad','purse','deadline','bonus','tiebreak']),before:lakh,after:lakh,
+    vote:z.object({total:lakh,yes:lakh,mine:z.boolean()}).optional()
+  })).optional(),
   tiers:z.object({upper:z.array(franchiseId),rounds:z.number().int().min(1).max(3)}).optional(),
   policy:z.object({spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),overseas:z.number().int().min(4).max(8)}).optional(),
   format:z.object({kind:z.enum(['history','custom']),start:z.number().int().min(2008).max(2027),clubs:z.array(franchiseId).min(8).max(20),upper:z.array(franchiseId),spots:z.union([z.literal(4),z.literal(6),z.literal(8)]),rounds:z.number().int().min(1).max(4),color:z.string().regex(/^#[0-9a-f]{6}$/i)}).optional(),
@@ -173,5 +179,5 @@ export function nextMegaAfter(r: DynastyRules, season: number): number {
   return y;
 }
 export const capFor = (r: DynastyRules, season: number) => r.purse.capLakh2028 + (season - (r.format?.start??2028)) * r.purse.growthPerSeasonLakh
-  + 250 * (r.amendments?.filter(c=>c.kind==='purse' && c.season<=season).length ?? 0);
+  + 250 * (r.amendments?.filter(c=>c.kind==='purse' && c.season<=season && (!c.vote || c.vote.yes>c.vote.total/2)).length ?? 0);
 export const isBowler = (role: Role) => role === 'AR' || role === 'PACE' || role === 'SPIN';

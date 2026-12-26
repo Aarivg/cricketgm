@@ -1,3 +1,4 @@
+import {castVote} from '../../../shared/dynasty/evolution.ts';
 import {inviteToAuction} from '../../../shared/dynasty/league.ts';
 import {commitFantasy} from '../../../shared/dynasty/fantasy.ts'
 import {advanceCircuit} from '../../../shared/dynasty/affiliate.ts'
@@ -232,7 +233,8 @@ export class DynastyGame {
   trainPlayer=(id:string,focus:string)=>this.manual('training',l=>{const p=l.players[id];if(!p||p.contract?.teamId!==l.userTeam)return l;return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,training:{fitness:0,fielding:0,...p.training,focus}}}}});
   tickets=(ticket:number)=>this.manual('stadium',l=>l.fixtures.some(f=>f.result)?l:{...l,revision:l.revision+1,ticket});
   invite=(id:string)=>this.apply(l=>inviteToAuction(l,id));
-  annualChanges=(enabled:boolean)=>this.apply(l=>({...l,revision:l.revision+1,rules:{...l.rules,fixedRules:!enabled}}));
+  vote=(choice:boolean|null)=>this.apply(l=>castVote(l,choice))
+  annualChanges=(enabled:boolean)=>this.apply(l=>({...l,revision:l.revision+1,rules:{...l.rules,fixedRules:!enabled,ballot:undefined}}));
   policy=(spots:4|6|8,overseas:number,growth:number,cycle:number)=>this.apply(l=>l.phase!=='offseason'||l.rules.format?l:{...l,revision:l.revision+1,rules:{...l.rules,policy:{spots,overseas},lineup:{...l.rules.lineup,maxOverseas:overseas},purse:{...l.rules.purse,growthPerSeasonLakh:growth},auctionCycle:{...l.rules.auctionCycle,megaEverySeasons:cycle}}});
   spell=(id:string,spell:string)=>this.apply(l=>l.players[id]?.contract?.teamId===l.userTeam?{...l,revision:l.revision+1,players:{...l.players,[id]:{...l.players[id]!,spell}}}:l);
   weather=(rain:boolean)=>this.apply(l=>l.phase==='offseason'?{...l,revision:l.revision+1,rules:{...l.rules,rain}}:l);

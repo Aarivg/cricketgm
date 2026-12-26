@@ -7,7 +7,7 @@ import { IDEAL, squadOf } from './owners.ts';
 import type { DPlayer, League, TradeInquiry, TradeOffer } from './types.ts';
 
 const games = (l: League, id: string) => l.fixtures.filter(f => f.stage === 'league' && (f.home === id || f.away === id));
-export const tradeOpen = (l: League, id: string) => l.phase === 'season' && games(l,id).some(f => !f.result);
+export const tradeOpen = (l: League, id: string) => l.phase === 'season' && games(l,id).filter(f => !f.result).length > (l.rules.earlyDeadline ? 2 : 0);
 export const moved = (l: League, id: string) => l.players[id]?.contract?.via === 'free-agent' || l.trades?.some(t => t.season === l.season && Object.hasOwn(t.earned,id));
 export const tradeBudget = (l: League, id: string) => id === l.userTeam ? l.career.budget :
   (l.trades ?? []).reduce((n,t) => t.season !== l.season ? n :
@@ -85,7 +85,7 @@ function evaluate(l: League, offer: TradeOffer, club: string) {
   const { partner, cash, give, get } = offer;
   try {
     if (partner === club || !Object.hasOwn(l.teams,club) || !Object.hasOwn(l.teams,partner)) throw new RuleError('Choose another franchise.');
-    if (![partner,club].every(id => tradeOpen(l,id))) throw new RuleError('Both clubs must have a regular season match left.');
+    if (![partner,club].every(id => tradeOpen(l,id))) throw new RuleError(l.rules.earlyDeadline?'Both clubs need at least three league games left.':'Both clubs must have a regular season match left.');
     if (typeof cash !== 'number' || !isMoney(Math.abs(cash))) throw new RuleError('Enter cash in whole lakhs.');
     const ids = [...give, ...get];
     if (!ids.length) throw new RuleError('Choose players to buy, sell or swap.');

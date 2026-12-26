@@ -37,13 +37,20 @@ export function forecasts(l:League,sample=500) {
   for (let i=0;i<sample;i++) {
     const extra = Object.fromEntries(rows.map(r=>[r.teamId,0]));
     for(const r of rows) form[r.teamId]=ratings[r.teamId]!+(rnd()+rnd()-1)*3;
-    for (const f of games) extra[win(f.a,f.b,f.home)]!++;
+    const bonus:Record<string,number>={};
+    for (const f of games) {
+      const winner=win(f.a,f.b,f.home);
+      extra[winner]!++;
+      // Estimate decisive margins separately so the wins distribution counts matches only.
+      if(l.rules.bonusPoint && rnd()<.18) bonus[winner]=(bonus[winner]??0)+1;
+    }
     const order = rows.map((r) => ({
       id: r.teamId,
-      wins: r.points / l.rules.season.pointsForWin + extra[r.teamId]!,
+      wins: r.wins + extra[r.teamId]!,
+      points: r.points + extra[r.teamId]!*l.rules.season.pointsForWin + (bonus[r.teamId]??0),
       tie: r.nrr + (rnd() - 0.5) * Math.min(1, open.length / 10),
     }));
-    if (open.length) order.sort((a,b)=>Number(upper.has(b.id))-Number(upper.has(a.id))||b.wins-a.wins || b.tie-a.tie);
+    if (open.length) order.sort((a,b)=>Number(upper.has(b.id))-Number(upper.has(a.id))||b.points-a.points || b.wins-a.wins || b.tie-a.tie);
     for (const [rank,{id}] of order.entries()) {
       const stat = totals[id]!, n = extra[id]!;
       stat.ranks+=rank+1;stat.wins.push(order[rank]!.wins);

@@ -118,9 +118,10 @@ export function Network(props: Props) {
         <h2>
           {a.club} <small>· {tours[a.index]}</small>
         </h2>
-
       </div>
-      <p className="muted">Your academy plays automatically. Only you can promote these players. Other clubs cannot bid for them.</p>
+      <p className="muted">
+        Your academy plays automatically. Only you can promote these players. Other clubs cannot bid for them.
+      </p>
       <section className="gm-panel">
         <div className="affiliate-row">
           <h3>Under-25 academy</h3>

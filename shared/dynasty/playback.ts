@@ -70,7 +70,7 @@ export function liveTable(
     ceiling:
       t.points +
       fixtures.filter((f) => !f.result && f.stage === 'league' && [f.home, f.away].includes(t.teamId)).length *
-        l.rules.season.pointsForWin,
+        (l.rules.season.pointsForWin + Number(!!l.rules.bonusPoint)),
   }));
   return rows.map((t) => {
     const others = rows.filter((r) => r.teamId !== t.teamId);

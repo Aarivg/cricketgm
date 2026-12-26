@@ -1,6 +1,6 @@
 import { RenameLeague } from './RenameLeague.tsx';
 import { LeagueLink, Mentions, PlayerLink, TeamLink } from './LeagueLinks.tsx';
-import { changeDetails } from '../../../shared/dynasty/evolution.ts';
+import { changeDetails, proposal, resultLabel } from '../../../shared/dynasty/evolution.ts';
 import { featuredTours } from '../../../shared/dynasty/affiliate.ts';
 import { Jobs } from './Jobs.tsx';
 import { board } from '../../../shared/dynasty/jobs.ts';
@@ -31,6 +31,9 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
   const best = Object.values(l.players).map(p => ({ p, s: clubSeason(p,l.season,l.userTeam) })).filter((x) => x.s).sort((a, b) => (b.s!.runs + b.s!.wkts * 22) - (a.s!.runs + a.s!.wkts * 22)).slice(0, 3);
   const joining = joiningIn(l.rules, l.teams, l.season + 1);
   const finale = l.season === l.rules.finalSeason;
+  const motion = proposal(l.rules,l.seed,l.season+1);
+  const ballot = l.rules.ballot;
+  const choice = ballot?.year===l.season+1 && ballot.team===l.userTeam ? ballot.choice : null;
   const mine = l.history.filter((x) => x.champion === (x.user.team??l.userTeam)).length;
   const finals = l.history.filter((x) => x.runnerUp === (x.user.team??l.userTeam)).length;
   return (
@@ -52,6 +55,16 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
 
             {best.map(({ p, s }) => <div key={p.id}><dt>Your standout</dt><dd><PName p={p} onOpen={onPlayer} /> {s!.runs} runs, {s!.wkts} wickets</dd></div>)}
           </dl>
+          {motion && <section className="gm-panel">
+            <h3>{motion.season} league vote</h3>
+            <p>{changeDetails(motion)}</p>
+            <div className="gm-filters">
+              {([true,false,null] as const).map(v=><button type="button" key={String(v)}
+                className={'btn '+(v===choice?'btn-main':'btn-line')} aria-pressed={choice===v}
+                onClick={()=>game.vote(v)}>{v===null?'Delegate':v?'Vote yes':'Vote no'}</button>)}
+            </div>
+            <small>Each franchise gets one vote. A majority passes the motion when the offseason starts. {choice===null?'Your club will vote automatically.':'Your vote is saved.'}</small>
+          </section>}
           {!finale && !board(l).fired && <button className="btn btn-main btn-wide" onClick={() => game.startOffseason()}>Go to the {l.season + 1} offseason</button>}
           {!finale && <p className="muted">{mega ? `${l.season + 1} is a mega auction year. You can retain up to ${retentionLimit(l.rules,l.season + 1)} players.${joining ? ` ${joinNames(joining)} join the league.` : ''}` : `${l.season + 1} is a mini-auction year. Your squad stays unless you release players.`}</p>}
           <button className="btn btn-line" onClick={onHistory}>See history and records</button>
@@ -146,7 +159,7 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
     <div className="dyn-page with-dock">
       <h1>{l.season} {e.mega ? 'retentions' : 'releases'}</h1>
       <p className="lede">{e.mega ? `Keep up to ${limit}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
-      {amendment && <div className="banner"><span><strong>Rule change</strong> · {changeDetails(amendment)}</span></div>}
+      {amendment && <div className="banner"><span><strong>{resultLabel(amendment)}</strong> · {changeDetails(amendment)}</span></div>}
       {r.ipl && !r.format && <p><LeagueLink to={{kind:'tab',tab:'pathways'}}>World scouting</LeagueLink> · Invite real players before you lock your squad.</p>}
       {r.poolStart && !r.format && !!arrivals.length && <details className="adv">
         <summary>{arrivals.length} new registrations · {featuredTours(l.seed,l.season).join(' and ')} have extra places</summary>

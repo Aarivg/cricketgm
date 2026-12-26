@@ -46,7 +46,7 @@ export function TradeDesk({ page, game, view, tradeFor, onPlayer }: Props) {
   if (l.phase === 'offseason' && !isMegaSeason(l.rules,l.season)) {
     return <TransferWindow expanded l={l} game={game} onPlayer={onPlayer}/>;
   }
-  if (!tradeOpen(l,l.userTeam)) return <p>Put players on the trading block between regular-season matches. Both teams need at least one match left.</p>;
+  if (!tradeOpen(l,l.userTeam)) return <p>Put players on the trading block between regular-season matches. Both teams need at least {l.rules.earlyDeadline?'three matches':'one match'} left.</p>;
   const offers = cashBids(l,give);
   const floor = give.reduce((sum,id)=>sum+starFloor(l.players[id]!),0);
   return <div className="pre">

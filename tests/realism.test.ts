@@ -110,6 +110,15 @@ describe('IPL franchise career',()=>{
     const six=lockDecisions(keep(caps.slice(0,6)));
     const rights=six.auction!.setup.rights!;
     expect(rights.cards.MI).toBe(2);
+    const legacy=structuredClone(six);
+    legacy.agedFor=legacy.season;
+    legacy.rules.lineup.maxOverseas=6;
+    legacy.auction!.setup.rights!.cards.MI=4;
+    const live=openAuction(legacy);
+    const migrated=openSave(legacy);
+    if(!migrated.ok)throw Error(migrated.message);
+    expect(migrated.league.auction!.setup.rights!.cards.MI).toBe(2);
+    expect(openLiveAuction(migrated.league,live)?.rights?.cards.MI).toBe(2);
     expect(Object.values(rights.options).filter(x=>x.teamId==='MI').every(x=>x.quota===undefined)).toBe(true);
     expect(Object.values(rights.options).some(x=>x.teamId==='MI')).toBe(true);
     const domestic=Object.values(later.players).filter(p=>!capped(p) && !p.overseas && !p.retired).slice(0,10);

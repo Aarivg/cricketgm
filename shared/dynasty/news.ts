@@ -1,4 +1,4 @@
-import { changeDetails } from './evolution.ts';
+import { changeDetails, resultLabel } from './evolution.ts';
 import { archiveMatch, rivalry } from './rivalry.ts';
 import { requestsMove } from './career.ts';
 import { standings } from './season.ts';
@@ -13,7 +13,7 @@ export interface Story {
 export function newsroom(l: League, mine=false): Story[] {
   const stories:Story[] = [];
   const change = l.rules.amendments?.find(c=>c.season===l.season);
-  if (change) stories.push({tag:'League rules',title:l.season+' rule change',detail:changeDetails(change)});
+  if (change) stories.push({tag:'League rules',title:l.season+' · '+resultLabel(change),detail:changeDetails(change)});
   const threads=new Map<string,NonNullable<League['negotiationLog']>>()
   for(const e of l.negotiationLog??[])if(e.year>=l.season-1)threads.set(e.name,[...threads.get(e.name)??[],e])
   for(const [name,entries] of [...threads].reverse().slice(0,4))if(entries.length>1)stories.push({tag:'Deal timeline',title:name+' · '+entries.at(-1)!.detail,detail:entries.slice(-4).map(e=>e.date+' '+e.detail).join(' → ')})
