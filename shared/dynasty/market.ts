@@ -18,7 +18,7 @@ export function capped(p: DPlayer) {
     // Keep cap status earned under the previous rules in older careers.
     || (p.international === undefined && p.seasons.some(s=>s.m>=8 && (s.runs>=300 || s.wkts>=13)));
 }
-export const slabs = [1800,1400,1100,1800,1400];
+export const slabs = [1800,1400,1100,1800,1400,1100,1800,1400];
 export function auctionSets(pool: DPlayer[]) {
   const ranked = [...pool].sort((a,b) => overall(b)-overall(a) || a.id.localeCompare(b.id));
   const marquee = ranked.filter(p => capped(p) && overall(p) >= 78).slice(0,12);

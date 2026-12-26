@@ -48,7 +48,7 @@ import { forecast, impacts, simulateMatch, type LiveBall } from './match.ts';
 import { IDEAL, bowlingOptions, ratingValue, keepScore, roleDepth, squadOf } from './owners.ts';
 import { newcomersFor } from './newcomers.ts';
 import { progress, seasonForm, seasonNorms } from './progression.ts';
-import { DEFAULT_RULES, capFor, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
+import { DEFAULT_RULES, capFor, expandedRetentions, retentionLimit, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
 import { leagueRounds, makeSchedule, nextPlayoff, seededOrder, standings, roundName, venueFor, isNeutral, playoffPlaces } from './season.ts';
 import { SOURCE_ID, openingOrder, openingPlayers, openingPurse } from './source.ts';
 import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture, League, MatchResult, RecordKey, SeasonStats, Transaction } from './types.ts';
@@ -134,6 +134,25 @@ export const recallList = (players: League['players'], order: readonly LotEntry[
   order.map((o) => players[o.playerId]!).filter((p) => overall(p) >= r.pricing.recallFrom)
     .sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1)).map((p) => p.id);
 
+export function matchRights(l: League, setup: AuctionSetup): NonNullable<AuctionSetup['rights']> {
+  const limited = l.rules.ipl && !expandedRetentions(l.rules,l.season);
+  const {order} = setup;
+  const released = l.transactions.filter(t => t.season === l.season && t.type === 'released');
+  const formerOwners = new Set(released.map(t => t.teamId));
+  const cards = Object.fromEntries(setup.teams.map(t => [t.id, formerOwners.has(t.id) ? Math.max(0, retentionLimit(l.rules,l.season) - t.squadCount) : 0]));
+  const options: NonNullable<AuctionSetup['rights']>['options'] = {};
+  for (const t of released) {
+    if (!t.teamId || !cards[t.teamId]) continue;
+    const p = l.players[t.playerId]!;
+    if (!p || p.contract || !order.some(o => o.playerId === p.id)) continue;
+    const category = capped(p);
+    const quota = (category ? 5 : 2) - squadOf(l,t.teamId).filter(q => capped(q) === category).length;
+    if (limited && quota <= 0) continue;
+    options[p.id] = { ...(limited ? { capped:category, quota } : {}), teamId: t.teamId, limit: t.teamId === l.userTeam ? 0 : Math.round(ratingValue(overall(p)) * 1.65) };
+  }
+  return { cards, options };
+}
+
 function planFor(l: League, kind: 'mini' | 'mega', order: LotEntry[], setNames: Record<string, string>): AuctionPlan {
   const { squad } = l.rules;
   const setup: AuctionSetup = {
@@ -156,20 +175,7 @@ function planFor(l: League, kind: 'mini' | 'mega', order: LotEntry[], setNames: 
     setup.recall = [...new Set([...nominees,...setup.recall!])];
   }
   if (kind === 'mega' && l.rules.retention.rightToMatch) {
-    const released = l.transactions.filter(t => t.season === l.season && t.type === 'released');
-    const formerOwners = new Set(released.map(t => t.teamId));
-    const cards = Object.fromEntries(setup.teams.map(t => [t.id, formerOwners.has(t.id) ? Math.max(0, l.rules.retention.maxPlayers - t.squadCount) : 0]));
-    const options: NonNullable<AuctionSetup['rights']>['options'] = {};
-    for (const t of released) {
-      if (!t.teamId || !cards[t.teamId]) continue;
-      const p = l.players[t.playerId]!;
-      if (p.contract || !order.some(o => o.playerId === p.id)) continue;
-      const category = capped(p);
-      const quota = (category ? 5 : 2) - squadOf(l,t.teamId).filter(q => capped(q) === category).length;
-      if (l.rules.ipl && quota <= 0) continue;
-      options[p.id] = { ...(l.rules.ipl ? { capped:category, quota } : {}), teamId: t.teamId, limit: t.teamId === l.userTeam ? 0 : Math.round(ratingValue(overall(p)) * 1.65) };
-    }
-    setup.rights = { cards, options };
+    setup.rights = matchRights(l,setup);
   }
   return { id: `${l.id}:${l.season}`, kind, season: l.season, seed: `${l.seed}|${l.season}|auction`, setup, setNames: { ...setNames, [RECALL_SET]: RECALL_NAME } };
 }
@@ -888,14 +894,14 @@ export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): 
     const chosen = new Set(d.retain);
     const keep = squad.filter((p) => chosen.has(p.id)).sort(by);
     if (keep.length !== chosen.size) problems.push('You can only retain players from your own squad.');
-    if (keep.length > r.retention.maxPlayers) problems.push(`You can retain ${r.retention.maxPlayers} players at most.`);
+    if (keep.length > retentionLimit(r,l.season)) problems.push(`You can retain ${retentionLimit(r,l.season)} players at most.`);
     let international = 0;
     kept = keep.map((p, i) => {
       const slab = retentionSlab(r, i, capped(p) ? international++ : null);
       const agreed = teamId === l.userTeam ? l.career.agreements?.[p.id] : undefined;
       return { playerId: p.id, cost: agreed ?? slab };
     });
-    if (r.ipl && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
+    if (r.ipl && !expandedRetentions(r,l.season) && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
     leaving = squad.filter((p) => !chosen.has(p.id)).sort(by).map((p) => ({ playerId: p.id, cost: p.contract!.salary }));
   } else {
     const gone = new Set(d.release);
@@ -926,10 +932,10 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
     let os = 0, caps = 0, uncaps = 0;
     const pick = ranked.filter(({ p }) => {
       if (p.overseas && os >= r.lineup.maxOverseas) return false;
-      if (r.ipl && (capped(p) ? caps++ >= 5 : uncaps++ >= 2)) return false;
+      if (r.ipl && !expandedRetentions(r,l.season) && (capped(p) ? caps++ >= 5 : uncaps++ >= 2)) return false;
       if (p.overseas) os++;
       return true;
-    }).slice(0, r.retention.maxPlayers);
+    }).slice(0, retentionLimit(r,l.season));
     const thrift = r.styles[l.teams[teamId]!.style].thrift;
     let best = 0, bestNet = 0, net = 0, spent = 0;
     pick.forEach((x, i) => {
@@ -941,7 +947,7 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
     if (r.retention.rightToMatch) {
       const strategy = l.teams[teamId]!.style;
       const hold = strategy === 'value' ? 2 : strategy === 'stars' ? 1 : 0;
-      best = Math.min(best, Math.max(0, r.retention.maxPlayers - hold));
+      best = Math.min(best, Math.max(0, retentionLimit(r,l.season) - hold));
     }
     for (const x of pick.slice(0, best)) reasons[x.p.id] = x.why;
     return { decisions: { retain: pick.slice(0, best).map((x) => x.p.id), release: [] }, reasons };

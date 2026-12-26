@@ -9,8 +9,8 @@ import { capped } from './market.ts';
 import {franchiseId} from './rules.ts';
 import { TEAM_IDS } from '../data.ts';
 import { overall, lineupProblems, subsProblems } from './lineup.ts';
-import { RECALL_NAME, SCHEMA, recallList, retentionSlab, teamIds } from './league.ts';
-import { DEFAULT_RULES, capFor, rulesProblems, rulesSchema } from './rules.ts';
+import { RECALL_NAME, SCHEMA, recallList, matchRights, retentionSlab, teamIds } from './league.ts';
+import { DEFAULT_RULES, capFor, expandedRetentions, retentionLimit, rulesProblems, rulesSchema } from './rules.ts';
 import type { League } from './types.ts';
 
 export type Migration = (old: Record<string, unknown>) => Record<string, unknown>;
@@ -291,7 +291,7 @@ export function leagueProblems(l: League): string[] {
       if (!r.retention.rightToMatch || l.auction.kind !== 'mega') out.push('Match cards require a mega auction.');
       for (const t of l.auction.setup.teams) {
         const available = rights.cards[t.id] ?? 0;
-        if (available > Math.max(0, r.retention.maxPlayers - t.squadCount)) out.push(`${t.id} has too many match cards.`);
+        if (available > Math.max(0, retentionLimit(r,l.season) - t.squadCount)) out.push(`${t.id} has too many match cards.`);
       }
       const former = new Map(l.transactions.filter(t => t.season === l.season && t.type === 'released').map(t => [t.playerId, t.teamId]));
       for (const [id, option] of Object.entries(rights.options)) {
@@ -408,6 +408,16 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
   }
   const problems = leagueProblems(league);
   if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
+  // Restore previously excluded RTM options without losing user bid limits.
+  // openLiveAuction subtracts any cards already spent from this opening allocation.
+  const setup = league.auction?.setup;
+  if (setup?.rights && expandedRetentions(league.rules,league.season)) {
+    const rights = matchRights(league,setup);
+    for (const [id,option] of Object.entries(rights.options)) {
+      option.limit = setup.rights.options[id]?.limit ?? option.limit;
+    }
+    setup.rights = rights;
+  }
   restoreRetentionPurse(league);
   // Upgrade older auction plans without disturbing nomination priority.
   const pricing = league.rules.pricing;

@@ -15,7 +15,7 @@ import { squadOf } from '../../../shared/dynasty/owners.ts';
 import { leagueStrengths, strengthsDuring } from '../../../shared/dynasty/strength.ts';
 import { strengthRanks } from '../../../shared/strength.ts';
 import { ordinal } from '../Strength.tsx';
-import { isMegaSeason } from '../../../shared/dynasty/rules.ts';
+import { expandedRetentions, retentionLimit, isMegaSeason } from '../../../shared/dynasty/rules.ts';
 import type { DPlayer, Fixture } from '../../../shared/dynasty/types.ts';
 import { ROLE_LABEL } from '../../../shared/types.ts';
 import { Dialog, Paddle, teamStyle } from '../ui.tsx';
@@ -51,7 +51,7 @@ export function Recap({ game, view, onPlayer, onMatch, onTeam, onHistory }: { ga
             {best.map(({ p, s }) => <div key={p.id}><dt>Your standout</dt><dd><PName p={p} onOpen={onPlayer} /> {s!.runs} runs, {s!.wkts} wickets</dd></div>)}
           </dl>
           {!finale && !board(l).fired && <button className="btn btn-main btn-wide" onClick={() => game.startOffseason()}>Go to the {l.season + 1} offseason</button>}
-          {!finale && <p className="muted">{mega ? `${l.season + 1} is a mega auction year. You can retain up to ${l.rules.retention.maxPlayers} players.${joining ? ` ${joinNames(joining)} join the league.` : ''}` : `${l.season + 1} is a mini-auction year. Your squad stays unless you release players.`}</p>}
+          {!finale && <p className="muted">{mega ? `${l.season + 1} is a mega auction year. You can retain up to ${retentionLimit(l.rules,l.season + 1)} players.${joining ? ` ${joinNames(joining)} join the league.` : ''}` : `${l.season + 1} is a mini-auction year. Your squad stays unless you release players.`}</p>}
           <button className="btn btn-line" onClick={onHistory}>See history and records</button>
         </section>
       </div>
@@ -135,17 +135,18 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
   const news = l.transactions.filter((t) => t.season === l.season && t.teamId === l.userTeam && (t.type === 'retired' || t.type === 'expired'));
   const change = (p: DPlayer) => { const was = p.ratings[p.ratings.length - 1]?.[1]; const now = overall(p); return was === undefined || was === now ? '' : now > was ? `up ${now - was}` : `down ${was - now}`; };
   const joining = joiningIn(r, l.teams, l.season);
-  const full = e.mega && chosen.size >= r.retention.maxPlayers;
+  const limit = retentionLimit(r,l.season);
+  const full = e.mega && chosen.size >= limit;
   return (
     <div className="dyn-page with-dock">
       <h1>{l.season} {e.mega ? 'retentions' : 'releases'}</h1>
-      <p className="lede">{e.mega ? `Keep up to ${r.retention.maxPlayers}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
+      <p className="lede">{e.mega ? `Keep up to ${limit}. Everyone else goes into the mega auction, where you can bid for them again.` : 'Your squad carries over. Release anyone you don’t want, and their salary comes back to your purse.'} Everyone is a year older. <Src kind="sim">House rules</Src></p>
       {!r.ipl && <details className="adv"><summary>Change to the IPL auction format</summary>
-        <p>Switch this career to role sets, simulated overseas availability, rival swaps and six combined retention and RTM slots. This replaces custom retention prices permanently. The current expansion schedule and RTM toggle stay in place.</p>
+        <p>Switch this career to role sets, simulated overseas availability, rival swaps and six combined retention and RTM slots through 2028, then eight. This replaces custom retention prices permanently. The current expansion schedule and RTM toggle stay in place.</p>
         <button className="btn btn-line" onClick={game.useIpl}>Use IPL format from {l.season}</button>
       </details>}
-      {e.mega ? <p className="scout-note">Default retention slabs · {r.ipl ? 'Up to five capped at ₹18/14/11/18/14 Cr in rating order and two uncapped at ₹4 Cr each. Six total including RTMs.' : r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ') + ' in rating order.'}
-        {r.retention.rightToMatch && ` You have ${r.retention.maxPlayers - chosen.size} Right to Match cards left.`}</p>
+      {e.mega ? <p className="scout-note">Default retention slabs · {expandedRetentions(r,l.season) ? 'Any mix of eight capped or uncapped players including RTMs. Capped players cost ₹18/14/11/18/14/11/18/14 Cr in rating order. Uncapped players cost ₹4 Cr each.' : r.ipl ? 'Up to five capped at ₹18/14/11/18/14 Cr in rating order and two uncapped at ₹4 Cr each. Six total including RTMs.' : r.retention.costsLakh.slice(0, limit).map(formatCr).join(' / ') + ' in rating order.'}
+        {r.retention.rightToMatch && ` You have ${limit - chosen.size} Right to Match cards left.`}</p>
         : <TransferWindow l={l} game={game} onPlayer={onPlayer} />}
       <details className="adv"><summary>Domestic scouting</summary><Circuit l={l} onPlayer={onPlayer}/></details>
       {e.mega && <RetainTalks l={l} game={game}/>}

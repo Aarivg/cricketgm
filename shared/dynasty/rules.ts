@@ -154,6 +154,12 @@ export function rulesProblems(raw: unknown): string[] {
   const r = rulesSchema.safeParse(raw);
   return r.success ? [] : r.error.issues.map((i) => i.message);
 }
+// Custom and historical formats keep their own roster rules.
+export const expandedRetentions = (r: DynastyRules, season: number) =>
+  r.ipl && !r.format && season > 2028;
+export const retentionLimit = (r: DynastyRules, season: number) =>
+  expandedRetentions(r,season) ? 8 : r.retention.maxPlayers;
+
 export const isMegaSeason = (r: DynastyRules, season: number) =>
   season >= r.auctionCycle.firstMegaSeason && (season - r.auctionCycle.firstMegaSeason) % r.auctionCycle.megaEverySeasons === 0;
 export function nextMegaAfter(r: DynastyRules, season: number): number {
