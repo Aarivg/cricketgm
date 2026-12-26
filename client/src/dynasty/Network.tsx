@@ -1,3 +1,4 @@
+import { academyBoard } from '../../../shared/dynasty/academy.ts';
 import { WorldLink } from './WorldPage.tsx';
 import { PlayerLink, TeamLink } from './LeagueLinks.tsx';
 import { seasonProgress } from '../../../shared/dynasty/season.ts';
@@ -27,10 +28,10 @@ function Setup({ l, game }: Props) {
   const [confirm, review] = useState(false);
   return (
     <section className="affiliate-home">
-      <h2>Give your reserves match time</h2>
+      <h2>Choose your academy</h2>
       <p>
-        Choose one overseas club. Its coach runs the team while you play the IPL. You can send young players there
-        and sign one player per season for <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>.
+        Choose one overseas club. Its coach runs the team while you play the IPL. Your under-25s play here and
+        develop until you promote them to <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>.
       </p>
       <div className="gm-panel">
         <div className="gm-filters">
@@ -70,11 +71,12 @@ function Setup({ l, game }: Props) {
           </label>
         </div>
         <label>
-          <input type="checkbox" checked={help} onChange={(e) => enable(e.target.checked)} /> Automatically loan
-          one unused prospect for free
+          <input type="checkbox" checked={help} onChange={(e) => enable(e.target.checked)} /> Automatically
+          loan one unused prospect for free
         </label>
         <p className="muted">
-          The club stays with <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink> for the whole career. You can change loan settings anytime.
+          The club stays with <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink> for the whole career. You can
+          change loan settings anytime.
         </p>
         {confirm ? (
           <div className="gm-filters">
@@ -105,13 +107,18 @@ export function Network(props: Props) {
   if (a.owner !== l.userTeam)
     return (
       <p>
-        <WorldLink competition={a.index} year={l.season} entity="club" id={a.club}>{a.club}</WorldLink> belongs to <TeamLink id={a.owner}/>. You have no affiliate duties at <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>.
+        <WorldLink competition={a.index} year={l.season} entity="club" id={a.club}>
+          {a.club}
+        </WorldLink>{' '}
+        belongs to <TeamLink id={a.owner} />. You have no affiliate duties at{' '}
+        <TeamLink id={l.userTeam}>{l.userTeam}</TeamLink>.
       </p>
     );
+  const academy = academyBoard(l);
   const automatic = delegated(l, 'affiliate');
   const moves = a.moves.filter((m) => m.season === l.season);
   const loans = moves.filter((m) => m.kind === 'loan' && m.end === undefined && l.players[m.id]?.onLoan);
-  const signed = moves.find((m) => m.kind === 'promotion');
+  const signed = moves.find((m) => m.kind === 'promotion' && !m.source?.startsWith('youth-'));
   const market = freeAgentMarket(l, true);
   const current = tour(a.index, l.seed, l.season, affiliateProgress(l), a);
   const plan = market.open && loans.length < 2 && (!automatic || !loans.length) ? loanPlan(l) : undefined;
@@ -151,6 +158,87 @@ export function Network(props: Props) {
       <p className="muted">Your coach runs matches, the squad and local transfers as you advance the IPL.</p>
       <section className="gm-panel">
         <div className="affiliate-row">
+          <h3>Under-25 academy</h3>
+          <small>
+            {formatCr(market.purse)} available · {market.slots} squad spots · {market.overseasSlots} overseas
+            spots
+          </small>
+        </div>
+        {academy.length ? (
+          <>
+            <p>
+              Match time and performances improve ratings. Promote any number for ₹30L each before they turn
+              25.
+            </p>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="academy-table">
+                <thead>
+                  <tr>
+                    {['Player', 'Role', 'Age', 'OVR', 'Gain', 'POT', 'Mat', 'Runs', 'Wkts', ''].map((h) => (
+                      <th key={h}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {academy.map(({ p, member, ovr, growth, salary, queue, queued, issue }) => (
+                    <tr key={p.id}>
+                      <td>
+                        <WorldLink competition={a.index} year={l.season} entity="player" id={p.id}>
+                          {p.name}
+                        </WorldLink>{' '}
+                        <small>{p.country}</small>
+                      </td>
+                      <td>{p.role}</td>
+                      <td>{p.age}</td>
+                      <td>
+                        <strong>{ovr}</strong>
+                      </td>
+                      <td>+{growth}</td>
+                      <td>{p.potential}</td>
+                      <td>{member.games}</td>
+                      <td>{member.runs}</td>
+                      <td>{member.wickets}</td>
+                      <td>
+                        <button
+                          className="btn btn-line"
+                          disabled={!!issue}
+                          onClick={() => game.promote(p.id, salary)}
+                        >
+                          {issue ||
+                            (queue
+                              ? queued
+                                ? 'Cancel request'
+                                : 'Queue promotion'
+                              : 'Promote · ' + formatCr(salary))}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <small>
+              Estimated ages · Gain since joining · Match stats this season.{' '}
+              {academy[0]?.queue
+                ? 'Queued players sign after the auction if space and funds remain.'
+                : 'Contracts last up to two seasons or until the next mega auction.'}
+            </small>
+          </>
+        ) : (
+          <p>
+            No eligible prospects left this season. Vacancies refill from the real youth pool when available.
+          </p>
+        )}
+        {moves
+          .filter((m) => m.kind === 'promotion' && m.source?.startsWith('youth-'))
+          .map((m) => (
+            <p key={m.id}>
+              <PlayerLink id={m.id}>{m.name}</PlayerLink> promoted to {l.userTeam}.
+            </p>
+          ))}
+      </section>
+      <section className="gm-panel">
+        <div className="affiliate-row">
           <h3>Develop your players</h3>
           <label>
             <input type="checkbox" checked={automatic} onChange={(e) => game.loanHelp(e.target.checked)} />{' '}
@@ -168,7 +256,11 @@ export function Network(props: Props) {
                   {stats?.games ?? 0} matches · {stats?.runs ?? 0} runs · {stats?.wickets ?? 0} wickets
                 </p>
               </div>
-              <button className="btn btn-line" disabled={fee > l.career.budget} onClick={() => game.recall(m.id)}>
+              <button
+                className="btn btn-line"
+                disabled={fee > l.career.budget}
+                onClick={() => game.recall(m.id)}
+              >
                 Recall to {l.userTeam}
                 {fee ? ' · ' + formatCr(fee) : ''}
               </button>
@@ -203,28 +295,34 @@ export function Network(props: Props) {
           )
         )}
         <small>
-          {automatic ? 'Staff can recall players for injury cover. ' : ''}Loaned players get development credit for
-          matches here. Recall them to play in the IPL.
+          {automatic ? 'Staff can recall players for injury cover. ' : ''}Loaned players get development
+          credit for matches here. Recall them to play in the IPL.
         </small>
       </section>
       <section className="gm-panel">
         <div className="affiliate-row">
           <h3>
-            {pending ? 'Match a rival offer' : signed ? 'Promoted to ' + l.userTeam : 'Sign for ' + l.userTeam}
+            {pending
+              ? 'Match a rival offer'
+              : signed
+                ? 'Promoted to ' + l.userTeam
+                : 'Sign for ' + l.userTeam}
           </h3>
-          <small>{signed ? '1 of 1 used' : formatCr(market.purse) + ' available'}</small>
+          <small>{signed ? 'Senior signing used' : formatCr(market.purse) + ' available'}</small>
         </div>
         {signed && !pending ? (
           <p>
-            <PName p={l.players[signed.id]!} onOpen={onPlayer} /> joined your IPL squad. You can promote another
-            player next season.
+            <PName p={l.players[signed.id]!} onOpen={onPlayer} /> joined your IPL squad. Your next senior
+            signing opens next season.
           </p>
         ) : best && candidate && rating ? (
           <>
             <div className="affiliate-row">
               <div>
-                <strong><PlayerLink id={candidate.id}>{best.member.name}</PlayerLink></strong> · {roles[candidate.role]} · Scout rating {rating.low}–
-                {rating.high}
+                <strong>
+                  <PlayerLink id={candidate.id}>{best.member.name}</PlayerLink>
+                </strong>{' '}
+                · {roles[candidate.role]} · Scout rating {rating.low}–{rating.high}
                 <p>
                   {best.member.games
                     ? best.member.games +
@@ -280,7 +378,7 @@ export function Network(props: Props) {
                     : '') +
                   'Your club receives 10% if the player signs elsewhere.'
                 : (best.bid ? 'Agent counteroffer. ' : 'Top eligible player by scouting estimate. ') +
-                  'You can promote one player per season.'}
+                  'One senior signing each season. Academy promotions are separate.'}
             </small>
           </>
         ) : (
@@ -300,7 +398,9 @@ export function Network(props: Props) {
             Automatically pass on new rival bids
           </label>
         </p>
-        <small>Rivals can sign players without pausing your game. You still decide active negotiations.</small>
+        <small>
+          Rivals can sign players without pausing your game. You still decide active negotiations.
+        </small>
       </section>
       <button className="linkish" aria-expanded={advanced} onClick={() => show(!advanced)}>
         {advanced ? 'Hide advanced options' : 'All players, negotiations & club settings'}

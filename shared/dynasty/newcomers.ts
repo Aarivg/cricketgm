@@ -4,7 +4,8 @@
  */
 import { z } from 'zod';
 import raw from '../../data/real-newcomers.v1.json' with { type: 'json' };
-import youth from '../../data/real-youth.v1.json' with { type: 'json' };
+import { YOUTH } from './youth.ts';
+export { YOUTH };
 import rawIndian from '../../data/real-indian-additions.v1.json' with { type: 'json' };
 import { roll } from '../rng.ts';
 import { profileFor } from './profile.ts';
@@ -26,11 +27,6 @@ export const INDIAN_ADDITIONS = z.object({
 
 const clean = (name: string) => name.toLowerCase().replace(/[^a-z]/g, '');
 
-export const YOUTH = youth.players.map(p => {
-  const id = 'youth-' + clean(p.name);
-  return { ...p, id, role: z.enum(['BAT','WK','AR','PACE','SPIN']).parse(p.role), source: youth.sources[p.source]!,
-    born: (p.source >= 2 ? 2008 : 2007) + Math.round(roll(id)), overseas: p.country !== 'India', basePriceLakh: 30 };
-});
 export const LAST_INTAKE = 2027 + Math.ceil(YOUTH.length / 14);
 
 /**

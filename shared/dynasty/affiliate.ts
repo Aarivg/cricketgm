@@ -1,3 +1,4 @@
+import { enroll, callUp } from './academy.ts';
 import { nextMegaAfter } from './rules.ts';
 export function partners(l: League) {
   const pool = tours
@@ -123,12 +124,12 @@ export function advanceCircuit(l: League, days: number) {
 export function chooseClub(l: League, index: number, club: string): League {
   if (l.season < 2027 || l.affiliate || !clubsFor(index).includes(club))
     throw new RuleError('Choose one available affiliate for this career.');
-  return {
+  return enroll({
     ...l,
     revision: l.revision + 1,
     placements: undefined,
     affiliate: { index, club, owner: l.userTeam, joined: l.season, moves: [], rivals: l.placements },
-  };
+  });
 }
 function record(l: League, move: Assignment): League {
   const a = l.affiliate;
@@ -238,7 +239,7 @@ export function promotionBoard(l: League) {
     market = freeAgentMarket(l, true);
   const event = tour(a.index, l.seed, l.season, affiliateProgress(l), a);
   return event.roster
-    .filter((p) => !event.unavailable.has(p.id) && p.club === a.club && !p.id.startsWith('loan-'))
+    .filter((p) => !p.id.startsWith('youth-') && !event.unavailable.has(p.id) && p.club === a.club && !p.id.startsWith('loan-'))
     .map((member) => {
       const p = profile(member, l.season, l.seed, known);
       const quote = p ? market.quote(p) : { salary: 0, issue: 'Reserved or ineligible' };
@@ -252,10 +253,11 @@ export function promotionBoard(l: League) {
     });
 }
 export function promote(l: League, source: string, expected: number) {
+  if (source.startsWith('youth-')) return callUp(l,source,expected);
   const row = promotionBoard(l).find((r) => r.member.id === source);
   if (!row?.p || row.issue) throw new RuleError(row?.issue || 'Unavailable player.');
   const p = row.p;
-  if (l.affiliate!.moves.some((m) => m.season === l.season && m.kind === 'promotion'))
+  if (l.affiliate!.moves.some((m) => m.season === l.season && m.kind === 'promotion' && !m.source?.startsWith('youth-')))
     throw new RuleError('One promotion per season.');
   if (expected !== row.salary || expected > l.teams[l.userTeam]!.purse)
     throw new RuleError('Review the latest price and purse.');
@@ -345,7 +347,7 @@ export function negotiate(l: League, id: string, bid: number, years = 1): League
     !Number.isInteger(bid) ||
     bid < 5 ||
     bid > l.teams[l.userTeam]!.purse ||
-    l.affiliate!.moves.some((m) => m.season === l.season && m.kind === 'promotion')
+    l.affiliate!.moves.some((m) => m.season === l.season && m.kind === 'promotion' && !m.source?.startsWith('youth-'))
   )
     throw new RuleError('Offer unavailable');
   if (
@@ -392,7 +394,7 @@ export function pendingRight(l: League) {
     canMatch:
       !row.issue &&
       row.salary <= l.teams[l.userTeam]!.purse &&
-      !a.moves.some((m) => m.season === l.season && m.kind === 'promotion'),
+      !a.moves.some((m) => m.season === l.season && m.kind === 'promotion' && !m.source?.startsWith('youth-')),
   };
 }
 export function passRight(l: League, id: string): League {
@@ -434,7 +436,7 @@ export function matchWindow(l: League): League {
   if (completed < 3 || completed >= total || l.fixtures.some((f) => f.result && f.round > completed)) return l;
   const pending = pendingRight(l);
   if (pending) return completed >= pending.deadline! ? passRight(l, pending.id) : l;
-  if (completed > total - 3 || a.moves.some((m) => m.season === l.season && m.kind === 'promotion')) return l;
+  if (completed > total - 3 || a.moves.some((m) => m.season === l.season && m.kind === 'promotion' && !m.source?.startsWith('youth-'))) return l;
   const rows = promotionBoard(l).filter((r) => r.p && !r.p.contract && !r.p.retired && !r.issue && !r.rival);
   for (const row of rows.sort(
     (x, y) =>

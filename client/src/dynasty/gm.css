@@ -579,3 +579,8 @@
 .affiliate-home>.gm-panel>.affiliate-row+small{display:block;margin-top:8px}
 .affiliate-home>.gm-panel>.affiliate-row p{margin-top:4px}
 .affiliate-home>.gm-panel>p:has(input[type=checkbox]){border-top:1px solid #e5e9ed;padding-top:12px;margin:14px 0 4px}
+.affiliate-home .academy-table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+.affiliate-home .academy-table :is(td,th){padding:6px;text-align:right;border-bottom:1px solid #dee2e6}
+.affiliate-home .academy-table :is(td,th):nth-child(-n+2){text-align:left}
+.affiliate-home .academy-table tbody tr:hover{background:#f1f5fa}
+.affiliate-home .academy-table td:first-child small{display:block}

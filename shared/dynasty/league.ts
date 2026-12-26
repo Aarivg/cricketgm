@@ -1,6 +1,7 @@
 import {ledger} from './ledger.ts'
 import {archiveCircuits,networkOf} from './tours.ts'
 import {autoCaptain,delegated,manage} from './office.ts'
+import {academyBoard,enroll,processCallUps} from './academy.ts'
 import {pendingRight} from './affiliate.ts'
 import {chemistry} from './chemistry.ts'
 import {brokenPromise} from './management.ts'
@@ -209,7 +210,8 @@ export function finishAuction(l: League, s: AuctionState): League {
   const fixtures = makeSchedule(teamIds(l), l.season, l.seed, l.rules);
   const auctionReports=[...(l.auctionReports??[]),auctionReport(l,s)];
   const ready=fillSquads(next(l, { players, teams, transactions, bidLimits:{}, auctionReports, fixtures, auction: null, phase: 'season', notes: [], watch: [] }));
-  return {...ready,previews:[...(ready.previews??[]),preseason(ready)]};
+  const opening = processCallUps(ready);
+  return {...opening,previews:[...(opening.previews??[]),preseason(opening)]};
 }
 
 /** Brings every squad up to the minimum and makes sure it can field a lawful XI, at base price, in turn. */
@@ -718,6 +720,13 @@ export function beginOffseason(l: League): League {
   const known=Object.values(players);
   const intake=l.rules.format?.kind==="history"?archiveClass(season,l.seed,players):newcomersFor(season,l.rules.newcomers.perSeason,known,l.seed,l.rules.newcomers.indianPerSeason);
   if (l.rules.ipl&&l.rules.format?.kind!=='history') intake.push(...worldIntake(season,known,l.seed),...worldIntake(season,known,l.seed,domesticPool));
+  // Keep academy players out of public bidding until graduation.
+  const graduates = academyBoard(l);
+  for (const {p} of graduates) {
+    const index = intake.findIndex(q => q.id === p.id || q.name === p.name);
+    if (index >= 0) intake.splice(index,1);
+    if (p.age === 24) intake.push({...p,age:25,joined:season});
+  }
   intake.push(...circuitIntake(l,[...known,...intake]));
   const scouting = new Map(
     states(l.seed, l.season).teams.flatMap((t) => t.squad.map((p) => [p.id, p.points / t.games] as const)),
@@ -762,8 +771,10 @@ export function beginOffseason(l: League): League {
     const rows=l.history.at(-1)!.table;
     n.rules.format={...fmt,upper:[...rows.slice(0,fmt.upper.length-1),rows[fmt.upper.length]!].map(t=>t.teamId)};
   }
+  if (n.affiliate?.academy) n.affiliate = {...n.affiliate,academy:n.affiliate.academy.map(slot =>
+    ({...slot,level:graduates.find(row => row.p.id === slot.id)?.ovr}))};
   n.teams = appointCoaches(n);
-  return !mega && n.rules.ipl ? rivalSwaps(n) : n;
+  return enroll(!mega && n.rules.ipl ? rivalSwaps(n) : n);
 }
 
 /** The offseason's birthday. Ratings already moved when the season closed (see `developSeason`). */

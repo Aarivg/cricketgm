@@ -1,3 +1,4 @@
+import { YOUTH, startingRating } from './youth.ts';
 import register from '../../data/world-cricketers.v1.json' with { type: 'json' };
 import archive from '../../data/eras.json' with { type: 'json' };
 const births = new Map(archive.filter((p) => !p.estimated).map((p) => [p.id, p.born]));
@@ -216,6 +217,18 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
       against: 0,
       delivered: 0,
     });
+  const academy = new Map<string,number>();
+  if (affiliate?.index === index) for (const slot of affiliate.academy ?? []) {
+    const p = YOUTH.find(q => q.id === slot.id);
+    if (!p || slot.year > year || year - p.born >= 25) continue;
+    const bowls = ['PACE','SPIN','AR'].includes(p.role);
+    const start = slot.year === year ? circuitClock(index,slot.start) : 0;
+    academy.set(p.id, start >= 1 ? Infinity : Math.floor(start * fixtures.length));
+    const edge = (slot.level ?? startingRating(seed,p.id)) - 65;
+    roster.push({id:p.id,name:p.name,club:affiliate.club,m:7,b:90,r:(bowls && p.role !== 'AR' ? 45 : 122) + 2*edge,
+      d:bowls ? 120 : 0,c:bowls ? 170 - 2*edge : 0,w:bowls ? 6 + Math.round(edge/4) : 0,
+      games:0,runs:0,balls:0,wickets:0,against:0,delivered:0});
+  }
   const games: Game[] = [];
   const limit = index === 2 ? 100 : 120,
     block = index === 2 ? 5 : 6;
@@ -225,7 +238,7 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
       const terms = (p: Member) => loans.find((m) => 'loan-' + m.id === p.id);
       const players = roster
         .filter((p) => {
-          if (p.club !== t || unavailable.has(p.id)) return false;
+          if (p.club !== t || unavailable.has(p.id) || games.length < (academy.get(p.id) ?? 0)) return false;
           const loan = loans.find((m) => 'loan-' + m.id === p.id);
           const active = (start: number, end = 2) =>
             circuitClock(index, start) < 1 &&
@@ -240,6 +253,7 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
           weight:
             (terms(p)?.guaranteed || p.games < (terms(p)?.minimum ?? 0) ? 1000 : 0) +
             (terms(p)?.duty === 'Captain' ? 100 : 0) +
+            (academy.has(p.id) && p.games < 6 ? 60 : 0) +
             p.m * (0.6 + random()),
         }))
         .sort((a, b) => b.weight - a.weight)
@@ -248,6 +262,8 @@ function simulate(index: number, seed: string, year: number, fraction: number, a
         .slice()
         .sort(
           (a, b) =>
+            (b.d && academy.has(b.id) && b.games < 6 ? 500 : 0) -
+            (a.d && academy.has(a.id) && a.games < 6 ? 500 : 0) +
             (terms(b)?.duty === 'Death' && b.d ? 999 : (b.d ?? 0)) -
             (terms(a)?.duty === 'Death' && a.d ? 999 : (a.d ?? 0)),
         )

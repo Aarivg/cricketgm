@@ -1,3 +1,4 @@
+import {enroll} from './academy.ts'
 import {clubsFor} from './affiliate.ts'
 /** Reading saves back in: shape check, schema upgrades, then a check that the league itself is lawful. */
 import { newCareer } from './career.ts';
@@ -160,7 +161,7 @@ const leagueSchema = z.object({
  office:z.object({manual:z.array(z.string()),done:z.array(z.string()).optional(),read:z.array(z.string()).optional(),year:int.optional(),log:z.array(z.string()).optional()}).optional(),
  rights:z.record(z.string(),z.object({year:int,bid:money,ask:money,round:int,rival:teamId.optional(),offers:z.array(z.object({team:teamId,amount:money})).optional(),closed:z.boolean().optional(),years:int.min(1).max(2).optional()})).optional(),
  ticket:int.min(200).max(3000).optional(),
- affiliate:z.object({autoPass:z.boolean().optional(),rivals:placements,staff:z.record(z.string(),z.string()).optional(),rehab:z.record(z.string(),int).optional(),reserve:money.optional(),deals:z.record(z.string(),z.object({pay:money,from:int,until:int})).optional(),upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({minimum:int.min(0).max(20).optional(),penalty:money.optional(),guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
+ affiliate:z.object({academy:z.array(z.object({id:z.string(),year:int,start:num.min(0).max(1),level:int.min(1).max(95).optional(),queued:z.boolean().optional()})).max(5).optional(),autoPass:z.boolean().optional(),rivals:placements,staff:z.record(z.string(),z.string()).optional(),rehab:z.record(z.string(),int).optional(),reserve:money.optional(),deals:z.record(z.string(),z.object({pay:money,from:int,until:int})).optional(),upgrades:z.record(z.string(),int.min(0).max(3)).optional(),index:int.min(0).max(7),club:z.string(),owner:teamId,joined:int,moves:z.array(z.object({minimum:int.min(0).max(20).optional(),penalty:money.optional(),guaranteed:z.boolean().optional(),duty:z.enum(['Auto','Open','Finish','Death','Captain']).optional(),season:int,id:z.string(),name:z.string(),start:num.min(0).max(1),end:num.min(0).max(1).optional(),bat:num,bowl:num,kind:z.enum(['loan','promotion']),source:z.string().optional()}))}).optional(),
   hirings:z.array(z.object({season:int,team:teamId,name:z.string(),role:z.string(),pay:money,until:int})).optional(),
   previews:z.array(z.object({season:int,rows:z.array(z.object({team:teamId,wins:num,low:int,high:int,top:num,title:num,meanRank:num})),
     picks:z.array(z.object({team:teamId,id:z.string(),ovr:int,pot:int,starter:z.boolean()}))})).optional(),
@@ -407,6 +408,7 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
     if(league.auction) league.auction.setup.limits.maxOverseas=10;
   }
   const problems = leagueProblems(league);
+  if (!problems.length && league.affiliate && !league.affiliate.academy) league.affiliate = enroll(league).affiliate;
   if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
   // Restore previously excluded RTM options without losing user bid limits.
   // openLiveAuction subtracts any cards already spent from this opening allocation.

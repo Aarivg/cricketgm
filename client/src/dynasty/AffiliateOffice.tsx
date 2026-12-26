@@ -49,7 +49,7 @@ export function AffiliateOffice({
     current = tour(index, l.seed, year, affiliateProgress(l), a);
   const youth = Object.values(l.players).filter((p) => p.contract?.teamId === l.userTeam && p.age <= 23);
   const moves = a.moves.filter((m) => m.season === year);
-  const open = market.open && !moves.some((m) => m.kind === 'promotion');
+  const open = market.open && !moves.some((m) => m.kind === 'promotion' && !m.source?.startsWith('youth-'));
   return (
     <section className="gm-panel">
       <h2>
@@ -127,7 +127,7 @@ export function AffiliateOffice({
       </details><h3>Promotions</h3>
       <p>
         Exclusive through round 3. Offer below asking to negotiate. Match a rival within two rounds or lose the
-        player. One promotion per year. Salary covers remaining IPL matches. Ages, roles and ratings are estimates
+        player. One senior signing per year. Academy promotions are separate. Salary covers remaining IPL matches. Ages, roles and ratings are estimates
         where unavailable. Reserved auction entries stay in their original class.
       </p>
       <Grid
