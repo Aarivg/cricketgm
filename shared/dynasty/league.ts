@@ -48,7 +48,7 @@ import { forecast, impacts, simulateMatch, type LiveBall } from './match.ts';
 import { IDEAL, bowlingOptions, ratingValue, keepScore, roleDepth, squadOf } from './owners.ts';
 import { newcomersFor } from './newcomers.ts';
 import { progress, seasonForm, seasonNorms } from './progression.ts';
-import { DEFAULT_RULES, capFor, expandedRetentions, retentionLimit, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
+import { DEFAULT_RULES, capFor, cappedLimit, expandedRetentions, retentionLimit, isMegaSeason, nextMegaAfter, rulesSchema, type DynastyRules } from './rules.ts';
 import { leagueRounds, makeSchedule, nextPlayoff, seededOrder, standings, roundName, venueFor, isNeutral, playoffPlaces } from './season.ts';
 import { SOURCE_ID, openingOrder, openingPlayers, openingPurse } from './source.ts';
 import type { AuctionPlan, Contract, DPlayer, DraftPick, ExpansionDraft, Fixture, League, MatchResult, RecordKey, SeasonStats, Transaction } from './types.ts';
@@ -135,7 +135,7 @@ export const recallList = (players: League['players'], order: readonly LotEntry[
     .sort((a, b) => overall(b) - overall(a) || (a.id < b.id ? -1 : 1)).map((p) => p.id);
 
 export function matchRights(l: League, setup: AuctionSetup): NonNullable<AuctionSetup['rights']> {
-  const limited = l.rules.ipl && !expandedRetentions(l.rules,l.season);
+  const expanded = expandedRetentions(l.rules,l.season);
   const {order} = setup;
   const released = l.transactions.filter(t => t.season === l.season && t.type === 'released');
   const formerOwners = new Set(released.map(t => t.teamId));
@@ -146,7 +146,8 @@ export function matchRights(l: League, setup: AuctionSetup): NonNullable<Auction
     const p = l.players[t.playerId]!;
     if (!p || p.contract || !order.some(o => o.playerId === p.id)) continue;
     const category = capped(p);
-    const quota = (category ? 5 : 2) - squadOf(l,t.teamId).filter(q => capped(q) === category).length;
+    const limited = l.rules.ipl && (category || !expanded);
+    const quota = (category ? cappedLimit(l.rules,l.season) : 2) - squadOf(l,t.teamId).filter(q => capped(q) === category).length;
     if (limited && quota <= 0) continue;
     options[p.id] = { ...(limited ? { capped:category, quota } : {}), teamId: t.teamId, limit: t.teamId === l.userTeam ? 0 : Math.round(ratingValue(overall(p)) * 1.65) };
   }
@@ -901,6 +902,8 @@ export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): 
       const agreed = teamId === l.userTeam ? l.career.agreements?.[p.id] : undefined;
       return { playerId: p.id, cost: agreed ?? slab };
     });
+    if (expandedRetentions(r,l.season) && international > cappedLimit(r,l.season))
+      problems.push('Only eight capped players can be kept. The two extra places are for uncapped players.');
     if (r.ipl && !expandedRetentions(r,l.season) && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
     leaving = squad.filter((p) => !chosen.has(p.id)).sort(by).map((p) => ({ playerId: p.id, cost: p.contract!.salary }));
   } else {
@@ -932,7 +935,7 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
     let os = 0, caps = 0, uncaps = 0;
     const pick = ranked.filter(({ p }) => {
       if (p.overseas && os >= r.lineup.maxOverseas) return false;
-      if (r.ipl && !expandedRetentions(r,l.season) && (capped(p) ? caps++ >= 5 : uncaps++ >= 2)) return false;
+      if (r.ipl && (capped(p) ? caps++ >= cappedLimit(r,l.season) : !expandedRetentions(r,l.season) && uncaps++ >= 2)) return false;
       if (p.overseas) os++;
       return true;
     }).slice(0, retentionLimit(r,l.season));

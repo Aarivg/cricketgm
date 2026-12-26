@@ -1,7 +1,7 @@
 import { Mentions, PlayerLink, TeamLink } from './dynasty/LeagueLinks.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RULES, brand } from '../../shared/data.ts';
-import { leadingBid, nextBid, teamBlock } from '../../shared/engine.ts';
+import { canMatch, leadingBid, nextBid, teamBlock } from '../../shared/engine.ts';
 import { croreDigits, formatCr } from '../../shared/money.ts';
 import type { AuctionState, TeamId } from '../../shared/types.ts';
 import { ROLES, ROLE_LABEL, ROLE_PLURAL } from '../../shared/types.ts';
@@ -154,7 +154,7 @@ function Stage({ g, onInspect, shortcuts, st }: { g: GameView; onInspect: (id: T
       <div className="player" key={lot.id}>
         <h1><PlayerLink id={p.id}>{p.name}</PlayerLink></h1>
         {lot.status === 'sold' && a.history.at(-1)?.matched && <strong>Right to Match · <Mentions>{a.history.at(-1)?.teamId}</Mentions></strong>}
-        {lot.status === 'open' && g.me && a.rights?.options[p.id]?.teamId === g.me && !!a.rights.cards[g.me] && <span>RTM · {a.rights.options[p.id]!.limit ? formatCr(a.rights.options[p.id]!.limit) : 'Off'} · {a.rights.cards[g.me]} left</span>}
+        {lot.status === 'open' && g.me && a.rights?.options[p.id]?.teamId === g.me && canMatch(a,p.id) && <span>RTM · {a.rights.options[p.id]!.limit ? formatCr(a.rights.options[p.id]!.limit) : 'Off'} · {a.rights.cards[g.me]} left</span>}
         <p className="player-tags"><span className="tag tag-role">{ROLE_LABEL[p.role]}</span><Origin p={p} />{p.tags.map((t) => <span key={t} className="tag">{t}</span>)}
           {g.dynasty && <button className="star" aria-pressed={g.dynasty.watch.has(p.id)} onClick={() => g.dynasty!.toggleWatch(p.id)}>{g.dynasty.watch.has(p.id) ? '★ Target' : '☆ Add target'}</button>}</p>
         <dl className="player-facts">

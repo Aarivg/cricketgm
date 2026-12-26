@@ -180,7 +180,7 @@ export function quieten(s: AuctionState, now: number): AuctionState {
 }
 
 /** Closes the lot once its deadline has passed. Calling it early or twice changes nothing. */
-export function canMatch(s: AuctionState, playerId: string) {
+export function canMatch(s: Pick<AuctionState, 'rights' | 'history'>, playerId: string) {
   const right = s.rights?.options[playerId];
   if (!right || !s.rights!.cards[right.teamId]) return false;
   return right.quota === undefined || s.history.filter(h => h.matched && h.teamId === right.teamId &&

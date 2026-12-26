@@ -94,29 +94,37 @@ describe('IPL franchise career',()=>{
     expect(Object.values(options.options).filter(x=>x.teamId==='MI').every(x=>x.capped)).toBe(true);
     expect(openSave(plan).ok).toBe(true);
   });
-  it('allows eight in any mix after 2028 and shares unused places with unrestricted RTMs',()=>{
+  it('allows eight open slots plus two uncapped slots after 2028 across retentions and RTMs',()=>{
     const later = {...off,season:2031};
-    const all = [...caps,...uncaps];
+
     const keep = (retain:string[]) => setDecisions(later,{retain,release:[]});
     expect(caps.length).toBeGreaterThanOrEqual(8);
     const eight=keep(caps.slice(0,8));
     const effect=purseEffect(eight,'MI',eight.decisions);
     expect(effect.problems).toEqual([]);
     expect(effect.kept.map(x=>x.cost)).toEqual([1800,1400,1100,1800,1400,1100,1800,1400]);
-    expect(lockDecisions(eight).auction!.setup.rights!.cards.MI).toBe(0);
-    expect(()=>lockDecisions(keep(all.slice(0,9)))).toThrow(/8 players/);
+    const bonus=lockDecisions(eight).auction!.setup.rights!;
+    expect(bonus.cards.MI).toBe(2);
+    for(const [id,option] of Object.entries(bonus.options))
+      if(option.teamId==='MI') expect(capped(later.players[id]!)).toBe(false);
+    const ten=keep([...caps.slice(0,8),...uncaps.slice(0,2)]);
+    expect(ten.decisions.retain).toHaveLength(10);
+    expect(purseEffect(ten,'MI',ten.decisions).debit).toBe(12600);
+    expect(lockDecisions(ten).auction!.setup.rights!.cards.MI).toBe(0);
+    expect(()=>lockDecisions(keep(caps.slice(0,9)))).toThrow(/eight capped/);
+    expect(()=>lockDecisions(keep([...caps,...uncaps].slice(0,11)))).toThrow(/10 players/);
     const six=lockDecisions(keep(caps.slice(0,6)));
     const rights=six.auction!.setup.rights!;
-    expect(rights.cards.MI).toBe(2);
-    expect(Object.values(rights.options).every(x=>x.quota===undefined)).toBe(true);
+    expect(rights.cards.MI).toBe(4);
+    expect(Object.values(rights.options).filter(x=>x.teamId==='MI' && x.capped).every(x=>x.quota===2)).toBe(true);
     expect(Object.values(rights.options).some(x=>x.teamId==='MI')).toBe(true);
-    const domestic=Object.values(later.players).filter(p=>!capped(p) && !p.overseas && !p.retired).slice(0,8);
-    expect(domestic).toHaveLength(8);
+    const domestic=Object.values(later.players).filter(p=>!capped(p) && !p.overseas && !p.retired).slice(0,10);
+    expect(domestic).toHaveLength(10);
     const pool=structuredClone(later);
     for(const p of domestic) pool.players[p.id]!.contract={...squad[0]!.contract!,teamId:'MI'};
     const uncapped=purseEffect(pool,'MI',{retain:domestic.map(p=>p.id),release:[]});
     expect(uncapped.problems).toEqual([]);
-    expect(uncapped.debit).toBe(3200);
+    expect(uncapped.debit).toBe(4000);
   });
   it('reconciles legal deliveries, extras, wickets and catches and preserves the archive',()=>{
     let catches=0;
