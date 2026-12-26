@@ -5,10 +5,11 @@ import { profileFor } from './profile.ts';
 import { z } from 'zod';
 import { canMatch, RECALL_SET } from '../engine.ts';
 import type { AuctionState, LotEntry } from '../types.ts';
+import { capped } from './market.ts';
 import {franchiseId} from './rules.ts';
 import { TEAM_IDS } from '../data.ts';
 import { overall, lineupProblems, subsProblems } from './lineup.ts';
-import { RECALL_NAME, SCHEMA, recallList, teamIds } from './league.ts';
+import { RECALL_NAME, SCHEMA, recallList, retentionSlab, teamIds } from './league.ts';
 import { DEFAULT_RULES, capFor, rulesProblems, rulesSchema } from './rules.ts';
 import type { League } from './types.ts';
 
@@ -347,6 +348,41 @@ export function leagueProblems(l: League): string[] {
   return out;
 }
 
+// Older saves paid the agreed salary but charged the higher of salary and
+// slab. Retention transactions are in the original slab order, even after trades.
+function retentionCorrection(l: League) {
+  const deals = l.career.agreements;
+  if (!deals || !Object.keys(deals).length || l.phase === 'offseason') return;
+  const kept = l.transactions.filter(t => t.season === l.season && t.teamId === l.userTeam && t.type === 'retained');
+  let cappedCount = 0, refund = 0, budget = capFor(l.rules,l.season);
+  for (const [i,t] of kept.entries()) {
+    const p = l.players[t.playerId];
+    if (!p || t.amount === null) return;
+    const slab = retentionSlab(l.rules,i,capped(p) ? cappedCount++ : null);
+    if (t.amount !== (deals[p.id] ?? slab)) return;
+    budget -= t.amount;
+    refund += Math.max(0,slab - t.amount);
+  }
+  if (refund > 0) return { budget, refund };
+}
+
+function restoreRetentionPurse(l: League) {
+  const correction = retentionCorrection(l);
+  if (!correction) return;
+  const {budget, refund} = correction;
+  const club = l.teams[l.userTeam]!;
+  const opening = l.auction?.setup.teams.find(t => t.id === l.userTeam);
+  const grade = l.auctionReports?.find(a => a.season === l.season)?.grades.find(g => g.team === l.userTeam);
+  const previous = opening?.purse ?? grade?.budget ?? (l.phase === 'draft' ? club.purse : undefined);
+  if (previous !== budget - refund) return;
+  const payroll = Object.values(l.players).reduce((sum,p) =>
+    sum + (p.contract?.teamId === l.userTeam ? p.contract.salary : 0), 0);
+  if (club.purse + payroll + refund > capFor(l.rules,l.season)) return;
+  club.purse += refund;
+  if (opening) opening.purse = budget;
+  if (grade) grade.budget = budget;
+}
+
 export type OpenResult = { ok: true; league: League; upgraded: boolean } | { ok: false; reason: 'newer' | 'damaged'; message: string };
 
 /** Never throws and never alters the input, so a save that can't be opened is always still there to export. */
@@ -372,6 +408,7 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
   }
   const problems = leagueProblems(league);
   if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
+  restoreRetentionPurse(league);
   // Upgrade older auction plans without disturbing nomination priority.
   const pricing = league.rules.pricing;
   if (pricing.recallMax === 40 && pricing.recallFrom === 70) {
@@ -442,7 +479,12 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
   for (const t of setup.teams) {
     const now = s.teams[t.id];
     const won = s.history.filter((h) => h.teamId === t.id);
-    if (!now || now.purse + won.reduce((n, h) => n + h.price!, 0) !== t.purse || now.squadCount !== t.squadCount + won.length || now.bought.length !== won.length) return null;
+    const paid = won.reduce((n,h) => n + h.price!, 0);
+    if (now && t.id === l.userTeam && now.purse + paid < t.purse) {
+      const fix = retentionCorrection(l);
+      if (fix && t.purse === fix.budget && now.purse + paid === fix.budget - fix.refund) now.purse += fix.refund;
+    }
+    if (!now || now.purse + paid !== t.purse || now.squadCount !== t.squadCount + won.length || now.bought.length !== won.length) return null;
   }
   return s;
 }

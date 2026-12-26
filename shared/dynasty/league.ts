@@ -863,11 +863,21 @@ function retires(old: DPlayer, p: DPlayer, l: League, season: number): boolean {
   return roll(`${l.seed}|${season}|retire|${p.id}`) < chance;
 }
 
+export const retentionEnd = (l: League) =>
+  Math.min(l.season + l.rules.contracts.megaRetained - 1, nextMegaAfter(l.rules, l.season) - 1);
+
 export interface PurseLine { playerId: string; cost: number }
 export interface PurseEffect {
   mega: boolean; cap: number; kept: PurseLine[]; leaving: PurseLine[]; debit: number; after: number;
   squadCount: number; overseas: number; openPlaces: number; reserve: number; problems: string[];
 }
+/** Defaults are assigned in retention order, even when a player agrees to a different amount. */
+export function retentionSlab(r: DynastyRules, index: number, cappedIndex: number | null): number {
+  if (!r.ipl) return r.retention.costsLakh[index] ?? 0;
+  if (cappedIndex === null) return r.format ? Math.round(400*r.purse.capLakh2028/13000) : 400;
+  return (r.format ? r.retention.costsLakh : slabs)[cappedIndex] ?? 0;
+}
+
 /** The exact money position a set of choices leads to. The same function decides what is charged. */
 export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): PurseEffect {
   const r = l.rules, mega = isMegaSeason(r, l.season), squad = squadOf(l, teamId);
@@ -881,8 +891,9 @@ export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): 
     if (keep.length > r.retention.maxPlayers) problems.push(`You can retain ${r.retention.maxPlayers} players at most.`);
     let international = 0;
     kept = keep.map((p, i) => {
-      const slab = r.ipl ? (capped(p) ? (r.format?r.retention.costsLakh:slabs)[international++] : r.format?Math.round(400*r.purse.capLakh2028/13000):400) : r.retention.costsLakh[i];
-      return { playerId: p.id, cost: Math.max(slab ?? 0, l.career.agreements?.[p.id] ?? 0) };
+      const slab = retentionSlab(r, i, capped(p) ? international++ : null);
+      const agreed = teamId === l.userTeam ? l.career.agreements?.[p.id] : undefined;
+      return { playerId: p.id, cost: agreed ?? slab };
     });
     if (r.ipl && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
     leaving = squad.filter((p) => !chosen.has(p.id)).sort(by).map((p) => ({ playerId: p.id, cost: p.contract!.salary }));
@@ -922,7 +933,8 @@ export function suggestDecisions(l: League, teamId: TeamId): { decisions: League
     const thrift = r.styles[l.teams[teamId]!.style].thrift;
     let best = 0, bestNet = 0, net = 0, spent = 0;
     pick.forEach((x, i) => {
-      const cost = r.ipl ? (capped(x.p) ? (r.format?r.retention.costsLakh:slabs)[pick.slice(0,i).filter(y => capped(y.p)).length]! : r.format?Math.round(400*r.purse.capLakh2028/13000):400) : r.retention.costsLakh[i]!;
+      const slab = retentionSlab(r, i, capped(x.p) ? pick.slice(0,i).filter(y => capped(y.p)).length : null);
+      const cost = (teamId === l.userTeam ? l.career.agreements?.[x.p.id] : undefined) ?? slab;
       spent += cost; net += x.score - cost * thrift;
       if (net > bestNet && capFor(r, l.season) - spent >= r.squad.min * r.squad.minFillCostLakh) { best = i + 1; bestNet = net; }
     });
@@ -960,7 +972,7 @@ export function lockDecisions(l: League): League {
     for (const { playerId, cost } of e.kept) {
       const p = players[playerId]!;
       if (!mega) continue;
-      const contract: Contract = { teamId: id, salary: l.career.agreements?.[playerId] ?? cost, since: p.contract!.since, until: Math.min(l.season + r.contracts.megaRetained - 1, nextMegaAfter(r, l.season) - 1), via: 'retained' };
+      const contract: Contract = { teamId: id, salary: cost, since: p.contract!.since, until: retentionEnd(l), via: 'retained' };
       players[playerId] = { ...p, contract };
       transactions.push({ season: l.season, type: 'retained', playerId, teamId: id, amount: contract.salary });
     }
@@ -1026,7 +1038,7 @@ export function draftNext(l: League): League {
   const pick: DraftPick = take ? { teamId, playerId: best.p.id, from: best.from, cost, why: best.why } : { teamId, playerId: null, from: null, cost: 0, why: best ? 'Passed, to save the money for the auction' : 'Nobody left to pick' };
   const out = next(l, { draft: { ...d, picks: [...d.picks, pick] } });
   if (!take) return out;
-  const contract: Contract = { teamId, salary: cost, since: l.season, until: Math.min(l.season + r.contracts.megaRetained - 1, nextMegaAfter(r, l.season) - 1), via: 'draft' };
+  const contract: Contract = { teamId, salary: cost, since: l.season, until: retentionEnd(l), via: 'draft' };
   return {
     ...out, players: { ...l.players, [best.p.id]: { ...best.p, unsigned: 0, contract } },
     teams: { ...l.teams, [teamId]: { ...l.teams[teamId]!, purse: l.teams[teamId]!.purse - cost } },

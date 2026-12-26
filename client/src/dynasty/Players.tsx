@@ -4,7 +4,7 @@ import {Jersey} from './Jersey.tsx'
 import { happiness } from '../../../shared/dynasty/morale.ts';
 import { projection } from '../../../shared/dynasty/potential.ts';
 import { freeAgentMarket } from '../../../shared/dynasty/freeAgents.ts';
-import { nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/league.ts';
+import { purseEffect, nextFixture, lineupFor, subsFor, table } from '../../../shared/dynasty/league.ts';
 import { squadOf } from '../../../shared/dynasty/owners.ts';
 import { moved, tradeOpen } from '../../../shared/dynasty/trades.ts';
 
@@ -96,6 +96,7 @@ export type PlayerPage = 'roster' | 'players' | 'shortlist' | 'numbers' | 'contr
 function TeamSummary({ l, team, editXI }: { l: League; team: string; editXI: () => void }) {
   const squad = squadOf(l, team);
   const row = table(l).find(r => r.teamId === team);
+  const preview = l.phase === 'offseason' && team === l.userTeam ? purseEffect(l,team,l.decisions) : null;
   const payroll = squad.reduce((sum,p) => sum + p.contract!.salary,0);
   const active = l.phase === 'season' || l.phase === 'playoffs';
   return <div className="roster-overview">
@@ -103,8 +104,8 @@ function TeamSummary({ l, team, editXI }: { l: League; team: string; editXI: () 
     {row && row.played > 0 && <span>{row.wins}–{row.losses} · #{row.rank}</span>}
     <span>Squad <b>{squad.length}/{l.rules.squad.max}</b></span>
     <span>Overseas <b>{squad.filter(p => p.overseas).length}/{l.rules.squad.maxOverseas}</b></span>
-    <span>Payroll <b>{formatCr(payroll)}</b></span>
-    <span>Purse <b>{formatCr(l.teams[team]!.purse)}</b></span>
+    <span>{preview ? 'Projected payroll' : 'Payroll'} <b>{formatCr(preview?.debit ?? payroll)}</b></span>
+    <span>{preview ? 'Auction purse' : 'Purse'} <b>{formatCr(preview?.after ?? l.teams[team]!.purse)}</b></span>
     {active && team === l.userTeam && <button className="btn btn-line" onClick={editXI}>Edit XI</button>}
   </div>;
 }
@@ -145,12 +146,17 @@ export function Players({ l, game, start, onPlayer, tradeFor, editXI }: {
     format: n => n === 13 ? 'Bench' : n === 12 ? 'Sub' : String(n),
   };
   const club: Column = { label:'Team', value: ({p,stats:s}) => stats ? s.clubs : p.contract?.teamId ?? (p.retired ? 'Retired' : 'Unsigned') };
+  const retention = l.phase === 'offseason' && team === l.userTeam && l.decisions.retain.length
+    ? new Map(purseEffect(l,team,l.decisions).kept.map(x => [x.playerId,x.cost])) : null;
   const cols: Column[] = [
     { label:'Player', value: ({p}) => p.name },
     market?.open ? {label:'Cost',value:({p})=>market.quote(p).salary,format:n=>formatCr(Number(n))} : overview && next ? selection : club,
     { label:'Role', value: ({p}) => p.role },
     ...(!stats ? [{ label:'Age', title:'Estimated age', value: ({p}: Row) => p.age }] : []),
     ...(overview&&!next ? [{label:'Mood', title:'Player happiness out of 100',value:({p}:Row)=>happiness(l,p)?.score??null}] : []),
+    ...(retention && (overview || mode === 'Contracts') ? [{
+      label: 'Retention', value: ({p}: Row) => retention.get(p.id) ?? null, format: formatCr,
+    }] : []),
     ...byView[mode].flatMap(c => c.label === 'Ovr' ? [c, {
       label:'Pot', title:'Projected peak overall · 75th percentile',
       value: ({p}:Row) => p.retired ? null : projection(l,p).pot,

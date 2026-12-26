@@ -213,7 +213,7 @@ export function RetainTalks({ l,game }:{l:League;game:DynastyGame}) {
   const deal = l.career.agreements?.[id];
   return <details className="adv"><summary>Negotiate retained salaries</summary>
     <p><PlayerLink id={p.id}>{p.name}</PlayerLink> · Agent priority — {demand}</p>{adjustment!==0 && <p>Happiness {adjustment>0?'premium':'discount'} · {Math.round(Math.abs(adjustment)*100)}% on the agent’s valuation before salary floors.</p>}
-    <p>Standard slab deals apply automatically. Agree a different salary to change payroll. The purse still pays at least the slab.</p>
+    <p>An accepted salary replaces the default retention amount on payroll and in your auction purse. Keep the player selected when you lock decisions.</p>
     <div className="filters">
       <label className="field">Player<select value={id} onChange={e=>{setChoice(e.target.value);setOffer('');}}>{ids.map(x => <option key={x} value={x}>{l.players[x]!.name}</option>)}</select></label>
       {deal ? <strong>Agreed · {formatCr(deal)}</strong> : <>

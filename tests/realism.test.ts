@@ -36,6 +36,50 @@ describe('IPL franchise career',()=>{
     expect(old.ok && old.league.rules.lineup.maxOverseas).toBe(5);
     expect(old.ok && adoptIplFormat(old.league).rules.ipl).toBe(true);
   });
+  it('uses accepted salaries on either side of the slab in the preview, purse and contract',()=>{
+    const p = squad.filter(capped).find(p => agentTerms(off,p).ask < 1800)!;
+    const chosen = setDecisions(off,{retain:[p.id],release:[]});
+    const before = purseEffect(chosen,'MI',chosen.decisions);
+    expect(before.debit).toBe(1800);
+    for (const salary of [agentTerms(off,p).ask,1950]) {
+      const offer = retainOffer(chosen,p.id,salary);
+      const saved = openSave(offer);
+      if (!saved.ok) throw Error(saved.message);
+      const preview = purseEffect(saved.league,'MI',chosen.decisions);
+      expect(preview.debit).toBe(salary);
+      const locked = lockDecisions(saved.league);
+      expect(locked.players[p.id]!.contract!.salary).toBe(salary);
+      expect(locked.teams.MI!.purse).toBe(before.cap-salary);
+      expect(locked.auction!.setup.teams.find(t=>t.id==='MI')!.purse).toBe(before.cap-salary);
+      expect(locked.transactions.find(t=>t.season===off.season && t.type==='retained' && t.playerId===p.id)?.amount).toBe(salary);
+    }
+  });
+  it('refunds the old slab overcharge once, including a live auction and a finished auction',()=>{
+    const p = squad.filter(capped).find(p => agentTerms(off,p).ask < 1800)!;
+    const salary = agentTerms(off,p).ask;
+    const agreed = retainOffer(setDecisions(off,{retain:[p.id],release:[]}),p.id,salary);
+    const old = lockDecisions(agreed);
+    const correct = old.teams.MI!.purse;
+    const refund = 1800 - salary;
+    old.teams.MI!.purse -= refund;
+    old.auction!.setup.teams.find(t=>t.id==='MI')!.purse -= refund;
+    const live = openAuction(old);
+    const load = (raw: typeof old) => {
+      const read = openSave(raw);
+      if (!read.ok) throw Error(read.message);
+      return read.league;
+    };
+    const repaired = load(old);
+    expect(repaired.teams.MI!.purse).toBe(correct);
+    expect(load(repaired).teams.MI!.purse).toBe(correct);
+    expect(openLiveAuction(repaired,live)?.teams.MI!.purse).toBe(correct);
+    live.teams.MI!.purse--;
+    expect(openLiveAuction(repaired,live)).toBeNull();
+    const season = finishAuction(old,runAuction(old));
+    const fixed = load(season);
+    expect(fixed.teams.MI!.purse).toBe(season.teams.MI!.purse + refund);
+    expect(load(fixed).teams.MI!.purse).toBe(fixed.teams.MI!.purse);
+  },30000);
   it('charges capped and uncapped slabs separately and reserves the remaining RTM categories',()=>{
     const retain=[...caps.slice(0,4),...uncaps.slice(0,2)];
     const chosen = setDecisions(off,{retain,release:[]});

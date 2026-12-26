@@ -144,7 +144,7 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
         <p>Switch this career to role sets, simulated overseas availability, rival swaps and six combined retention and RTM slots. This replaces custom retention prices permanently. The current expansion schedule and RTM toggle stay in place.</p>
         <button className="btn btn-line" onClick={game.useIpl}>Use IPL format from {l.season}</button>
       </details>}
-      {e.mega ? <p className="scout-note">Retention slabs · {r.ipl ? 'Up to five capped at ₹18/14/11/18/14 Cr in rating order and two uncapped at ₹4 Cr each. Six total including RTMs.' : r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ') + ' in rating order.'}
+      {e.mega ? <p className="scout-note">Default retention slabs · {r.ipl ? 'Up to five capped at ₹18/14/11/18/14 Cr in rating order and two uncapped at ₹4 Cr each. Six total including RTMs.' : r.retention.costsLakh.slice(0, r.retention.maxPlayers).map(formatCr).join(' / ') + ' in rating order.'}
         {r.retention.rightToMatch && ` You have ${r.retention.maxPlayers - chosen.size} Right to Match cards left.`}</p>
         : <TransferWindow l={l} game={game} onPlayer={onPlayer} />}
       <details className="adv"><summary>Domestic scouting</summary><Circuit l={l} onPlayer={onPlayer}/></details>
@@ -169,7 +169,7 @@ export function Offseason({ game, view, onPlayer }: { game: DynastyGame; view: D
             <li key={p.id} className={on ? (e.mega ? 'keep' : 'gone') : ''}>
               <span className="r-rating">{overall(p)}</span>
               <span className="r-name"><PName p={p} onOpen={onPlayer} /><small>{ROLE_LABEL[p.role]}, {p.age}{e.mega && r.ipl && (capped(p) ? ' · Capped' : ' · Uncapped')}{change(p) && `, ${change(p)}`}. {s ? `${p.role === 'PACE' || p.role === 'SPIN' ? `${s.wkts} wickets` : p.role === 'AR' ? `${s.runs} runs, ${s.wkts} wickets` : `${s.runs} runs`} in ${s.m}` : 'Did not play'}</small></span>
-              <span className="r-price">{e.mega ? (on ? formatCr(cost.get(p.id) ?? 0) : '') : `${formatCr(p.contract!.salary)}`}<small>{e.mega ? (on ? 'retention cost' : '') : `to ${p.contract!.until}`}</small></span>
+              <span className="r-price">{e.mega ? (on ? formatCr(cost.get(p.id) ?? 0) : '') : `${formatCr(p.contract!.salary)}`}<small>{e.mega ? (on ? (l.career.agreements?.[p.id] ? 'agreed salary' : 'retention cost') : '') : `to ${p.contract!.until}`}</small></span>
               <button className="btn btn-line" aria-pressed={on} aria-label={`${e.mega ? (on ? 'Let go' : 'Retain') : on ? 'Keep' : 'Release'} ${p.name}`} disabled={!on && full} onClick={() => toggle(p.id)}>{e.mega ? (on ? 'Retained' : 'Retain') : on ? 'Released' : 'Release'}</button>
             </li>
           );
