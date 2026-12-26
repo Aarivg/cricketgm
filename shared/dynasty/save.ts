@@ -407,6 +407,17 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
     league.rules.squad.maxOverseas=10;
     if(league.auction) league.auction.setup.limits.maxOverseas=10;
   }
+  // The ten-slot rules allowed two extra uncapped RTMs. Reprice only unused rights.
+  const legacy = league.auction?.setup;
+  if (legacy?.rights && expandedRetentions(league.rules,league.season)) {
+    for (const team of legacy.teams) {
+      if (legacy.rights.cards[team.id] !== 10-team.squadCount) continue;
+      const count = Math.max(0,8-team.squadCount);
+      legacy.rights.cards[team.id] = count;
+      if (!count) for (const [id,option] of Object.entries(legacy.rights.options))
+        if (option.teamId===team.id) delete legacy.rights.options[id];
+    }
+  }
   const problems = leagueProblems(league);
   if (!problems.length && league.affiliate && !league.affiliate.academy) league.affiliate = enroll(league).affiliate;
   if (problems.length) return bad(`The save breaks the game's rules: ${problems.slice(0, 3).join(' ')}`);
@@ -464,11 +475,21 @@ export function openLiveAuction(l: League, raw: unknown): AuctionState | null {
     const cards = { ...setup.rights.cards };
     for (const sale of s.history.filter(h => h.matched)) {
       const right = setup.rights.options[sale.playerId];
+      // Already completed matches in a legacy auction stay sold, with no more cards granted.
+      if (sale.teamId && !cards[sale.teamId] && expandedRetentions(l.rules,l.season) &&
+        l.transactions.some(t=>t.season===l.season && t.type==='released' && t.playerId===sale.playerId && t.teamId===sale.teamId)) {
+        const kept=setup.teams.find(t=>t.id===sale.teamId)?.squadCount ?? 10;
+        if (kept+s.history.filter(h=>h.matched && h.teamId===sale.teamId).length<=10) continue;
+      }
       if (!right || right.teamId !== sale.teamId || !sale.price || (right.teamId !== l.userTeam && sale.price > right.limit) || !cards[right.teamId]) return null;
       if (right.quota !== undefined && s.history.filter(h => h.matched && h.teamId === right.teamId && setup.rights!.options[h.playerId]?.capped === right.capped).length > right.quota) return null;
       cards[right.teamId]!--;
     }
     s.rights = { ...setup.rights, cards };
+    if (s.rtm && s.lot && expandedRetentions(l.rules,l.season)) {
+      const owner = l.transactions.find(t=>t.season===l.season && t.type==='released' && t.playerId===s.lot!.playerId)?.teamId;
+      if (owner && !cards[owner]) s.rtm=undefined;
+    }
   }
   if (s.rtm) {
     const bid = s.lot?.bids.at(-1), option = s.lot && s.rights?.options[s.lot.playerId];

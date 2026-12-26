@@ -153,7 +153,7 @@ export function matchRights(l: League, setup: AuctionSetup): NonNullable<Auction
     const p = l.players[t.playerId]!;
     if (!p || p.contract || !order.some(o => o.playerId === p.id)) continue;
     const category = capped(p);
-    const limited = l.rules.ipl && (category || !expanded);
+    const limited = l.rules.ipl && !expanded;
     const quota = (category ? cappedLimit(l.rules,l.season) : 2) - squadOf(l,t.teamId).filter(q => capped(q) === category).length;
     if (limited && quota <= 0) continue;
     options[p.id] = { ...(limited ? { capped:category, quota } : {}), teamId: t.teamId, limit: t.teamId === l.userTeam ? 0 : Math.round(ratingValue(overall(p)) * 1.65) };
@@ -928,8 +928,6 @@ export function purseEffect(l: League, teamId: TeamId, d: League['decisions']): 
       const agreed = teamId === l.userTeam ? l.career.agreements?.[p.id] : undefined;
       return { playerId: p.id, cost: agreed ?? slab };
     });
-    if (expandedRetentions(r,l.season) && international > cappedLimit(r,l.season))
-      problems.push('Only eight capped players can be kept. The two extra places are for uncapped players.');
     if (r.ipl && !expandedRetentions(r,l.season) && (international > 5 || keep.length - international > 2)) problems.push('At most five capped and two uncapped players across retentions and RTMs.');
     leaving = squad.filter((p) => !chosen.has(p.id)).sort(by).map((p) => ({ playerId: p.id, cost: p.contract!.salary }));
   } else {

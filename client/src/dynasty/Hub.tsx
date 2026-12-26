@@ -562,7 +562,7 @@ export function RulesSummary({ l, setChanges }: { l: Pick<League, 'rules' | 'see
         <div><dt>Squad</dt><dd>{r.squad.min} to {r.squad.max} players, {r.squad.maxOverseas} overseas at most</dd></div>
         <div><dt>Mega auctions</dt><dd>{r.auctionCycle.firstMegaSeason}, then every {r.auctionCycle.megaEverySeasons} seasons</dd></div>
         <div><dt>Overseas starters</dt><dd>{r.format?.kind==='history'?'Four starters':'Four in 2027, five in 2028, six from 2029'}</dd></div>
-        <div><dt>Retention</dt><dd>{r.ipl && !r.format ? 'Six through 2028 (up to five capped and two uncapped), then eight open slots plus two uncapped slots, including RTMs' : <>Up to {r.retention.maxPlayers}{r.ipl ? ' including RTMs · five capped and two uncapped maximum' : r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</>}</dd></div>
+        <div><dt>Retention</dt><dd>{r.ipl && !r.format ? 'Six through 2028 (up to five capped and two uncapped), then eight total slots in any capped or uncapped mix, including RTMs' : <>Up to {r.retention.maxPlayers}{r.ipl ? ' including RTMs · five capped and two uncapped maximum' : r.retention.maxPlayers ? `: ${r.retention.costsLakh.slice(0, r.retention.maxPlayers).map((c) => formatCr(c)).join(', ')}` : ''}</>}</dd></div>
         <div><dt>Expansion</dt><dd>{r.expansion.waves.length ? r.expansion.waves.map((w) => `${w.teams.map(teamName).join(' and ')} (from ${w.season})`).join(', ') : 'Off'}</dd></div>
         <div><dt>Right to match</dt><dd>{r.retention.rightToMatch ? 'Each unused retention grants one card for a released player at the mega auction.' : 'Off'}</dd></div>
         <div><dt>Powerplay</dt><dd>{r.match.phases[0]!.toOver} overs</dd></div>

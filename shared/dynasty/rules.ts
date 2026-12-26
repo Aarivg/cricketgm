@@ -161,7 +161,7 @@ export function rulesProblems(raw: unknown): string[] {
 export const expandedRetentions = (r: DynastyRules, season: number) =>
   r.ipl && !r.format && season > 2028;
 export const retentionLimit = (r: DynastyRules, season: number) =>
-  expandedRetentions(r,season) ? 10 : r.retention.maxPlayers;
+  expandedRetentions(r,season) ? 8 : r.retention.maxPlayers;
 export const cappedLimit = (r: DynastyRules, season: number) =>
   expandedRetentions(r,season) ? 8 : 5;
 
