@@ -5,7 +5,7 @@ import { overall } from './lineup.ts';
 import { hire, scout } from './management.ts';
 import { candidates } from './staff.ts';
 import { commercialDeal } from './business.ts';
-import { loan, recall, treatment, specialist, alumni, accounts, invest } from './affiliate.ts';
+import { loan, recall } from './affiliate.ts';
 import { seasonProgress } from './season.ts';
 import { attributes } from './development.ts';
 import { eligibleNation, selectNation } from './international.ts';
@@ -23,13 +23,8 @@ export const duties = {
     'Set ticket prices and add seats after a profitable, high-demand year. Expansion costs ₹400L.',
   ],
   affiliate: [
-    'Affiliate loans',
-    'Place one unused young player and recall for injury cover. Ownership and IPL promotions stay with you.',
-  ],
-  academy: ['Affiliate staff', 'Hire a specialist (₹45L annually) or improve medicine (₹100L) once per year.'],
-  recovery: [
-    'Treatment',
-    'Treat eligible long injuries at ₹25L from affiliate funds. Natural recovery always continues.',
+    'Academy loans',
+    'Place one unused young player and recall for injury cover. You choose when to promote prospects.',
   ],
   national: ['National selection', 'Let national selectors choose squads and captains.'],
 } as const;
@@ -136,21 +131,6 @@ export function manage(source: League): League {
     if (p) return [scout(l, p.id), 'Scouted ' + p.name];
   });
   if (l.affiliate?.owner === me) {
-    run('academy', () => {
-      if (accounts(l).cash < 150) return;
-      if (!l.affiliate!.upgrades?.Medical && l.career.budget >= 500)
-        return [invest(l, 'Medical'), 'Improved affiliate medicine'];
-      const role = ['Physio', 'Coach', 'Scout'].find((k) => !l.affiliate!.staff?.[k]);
-      if (role)
-        for (const name of alumni) {
-          if (Object.values(l.players).some((p) => p.name === name && !p.retired)) continue;
-          try {
-            return [specialist(l, role, name), 'Affiliate ' + role + ' · ' + name];
-          } catch (e) {
-            if (!(e instanceof RuleError)) throw e;
-          }
-        }
-    });
     if (delegated(l, 'affiliate')) {
       const players = squad();
       const injuries = players.filter((p) => p.injury && !p.onLoan);
@@ -165,10 +145,6 @@ export function manage(source: League): League {
         });
       }
     }
-    if (delegated(l, 'recovery'))
-      for (const p of squad())
-        if ((p.injury?.left ?? 0) >= 3)
-          run('recovery', () => [treatment(l, p.id), 'Started rehab for ' + p.name], 'rehab' + p.id);
   }
   if (!delegated(l, 'national') && l.national && l.national.year !== year) {
     const pool = eligibleNation(l, l.national.country);

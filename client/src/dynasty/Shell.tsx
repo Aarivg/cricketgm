@@ -46,7 +46,7 @@ export const navigation = {
     table: 'Standings', playoffs: 'Playoffs', daily: 'Daily schedule', teams: 'League finances', history: 'History',
     power: 'Power rankings', preview: 'Season predictions', plans: 'Team strategies', transactions: 'Transactions', news: 'News feed', notes: 'Notes',
   },
-  Affiliate: {network:'Affiliate dashboard'},
+  Affiliate: {network:'Academy'},
   Team: {
     clubGreats: "Franchise legends",
     accounts: "Club accounts",

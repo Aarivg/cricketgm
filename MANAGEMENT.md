@@ -16,13 +16,11 @@ New careers delegate routine duties. Existing careers start on manual to preserv
 
 For a hands-on IPL career, try keeping the XI, captain and bowling manual while delegating training, scouting, stadium and affiliate work. You still decide trades, promotions, retentions and auction bids.
 
-## Follow an affiliate
+## Academy
 
-Choose a league and one club in **My Affiliate**. Leave Automatic loans on to send one unused young reserve for free in the opening rounds. The coach runs matches as you advance the IPL. Use Recall when you need the player back. Review the suggested signing and confirm the price to use your one promotion per season. Open **All players, negotiations & club settings** for more control.
+Choose one club under **Affiliate → Academy**. The coach gives up to five real under-25 prospects match time. You can promote multiple prospects for ₹30L each, subject to your squad, overseas and purse limits. Offseason requests process after the auction. Nobody can bid on your active prospects. At 25, unpromoted players graduate to the public pool.
 
-To skip interruptions, turn on **Automatically pass on new rival bids**. Rivals can then sign players without asking you. Existing offers and players you’re negotiating with still require a decision.
-
-When an eligible player attracts a rival offer, check the deadline in Inbox. Match the terms while you have the roster space, budget and promotion available, or pass. Advancing through expiry also passes. If a rival actually signs the player, your affiliate receives a development payment of 10% of the deal.
+You can also send reserves on development loans and recall them. Automatic loans are optional. No rival offers, local negotiations or staff decisions interrupt the IPL.
 
 ## Reading the results
 

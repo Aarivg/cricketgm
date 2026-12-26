@@ -4,9 +4,7 @@ import type { DynastyGame } from './game.ts';
 import type { HubTab } from './Shell.tsx';
 import { duties, dutyKeys, delegated } from '../../../shared/dynasty/office.ts';
 import { inbox } from '../../../shared/dynasty/trades.ts';
-import { pendingRight } from '../../../shared/dynasty/affiliate.ts';
 import { board } from '../../../shared/dynasty/jobs.ts';
-import { formatCr } from '../../../shared/money.ts';
 import { teamName } from './parts.tsx';
 type Props = { l: League; game: DynastyGame; go: (page: HubTab) => void };
 type Mail = { id: string; title: string; body: string; page: HubTab; action: string; urgent: boolean };
@@ -14,19 +12,6 @@ export function messages(l: League) {
   const items: Mail[] = [];
   const push = (id: string, title: string, body: string, page: HubTab, action: string, urgent = false) =>
     items.push({ id: l.season + '-' + id, title, body, page, action, urgent });
-  const r = pendingRight(l);
-  if (r)
-    push(
-      'bid' + r.id,
-      r.member.name + ' · matching rights',
-      r.offers.map((o) => o.team + ' ' + formatCr(o.amount)).join(' · ') +
-        ' · Respond before round ' +
-        r.deadline +
-        ' ends. Passing returns 10% to the affiliate on a sale.',
-      'network',
-      'Review',
-      true,
-    );
   for (const q of inbox(l))
     push(
       q.id,
@@ -76,15 +61,6 @@ export function messages(l: League) {
       );
   }
   if (l.affiliate?.owner === l.userTeam) {
-    for (const [id, o] of Object.entries(l.rights ?? {}))
-      if (o.year === l.season && !o.rival && !o.closed && o.bid && l.phase === 'season')
-        push(
-          'counter' + id + o.ask,
-          'Affiliate counteroffer',
-          'Agent requests ' + formatCr(o.ask) + ' per season.',
-          'network',
-          'Negotiate',
-        );
     for (const m of l.affiliate.moves.filter((m) => m.season === l.season))
       push(
         m.kind + m.id + m.end,
@@ -106,7 +82,6 @@ export function Inbox({ l, game, go, brief = false }: Props & { brief?: boolean 
     important = all.filter((m) => m.urgent),
     unread = all.filter((m) => !m.read && !m.urgent),
     old = all.filter((m) => m.read);
-  const r = pendingRight(l);
   function row(m: (typeof all)[number]) {
     return (
       <div className={'letter' + (m.urgent ? ' decision' : '')} key={m.id}>
@@ -115,18 +90,6 @@ export function Inbox({ l, game, go, brief = false }: Props & { brief?: boolean 
           <small><Mentions>{m.body}</Mentions></small>
         </div>
         <div className="mail-tools">
-          {r && m.id === l.season + '-bid' + r.id && (
-            <>
-              {r.canMatch && (
-                <button className="btn btn-main" onClick={() => game.promote(r.id, r.salary)}>
-                  Match {formatCr(r.salary)}
-                </button>
-              )}
-              <button className="btn btn-line" onClick={() => game.pass(r.id)}>
-                Decline
-              </button>
-            </>
-          )}
           <button
             className="linkish"
             onClick={() => {
@@ -185,8 +148,6 @@ const links: Record<(typeof dutyKeys)[number], HubTab> = {
   sponsor: 'accounts',
   stadium: 'accounts',
   affiliate: 'network',
-  academy: 'network',
-  recovery: 'network',
   national: 'nationalOffice',
 };
 export function Management({ l, game, go }: Props) {

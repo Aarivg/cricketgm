@@ -1,4 +1,4 @@
-import {tour} from './tours.ts';
+
 import { nextUserFixture, RuleError } from './league.ts';
 import { isAvailable, overall, unavailableWhy } from './lineup.ts';
 import { ratingValue, squadOf } from './owners.ts';
@@ -8,7 +8,7 @@ import type { DPlayer, League } from './types.ts';
 /** Quote a remaining-season contract against the open purse. The manager cannot flip it. */
 export function freeAgentMarket(l: League, negotiating=false) {
   const a=l.affiliate;
-  const protectedNames=new Set(a&&!negotiating?tour(a.index,l.seed,l.season,0,a).roster.filter(p=>p.club===a.club&&!p.id.startsWith('loan-')).map(p=>p.name.toLowerCase().replace(/[^a-z]/g,'')):[]);
+  const protectedIds=new Set(negotiating ? [] : a?.academy?.map(p=>p.id));
   const team=l.teams[l.userTeam]!;
   const squad=squadOf(l,l.userTeam);
   const overseas=squad.filter(p=>p.overseas).length;
@@ -21,7 +21,7 @@ export function freeAgentMarket(l: League, negotiating=false) {
     const salary=Math.max(5,Math.ceil(annual*remaining/Math.max(1,games.length)/5)*5);
     const issue=!open ? 'Window closed' :
       p.contract || p.retired !== null || p.origin==='prospect' || p.joined>l.season ? 'Unavailable' :
-      protectedNames.has(p.name.toLowerCase().replace(/[^a-z]/g,''))?'Affiliate negotiation rights' :
+      protectedIds.has(p.id)?'Academy prospect' :
       !isAvailable(p,next!.date) ? unavailableWhy(p,next!.date) :
       squad.length>=l.rules.squad.max ? 'Squad full' :
       p.overseas && overseas>=l.rules.squad.maxOverseas ? 'Overseas limit' :

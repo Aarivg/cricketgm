@@ -1,4 +1,3 @@
-import { matchWindow } from '../shared/dynasty/affiliate.ts';
 import { expect, it } from 'vitest';
 import { newLeague, runAuction } from './dynasty-helpers.ts';
 import { finishAuction, playMatch } from '../shared/dynasty/league.ts';
@@ -8,7 +7,7 @@ const base = finishAuction(opening, runAuction(opening, ['CSK']));
 const l = chooseClub(base, 0, 'Sydney Sixers');
 const youth = Object.values(l.players).find((p) => p.contract?.teamId === l.userTeam && p.age <= 23)!;
 import { negotiate } from '../shared/dynasty/affiliate.ts';
-it('5 · Negotiate exclusive affiliate contracts and settle rival offers after the matching deadline', () => {
+it('5 · Validate legacy affiliate contract offers', () => {
   const r = promotionBoard(l).find((x) => !x.issue && x.salary > 5)!;
   expect(r.exclusive).toBe(true);
   const n = negotiate(l, r.member.id, 5);
@@ -82,30 +81,13 @@ it('10 · Date each overseas fixture and advance competitions on separate season
   expect(tour(2, l.seed, 2027).games[0]!.date).toMatch(/^2027-/);
 });
 
-it('settles an unmatched rival bid and lets the owner match the same binding price', () => {
-  function round(n: typeof l, r: number) {
-    return {
-      ...n,
-      fixtures: n.fixtures.map((f) =>
-        f.round <= r ? { ...f, result: { winner: f.home } as NonNullable<typeof f.result> } : f,
-      ),
-    };
+it('keeps academy prospects private without rival offers during the season', () => {
+  let n=l;
+  while (n.phase==='season' && n.fixtures.filter(f=>f.result).length < 30) {
+    n=playMatch(n);
+    expect(n.rights).toBeUndefined();
+    for(const slot of n.affiliate!.academy!) expect(n.players[slot.id]).toBeUndefined();
   }
-  const teams = Object.fromEntries(Object.entries(l.teams).map(([id, t]) => [id, { ...t, purse: 3000 }]));
-  const players = Object.fromEntries(
-    Object.entries(l.players).map(([id, p]) => [
-      id,
-      p.contract && p.contract.teamId !== l.userTeam ? { ...p, contract: null } : p,
-    ]),
-  );
-  const offered = matchWindow(round({ ...l, players, teams }, 3));
-  const row = promotionBoard(offered).find((r) => r.rival)!;
-  expect(row.deadline).toBe(5);
-  const other = promotionBoard(offered).find((p) => !p.rival && !p.issue)!;
-  const alternative = promote(offered, other.member.id, other.salary);
-  expect(matchWindow(round(alternative, 5)).players[row.p!.id]!.contract?.teamId).toBe(row.rival);
-  expect(promote(offered, row.member.id, row.salary).players[row.p!.id]!.contract?.teamId).toBe(l.userTeam);
-  expect(matchWindow(round(offered, 5)).players[row.p!.id]!.contract?.teamId).toBe(row.rival);
 });
 
 import { internationalSeason, calendar, eligibleNation, selectNation } from '../shared/dynasty/international.ts';
@@ -265,9 +247,11 @@ it('42 · Preserve IPL innings and reconstruct circuit scorecards with career ba
 });
 
 import { newsroom } from '../shared/dynasty/news.ts';
-it('44 · Follow rival negotiations, changing ownership and contract disputes in the news feed', () => {
+it('44 · Show academy news without rival bidding messages', () => {
   const row = promotionBoard(l).find((x) => !x.issue && x.salary > 5)!;
-  expect(newsroom(negotiate(l, row.member.id, 5)).some((x) => x.tag === 'Transfer watch')).toBe(true);
+  const feed=newsroom(negotiate(l,row.member.id,5));
+  expect(feed.some(x=>x.tag==='Transfer watch')).toBe(false);
+  expect(feed.some(x=>x.tag==='Academy')).toBe(true);
 });
 
 import { jersey } from '../shared/dynasty/jerseys.ts';

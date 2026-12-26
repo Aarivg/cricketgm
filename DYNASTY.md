@@ -267,14 +267,11 @@ Historical appearances, names and domestic aggregates are adapted from [Cricshee
 
 The eight league datasets in `data/circuits.json` adapt [Cricsheet men's scorecards and player register](https://cricsheet.org/downloads/) under [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/). Each uses a completed 2025/26, 2026 or 2026/27 season. The game restores missing fixture slots, simulates scoring and postseason brackets, and models transfers between clubs in each competition. Select a competition in World leagues or Domestic circuit to inspect the season. IPL scouting uses matching player names. The source rosters form a fixed pool for these simulations.
 
-### Affiliate ownership
+## Academy
 
-In a 2027 or later career, open **League → World leagues**, select one of eight competitions and choose a club. Confirming links it to your IPL franchise for the career. The affiliate AI runs its fixtures and transfers. The affiliate office tracks yearly finishes, titles, player moves and development stats. An existing save can opt in.
+Choose one club under **Affiliate → Academy**. The coach gives up to five real under-25 prospects match time. You can promote multiple prospects for ₹30L each, subject to your squad, overseas and purse limits. Offseason requests process after the auction. Nobody can bid on your active prospects. At 25, unpromoted players graduate to the public pool.
 
-- During the regular season, promote one eligible player per year. The player signs through season end at the remaining-season free-agent price. You need a squad place, room in the purse and an overseas place for an import. Leave room during the auction if you plan to promote someone. The game protects reserved player classes and existing contracts.
-- Loan up to two players aged 23 or younger at once. They still count against IPL squad and salary limits. Keep a legal XI at home. A player can go out once per season, return on request or come back automatically at season close. Each appearance contributes 60% of a full IPL appearance toward the development workload cap. Growth still depends on talent and age.
-- After each season, up to two eligible new players from each competition enter the auction based on runs and wickets for AI clubs. Records use Cricsheet identities. Some names appear as initials. Ages and roles are modeled where the source lacks them. Overseas competitions run alongside IPL rounds in game time.
-
+You can also send reserves on development loans and recall them. Automatic loans are optional. No rival offers, local negotiations or staff decisions interrupt the IPL.
 
 ## World scouting and rule changes
 

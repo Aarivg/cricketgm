@@ -2,17 +2,13 @@ import {inviteToAuction} from '../../../shared/dynasty/league.ts';
 import {commitFantasy} from '../../../shared/dynasty/fantasy.ts'
 import {advanceCircuit} from '../../../shared/dynasty/affiliate.ts'
 import {setLoanHelp,configure,dutyKeys,takeOver,type Duty} from '../../../shared/dynasty/office.ts'
-import {passRight,pendingRight} from '../../../shared/dynasty/affiliate.ts'
 import {jersey} from '../../../shared/dynasty/jerseys.ts';
 import {tiers} from '../../../shared/dynasty/commissioner.ts';
 import {commercialDeal} from '../../../shared/dynasty/business.ts';
 import {packages} from '../../../shared/dynasty/trades.ts';
 import {selectNation} from '../../../shared/dynasty/international.ts';
-import {specialist,treatment} from '../../../shared/dynasty/affiliate.ts';
-import {retainLocal} from '../../../shared/dynasty/affiliate.ts';
-import {negotiate} from '../../../shared/dynasty/affiliate.ts';
 import {observeYear} from '../../../shared/dynasty/spectator.ts';
-import {invest as fundClub,chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
+import {chooseClub,loan,recall,promote} from '../../../shared/dynasty/affiliate.ts'
 import {editPlayer,editRules,switchClub} from '../../../shared/dynasty/commissioner.ts';
 import {cycle} from '../../../shared/dynasty/trades.ts';
 import {extendDeal} from '../../../shared/dynasty/management.ts';
@@ -108,7 +104,6 @@ export class DynastyGame {
   fantasy=(choices:string[])=>this.apply(l=>commitFantasy(l,choices))
   advanceCircuit=(days:number)=>this.apply(l=>advanceCircuit(l,days))
   management=(manual:string[])=>this.apply(l=>configure(l,manual))
-  pass=(id:string)=>this.apply(l=>passRight(l,id))
   markRead=(ids:string[])=>this.apply(l=>({...l,revision:l.revision+1,office:{...l.office,manual:l.office?.manual??dutyKeys,year:l.season,read:[...new Set([...l.office?.read??[],...ids])].slice(-200)}}))
   private manual(key:Duty,fn:(l:League)=>League){return this.apply(l=>fn(takeOver(l,key)))}
   private apply(fn: (l: League) => League): boolean {
@@ -231,12 +226,9 @@ export class DynastyGame {
     return help===undefined?next:setLoanHelp(next,help)
   });
   loanHelp=(enabled:boolean)=>this.apply(l=>setLoanHelp(l,enabled))
-  autoPass=(enabled:boolean)=>this.apply(l=>l.affiliate?.owner===l.userTeam?{...l,revision:l.revision+1,affiliate:{...l.affiliate,autoPass:enabled}}:l)
   quickLoan=(id:string)=>this.apply(l=>loan(l,id))
-  loan=(id:string,duty="Auto",guaranteed=false,minimum=0)=>this.manual('affiliate',l=>loan(l,id,duty,guaranteed,minimum));
   recall=(id:string)=>this.apply(l=>recall(l,id));
   promote=(id:string,cost:number)=>this.apply(l=>promote(l,id,cost));
-  fundClub=(key:string)=>this.apply(l=>fundClub(l,key));
   trainPlayer=(id:string,focus:string)=>this.manual('training',l=>{const p=l.players[id];if(!p||p.contract?.teamId!==l.userTeam)return l;return {...l,revision:l.revision+1,players:{...l.players,[id]:{...p,training:{fitness:0,fielding:0,...p.training,focus}}}}});
   tickets=(ticket:number)=>this.manual('stadium',l=>l.fixtures.some(f=>f.result)?l:{...l,revision:l.revision+1,ticket});
   invite=(id:string)=>this.apply(l=>inviteToAuction(l,id));
@@ -254,10 +246,6 @@ if(this.closed||this.stopping||this.conflicted()||l.phase==='recap'&&l.season>=l
 this.set({league:observeYear(l)});await this.saveLeague()
 }}catch(e){this.say((e as Error).message,'bad')}finally{this.set({busy:false})}
 }
-  offerRights=(id:string,bid:number,years=1)=>this.apply(l=>negotiate(l,id,bid,years));
-  localDeal=(id:string,y:number,bid?:number)=>this.apply(l=>retainLocal(l,id,y,bid));
-  specialist=(role:string,name:string)=>this.manual('academy',l=>specialist(l,role,name));
- rehab=(id:string)=>this.apply(l=>treatment(l,id));
   selectNation=(c:string,ids:string[],captain:string)=>this.manual('national',l=>selectNation(l,c,ids,captain));
   packages=(r:Record<string,string>,b:number,c:'playoffs'|'title'|'appearances',s:number)=>this.apply(l=>packages(l,r,b,c,s));
   commercial=(fee:number,bonus:number)=>this.apply(l=>commercialDeal(l,fee,bonus));
@@ -291,8 +279,6 @@ this.set({league:observeYear(l)});await this.saveLeague()
   watchNext = () => this.broadcast('next');
   private broadcast(focus: 'club' | 'next') {
     if (this.view.busy || this.view.broadcast || this.conflicted()) return;
-    const bid=pendingRight(this.view.league)
-    if(bid&&bid.round>=bid.deadline!-1){this.say('Match or decline the offer in Inbox before watching.','bad');return}
     try { this.set({ broadcast: prepareBroadcast(this.view.league,focus), message: null }); }
     catch (e) { if (!(e instanceof RuleError)) throw e; this.say(e.message,'bad'); }
   };

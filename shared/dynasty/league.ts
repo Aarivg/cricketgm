@@ -2,13 +2,12 @@ import {ledger} from './ledger.ts'
 import {archiveCircuits,networkOf} from './tours.ts'
 import {autoCaptain,delegated,manage} from './office.ts'
 import {academyBoard,enroll,processCallUps} from './academy.ts'
-import {pendingRight} from './affiliate.ts'
 import {chemistry} from './chemistry.ts'
 import {brokenPromise} from './management.ts'
 import {states} from './states.ts'
 import {motivationEffects} from './morale.ts'
 import {coaching,accounts} from './affiliate.ts';
-import {rivalNetwork,matchWindow} from './affiliate.ts';
+import {rivalNetwork} from './affiliate.ts';
 function tired(p:DPlayer,date:string){
 const days=p.load?Math.max(0,(Date.parse(date)-Date.parse(p.load.date))/86400000):0;
 return Math.max(0,(p.load?.stress??0)-(days||0)*(5+attributes(p).fitness/12))
@@ -455,7 +454,7 @@ export function playMatch(l: League, feed?: LiveBall[]): League {
   const career = mine&&result.winner!=='NR' ? { ...l.career, fans } : l.career;
   let n = next(l, { players, fixtures, records, teams, career });
   if (f.stage === 'league') {
-    n = tradeMarket(matchWindow(rivalNetwork(n)),f);
+    n = tradeMarket(rivalNetwork(n),f);
     if (fixtures.some(x => !x.result)) return n;
   }
   const follow = nextPlayoff(table(n), fixtures, l.season, l.rules);
@@ -660,11 +659,8 @@ export function* simulate(start: League, mode: SimMode): Generator<League, strin
     if (mode === 'week' && Date.parse(f.date) >= weekEnd) return 'A week has been played.';
     const mineNow = f.home === l.userTeam || f.away === l.userTeam;
     if (mineNow) { const bad = lineupFor(l, l.userTeam, f.date).problems; if (bad.length) return `Your XI needs a change: ${bad.join(' ')}`; }
-    const old=pendingRight(l)
     l = playMatch(l);
     yield l;
-    const active=pendingRight(l)
-    if(active&&(!old||active.id!==old.id||active.round>=active.deadline!-1&&old.round!==active.round))return active.member.name+' · '+active.rival+' bid. Check Inbox before round '+active.deadline+' ends.'
     const m = l.fixtures.find((x) => x.id === f.id)!.result!;
     const told =
       m.winner === 'NR'

@@ -402,6 +402,8 @@ export function openSave(raw: unknown, migrations: Record<number, Migration> = M
   const parsed = leagueSchema.safeParse(data);
   if (!parsed.success) { const i = parsed.error.issues[0]!; return bad(`The save is damaged at ${i.path.join('.') || 'the top level'}: ${i.message}`); }
   const league = parsed.data as League;
+  // Old affiliate bids are obsolete. IPL auction rights live separately under auction.setup.
+  if (league.rights) league.rights = undefined;
   if(league.season>=2029){
     league.rules.lineup.maxOverseas=league.rules.policy?.overseas??6;
     league.rules.squad.maxOverseas=10;

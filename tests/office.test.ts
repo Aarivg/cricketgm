@@ -13,12 +13,6 @@ import {
 } from '../shared/dynasty/office.ts';
 import {
   chooseClub,
-  matchWindow,
-  pendingRight,
-  passRight,
-  promote,
-  negotiate,
-  promotionBoard,
 } from '../shared/dynasty/affiliate.ts';
 import { openSave } from '../shared/dynasty/save.ts';
 const seed = newLeague();
@@ -42,41 +36,13 @@ it('keeps existing saves unchanged until opted in and funds operations once', ()
   expect(autoCaptain(l, Object.keys(l.players).slice(0, 11))?.id).toBeTruthy();
   expect(openSave(playMatch(first)).ok).toBe(true);
 });
-it('resolves competing affiliate bids and includes compensation only on a rival signing', () => {
-  const teams = Object.fromEntries(Object.entries(l.teams).map(([id, t]) => [id, { ...t, purse: 5000 }]));
-  const players = Object.fromEntries(
-    Object.entries(l.players).map(([id, p]) => [
-      id,
-      p.contract && p.contract.teamId !== l.userTeam ? { ...p, contract: null } : p,
-    ]),
-  );
-  const offered = matchWindow({
-    ...l,
-    players,
-    teams,
-    fixtures: l.fixtures.map((f) =>
-      f.round <= 3 ? { ...f, result: { winner: f.home } as NonNullable<typeof f.result> } : f,
-    ),
-  });
-  const r = pendingRight(offered)!;
-  const auto = matchWindow({ ...offered, rights: {}, affiliate: { ...offered.affiliate!, autoPass: true } });
-  expect(pendingRight(auto)).toBeUndefined();
-  expect(auto.players[r.p!.id]?.contract?.teamId).toBe(r.rival);
-  expect(auto.affiliate!.reserve).toBeGreaterThan(600);
-  const ownBid = matchWindow({
-    ...offered,
-    affiliate: { ...offered.affiliate!, autoPass: true },
-    rights: { [r.id]: { ask: r.salary, bid: 10, round: 1, year: l.season } },
-  });
-  expect(pendingRight(ownBid)?.id).toBe(r.id);
-
-  expect(r.offers.length).toBe(3);
-  const passed = passRight(offered, r.id);
-  expect(passed.affiliate!.reserve).toBeGreaterThan(600);
-  expect(pendingRight(passed)).toBeUndefined();
-  expect(() => passRight(passed, r.id)).toThrow();
-  expect(promote(offered, r.id, r.salary).players[r.p!.id]?.contract?.teamId).toBe('CSK');
-  expect(() => negotiate(l, promotionBoard(l).find((x) => !x.issue)!.member.id, 5, 3)).toThrow();
+it('clears obsolete affiliate offers on load without taking a player or changing the purse', () => {
+  const saved = openSave({...l,rights:{old:{year:l.season,bid:0,ask:50,round:2,rival:'MI'}}});
+  expect(saved.ok).toBe(true);
+  if (!saved.ok) return;
+  expect(saved.league.rights).toBeUndefined();
+  expect(saved.league.teams.CSK!.purse).toBe(l.teams.CSK!.purse);
+  expect(saved.league.affiliate!.academy).toEqual(l.affiliate!.academy);
 });
 it('stops at a matchday boundary', () => {
   const result = [...simulate(l, 'day')].at(-1)!;

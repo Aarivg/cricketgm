@@ -1,5 +1,4 @@
 import { changeDetails } from './evolution.ts';
-import {tour} from './tours.ts'
 import { archiveMatch, rivalry } from './rivalry.ts';
 import { requestsMove } from './career.ts';
 import { standings } from './season.ts';
@@ -22,22 +21,6 @@ export function newsroom(l: League, mine=false): Story[] {
     const next=l.fixtures.find(f=>!f.result&&[f.home,f.away].includes(g.home)&&[f.home,f.away].includes(g.away))
     if(next&&(!mine||[next.home,next.away].includes(l.userTeam)))stories.push({tag:'Final rematch',title:next.home+' host '+next.away,detail:g.winner+' won their '+h.season+' final. They meet again on '+next.date+'.',match:next})
   }
- for (const [id, r] of Object.entries(l.rights ?? {})) {
-   if (r.year !== l.season || !l.affiliate || r.closed) continue;
-   const name = tour(l.affiliate.index, l.seed, l.season, 0, l.affiliate).roster.find((p) => p.id === id)?.name;
-   if (!name) continue;
-   const signed = Object.values(l.players).find((p) => p.name === name)?.contract;
-   const state = signed
-     ? 'Signed with ' + signed.teamId
-     : r.rival
-       ? 'Matching deadline · round ' + (r.round + 2)
-       : 'Agent counters';
-   stories.push({
-     tag: 'Transfer watch',
-     title: name + ' · ' + state,
-     detail: (r.rival ?? l.affiliate.club) + ' offered terms worth ' + formatCr(r.ask),
-   });
- }
  for (const p of Object.values(l.players))
    if (p.promise?.broken && p.promise.year >= l.season - 1 && (!mine || p.promise.club === l.userTeam))
      stories.push({
@@ -67,16 +50,16 @@ export function newsroom(l: League, mine=false): Story[] {
       .slice(-2)
       .reverse())
       stories.push({
-        tag: 'Affiliate',
+        tag: 'Academy',
         player: m.id,
         title: m.name + ' · ' + (m.end !== undefined ? 'Recalled' : m.kind),
         detail: a.owner + ' / ' + a.club + ' · ' + (m.duty ?? 'Senior squad'),
       });
     if (a.joined === l.season)
       stories.push({
-        tag: 'Ownership',
-        title: a.owner + ' acquire ' + a.club,
-        detail: 'Development loans and promotion rights are open.',
+        tag: 'Academy',
+        title: a.club + ' opens an academy for ' + a.owner,
+        detail: 'Under-25 prospects develop through matches. Only your club can promote them.',
       });
   }
   for (const h of (l.hirings ?? [])
